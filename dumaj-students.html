@@ -1093,6 +1093,7 @@
 
     <div class="tabs">
       <button class="tab-btn active" onclick="openTab('info',this)">👤 البيانات</button>
+      <button class="tab-btn" onclick="openTab('daily',this)">😊 يومي في المدرسة</button>
       <button class="tab-btn" onclick="openTab('reports',this)">📊 التقارير</button>
       <button class="tab-btn" onclick="openTab('plan',this)">📋 الخطة الفردية</button>
       <button class="tab-btn" onclick="openTab('progress',this)">📏 المتابعة</button>
@@ -1148,6 +1149,13 @@
     </div>
 
     <!-- MEETINGS -->
+    <div class="tab-pane" id="tab-daily">
+      <div class="s-card">
+        <div class="s-card-head">😊 يوم ابنك في المدرسة</div>
+        <div id="daily-content"></div>
+      </div>
+    </div>
+
     <div class="tab-pane" id="tab-meetings">
       <div class="s-card">
         <div class="s-card-head">📅 مواعيد الاجتماعات واللقاءات</div>
@@ -1751,6 +1759,7 @@ async function checkPin() {
           followup: data.followup || [],
           homeActivities: data.homeActivities || data.home_activities || [],
           meetings: data.meetings || [],
+          daily: data.daily || {},
           forms: data.forms || [],
           messages: data.messages || data.notifications || [],
           pin: safePin
@@ -1829,6 +1838,7 @@ async function loadStudentDataFromStorage(pin) {
       STUDENTS[pin].reinforcements = data.reinforcements || STUDENTS[pin].reinforcements || [];
       STUDENTS[pin].homeActivities = data.homeActivities || data.home_activities || STUDENTS[pin].homeActivities || [];
       STUDENTS[pin].meetings       = data.meetings || STUDENTS[pin].meetings || [];
+      STUDENTS[pin].daily          = data.daily || STUDENTS[pin].daily || {};
       STUDENTS[pin].forms          = data.forms || STUDENTS[pin].forms || [];
       STUDENTS[pin].messages       = data.messages || data.notifications || STUDENTS[pin].messages || [];
     }
@@ -2830,5 +2840,6 @@ if ("serviceWorker" in navigator) {
 }
 </script>
 <script src="assets/js/common-ui.js" defer></script>
+<script src="assets/js/parent-tools.js" defer></script>
 </body>
 </html>
