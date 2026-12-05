@@ -1,10 +1,17 @@
 /* ============================================================
-   واجهة موحدة لموقع قسم ذوي الإعاقة - إضافات غير مدمرة
+   منصة مَعَاك — التنسيق الموحد لكل الصفحات
+   يُحمَّل في كل الصفحات. لا يغيّر تخطيط الصفحة، فقط يوحّد:
+   الهوية اللونية، شريط الوزارة، الخطوط، وزر العودة للأعلى.
    ============================================================ */
 :root{
+  --mk-900:#2E2148;
   --mk-primary:#3F2E63;
   --mk-primary-2:#6B4C9A;
+  --mk-500:#8B6ABF;
+  --mk-300:#B79EE0;
+  --mk-100:#EAE1F7;
   --mk-accent:#D7A24A;
+  --mk-teal:#129E7C;
   --mk-bg:#F7F5FC;
   --mk-card:#FFFFFF;
   --mk-border:#DCD2EE;
@@ -13,35 +20,42 @@
   --mk-shadow:0 14px 38px rgba(63,46,99,.14);
   --mk-radius:18px;
 }
-html{scroll-behavior:smooth;}
-body{padding-bottom:74px;}
-.mk-unified-nav{position:sticky;top:0;z-index:9999;background:rgba(255,255,255,.92);border-bottom:1px solid var(--mk-border);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 8px 24px rgba(63,46,99,.08);font-family:'Cairo','Tajawal',Arial,sans-serif;direction:rtl;}
-.mk-nav-inner{max-width:1180px;margin:0 auto;padding:10px 18px;display:flex;align-items:center;justify-content:space-between;gap:14px;}
-.mk-nav-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--mk-text);font-weight:900;white-space:nowrap;}
-.mk-nav-brand img{width:38px;height:38px;object-fit:contain;border-radius:10px;background:#fff;box-shadow:0 6px 16px rgba(63,46,99,.12);}
-.mk-nav-brand small{display:block;color:var(--mk-muted);font-size:.68rem;font-weight:700;margin-top:1px;}
-.mk-nav-links{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end;}
-.mk-nav-links a{display:inline-flex;align-items:center;gap:5px;padding:8px 11px;border-radius:999px;color:var(--mk-primary);text-decoration:none;font-size:.82rem;font-weight:800;border:1px solid transparent;transition:.18s ease;background:transparent;}
-.mk-nav-links a:hover{background:#F2ECFA;border-color:var(--mk-border);transform:translateY(-1px);}
-.mk-nav-links a.mk-active{background:linear-gradient(135deg,var(--mk-primary),var(--mk-primary-2));color:#fff;box-shadow:0 8px 18px rgba(63,46,99,.20);}
-.mk-mobile-toggle{display:none;border:1px solid var(--mk-border);background:#fff;color:var(--mk-primary);border-radius:12px;padding:8px 10px;font-weight:900;cursor:pointer;}
-.mk-backtop{position:fixed;left:18px;bottom:18px;z-index:9998;width:48px;height:48px;border-radius:999px;border:0;background:linear-gradient(135deg,var(--mk-primary),var(--mk-primary-2));color:#fff;font-weight:900;font-size:1.05rem;box-shadow:0 12px 28px rgba(63,46,99,.26);cursor:pointer;opacity:0;pointer-events:none;transform:translateY(10px);transition:.2s ease;}
-.mk-backtop.show{opacity:1;pointer-events:auto;transform:translateY(0);}
-.mk-quick-files{position:fixed;right:18px;bottom:18px;z-index:9997;display:flex;flex-direction:column;gap:8px;}
-.mk-quick-files a{display:flex;align-items:center;gap:7px;padding:10px 14px;border-radius:999px;text-decoration:none;color:#fff;background:linear-gradient(135deg,#8B6ABF,#6B4C9A);box-shadow:0 10px 24px rgba(63,46,99,.24);font-weight:900;font-size:.82rem;}
-.mk-quick-files a:nth-child(2){background:linear-gradient(135deg,#D7A24A,#B98222);}
-.mk-quick-files a:nth-child(3){background:linear-gradient(135deg,#129E7C,#0F766E);}
-.mk-system-note{border:1px solid var(--mk-border);background:linear-gradient(135deg,#fff,#FBFAFE);border-radius:var(--mk-radius);padding:14px 16px;box-shadow:var(--mk-shadow);color:var(--mk-text);}
-@media(max-width:860px){
-  body{padding-bottom:96px;}
-  .mk-nav-inner{align-items:flex-start;}
-  .mk-mobile-toggle{display:inline-flex;align-items:center;gap:6px;}
-  .mk-nav-links{display:none;width:100%;padding-top:10px;}
-  .mk-unified-nav.open .mk-nav-inner{flex-wrap:wrap;}
-  .mk-unified-nav.open .mk-nav-links{display:flex;justify-content:stretch;}
-  .mk-nav-links a{flex:1 1 145px;justify-content:center;background:#F8F5FC;border-color:var(--mk-border);}
-  .mk-quick-files{right:10px;bottom:10px;left:70px;flex-direction:row;overflow:auto;}
-  .mk-quick-files a{white-space:nowrap;font-size:.76rem;padding:9px 11px;}
-  .mk-backtop{left:10px;bottom:10px;width:44px;height:44px;}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%;}
+body{-webkit-font-smoothing:antialiased;}
+::selection{background:rgba(139,106,191,.28);}
+
+/* ---- شريط الوزارة الموحد (يُضاف تلقائياً للصفحات التي لا تحتويه) ---- */
+.mk-topbar{background:linear-gradient(120deg,var(--mk-900),var(--mk-primary) 70%,#4A3470);color:rgba(255,255,255,.92);
+  font-family:'Cairo','Tajawal',Arial,sans-serif;direction:rtl;position:relative;z-index:50;}
+.mk-topbar-inner{max-width:1180px;margin:0 auto;padding:8px 24px;font-weight:600;}
+.mk-topbar-row{display:flex;align-items:center;justify-content:space-between;gap:14px;font-size:.78rem;}
+.mk-topbar-gov{display:flex;align-items:center;gap:10px;}
+.mk-topbar-gov a{display:flex;align-items:center;}
+.mk-topbar .mk-topbar-gov img{height:32px!important;width:auto!important;max-width:none;opacity:.95;flex-shrink:0;margin:0;border:0;border-radius:0;box-shadow:none;background:none;padding:0;}
+.mk-topbar-year{color:#fff;font-weight:800;flex-shrink:0;}
+.mk-topbar-dept{margin-top:3px;padding-right:42px;font-size:.68rem;font-weight:600;color:rgba(255,255,255,.5);line-height:1.6;}
+.mk-topbar-dept i{font-style:normal;color:rgba(255,255,255,.3);margin:0 6px;}
+.mk-topbar-home{color:#fff;text-decoration:none;font-weight:800;font-size:.74rem;padding:5px 12px;border-radius:999px;
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);white-space:nowrap;}
+.mk-topbar-home:hover{background:rgba(255,255,255,.2);}
+@media(max-width:640px){
+  .mk-topbar-inner{padding:7px 14px;}
+  .mk-topbar-row{font-size:.7rem;}
+  .mk-topbar .mk-topbar-gov img{height:26px!important;}
+  .mk-topbar-dept{font-size:.6rem;padding-right:0;}
 }
-@media print{.mk-unified-nav,.mk-backtop,.mk-quick-files{display:none!important;}body{padding-bottom:0!important;}}
+
+/* ---- زر العودة للأعلى ---- */
+.mk-backtop{position:fixed;left:16px;bottom:16px;z-index:9998;width:46px;height:46px;border-radius:999px;border:0;
+  background:linear-gradient(135deg,var(--mk-primary),var(--mk-primary-2));color:#fff;font-weight:900;font-size:1.05rem;
+  box-shadow:0 12px 28px rgba(63,46,99,.26);cursor:pointer;opacity:0;pointer-events:none;transform:translateY(10px);transition:.2s ease;}
+.mk-backtop.show{opacity:1;pointer-events:auto;transform:none;}
+.mk-backtop:focus-visible{outline:3px solid var(--mk-accent);outline-offset:2px;}
+
+/* ---- تحسينات عامة لا تغيّر التخطيط ---- */
+img{max-width:100%;}
+input,select,textarea,button{font-family:inherit;}
+:focus-visible{outline:3px solid rgba(215,162,74,.75);outline-offset:2px;}
+.mk-system-note{max-width:1180px;margin:18px auto;padding:12px 16px;border-radius:14px;background:#fff;border:1px solid var(--mk-border);color:var(--mk-muted);}
+
+@media print{.mk-topbar,.mk-backtop{display:none!important;}}

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /$
+Allow: /index.html
+Allow: /Intellectualdisability.html
+Allow: /Slowlearning.html
+Allow: /contact.html
+Disallow: /

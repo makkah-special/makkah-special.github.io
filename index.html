@@ -13,9 +13,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="منصة مَعَك">
+<meta name="apple-mobile-web-app-title" content="منصة مَعَاك">
 <meta name="theme-color" content="#6B4C9A">
-<title>منصة مَعَك | مدرسة مكة المكرمة المتوسطة</title>
+<title>منصة مَعَاك | مدرسة مكة المكرمة المتوسطة</title>
 <!-- Open Graph -->
 <meta property="og:title" content="منصة مَعَاك | مدرسة مكة المكرمة المتوسطة" />
 <meta property="og:description" content="منصة برامج ذوي الإعاقة — برنامج يسير والدمج الفكري" />
@@ -564,6 +564,7 @@ footer{
 @media(max-width:480px){.nav-links{display:none;}.portals-grid{grid-template-columns:1fr!important;}.portal-card{border-radius:18px;}main{padding:40px 14px 60px;}}
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
+<style>@media(max-width:480px){.mk-clock td{padding:0 7px!important}.mk-clock #clk-hijri{white-space:normal;display:inline-block;max-width:120px;line-height:1.4}.mk-clock #clk-h,.mk-clock #clk-m,.mk-clock #clk-s{font-size:1.25rem!important}}</style>
 </head>
 <body>
 
@@ -605,7 +606,7 @@ footer{
       <a href="contact.html" class="nav-link">خدمة المستفيد</a>
     </nav>
     <div style="display:flex;align-items:center;gap:10px;">
-      <a href="#portals" class="nav-cta">🔐 بوابة الطلاب</a>
+      <a href="#portals" class="nav-cta" data-lc-open role="button" aria-haspopup="dialog">🔐 تسجيل الدخول</a>
       <button class="nav-hamburger" id="nav-toggle" aria-label="قائمة التنقل" aria-expanded="false">
         <span></span><span></span><span></span>
       </button>
@@ -861,7 +862,7 @@ footer{
       <img src="icon-192.png" alt="شعار مَعَاك">
       <div>
         <div class="footer-logo-text">منصة مَعَاك</div>
-        <div class="footer-copy">© 2026 مدرسة مكة المكرمة المتوسطة</div>
+        <div class="footer-copy">© 1448هـمدرسة مكة المكرمة المتوسطة</div>
       </div>
     </div>
     <div class="footer-credit">إعداد وتنفيذ: أ. سعد سالم الزهراني — قسم ذوي الإعاقة</div>
@@ -901,7 +902,7 @@ footer{
 
     <!-- ساعة في سطر واحد -->
     <div style="margin-top:20px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12);">
-      <table style="margin:0 auto;border-collapse:collapse;">
+      <table class="mk-clock" style="margin:0 auto;border-collapse:collapse;">
         <tr>
           <td style="padding:0 18px;white-space:nowrap;">
             <span id="clk-h" style="font-size:1.55rem;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.9);font-family:monospace;">00</span><span id="c1" style="font-size:1.55rem;font-weight:700;color:rgba(215,162,74,.9);font-family:monospace;animation:bclk 1s step-end infinite;">:</span><span id="clk-m" style="font-size:1.55rem;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.9);font-family:monospace;">00</span><span id="c2" style="font-size:1.55rem;font-weight:700;color:rgba(215,162,74,.9);font-family:monospace;animation:bclk 1s step-end infinite;">:</span><span id="clk-s" style="font-size:1.55rem;font-weight:700;letter-spacing:2px;color:rgba(255,255,255,.9);font-family:monospace;">00</span>
@@ -1021,5 +1022,93 @@ footer{
   window.addEventListener('scroll',function(){btn.classList.toggle('show',window.scrollY>400);},{passive:true});
 })();
 </script>
+<!-- ===== نافذة اختيار بوابة الدخول ===== -->
+<style>
+.lc-overlay{position:fixed;inset:0;z-index:100001;background:rgba(34,19,53,.55);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px;font-family:'Tajawal','Cairo',sans-serif;direction:rtl}
+.lc-overlay.open{display:flex}
+.lc-box{width:min(560px,100%);max-height:min(88vh,760px);overflow:auto;background:#fff;border-radius:26px;box-shadow:0 30px 80px rgba(34,19,53,.35);padding:22px 22px 18px;animation:lcIn .22s ease}
+@keyframes lcIn{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.lc-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px}
+.lc-head h3{margin:0;font-size:1.35rem;font-weight:900;color:#2E2148}
+.lc-x{width:42px;height:42px;border-radius:12px;border:1px solid #DCD2EE;background:#fff;color:#3F2E63;font-size:1.2rem;font-weight:900;cursor:pointer;flex:none}
+.lc-sub{margin:0 0 16px;color:#6E5F82;font-size:.95rem}
+.lc-roles{display:grid;gap:12px}
+.lc-role{display:flex;align-items:center;gap:16px;width:100%;text-align:right;padding:16px 18px;border-radius:20px;border:1.5px solid #E4DAF3;background:#FBF9FE;cursor:pointer;font:inherit;color:#221335;transition:.18s}
+.lc-role:hover,.lc-role:focus-visible{border-color:#8B6ABF;background:#F4EEFC;transform:translateY(-1px)}
+.lc-ic{width:58px;height:58px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-size:1.7rem;flex:none}
+.lc-role b{display:block;font-size:1.1rem;font-weight:900}
+.lc-role small{display:block;color:#6E5F82;font-size:.86rem;margin-top:2px;line-height:1.5}
+.lc-role .lc-arrow{margin-right:auto;color:#8B6ABF;font-size:1.3rem;font-weight:900}
+.lc-back{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:#6B4C9A;font:inherit;font-weight:800;cursor:pointer;padding:6px 0;margin-bottom:8px}
+.lc-list{display:grid;gap:10px}
+.lc-link{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:18px;border:1.5px solid #E4DAF3;background:#fff;text-decoration:none;color:#221335;transition:.18s}
+.lc-link:hover,.lc-link:focus-visible{border-color:#8B6ABF;background:#F7F3FD}
+.lc-link .lc-ic{width:48px;height:48px;border-radius:14px;font-size:1.35rem}
+.lc-link b{display:block;font-size:1rem;font-weight:900}
+.lc-link small{display:block;color:#6E5F82;font-size:.82rem;margin-top:2px}
+.lc-link .lc-arrow{margin-right:auto;color:#8B6ABF;font-weight:900}
+.lc-note{margin-top:14px;padding:10px 14px;border-radius:14px;background:#FBF8EF;color:#8a6116;font-size:.82rem;line-height:1.6}
+@media(max-width:560px){
+  .lc-overlay{align-items:flex-end;padding:0}
+  .lc-box{border-radius:26px 26px 0 0;max-height:90vh;padding:20px 16px 22px}
+}
+@media (prefers-reduced-motion:reduce){.lc-box{animation:none}.lc-role,.lc-link{transition:none}}
+</style>
+<div class="lc-overlay" id="lc" role="dialog" aria-modal="true" aria-labelledby="lc-title">
+  <div class="lc-box">
+    <div class="lc-head"><h3 id="lc-title">تسجيل الدخول</h3><button class="lc-x" type="button" data-lc-close aria-label="إغلاق">✕</button></div>
+    <div id="lc-step1">
+      <p class="lc-sub">اختر صفتك عشان نوديك للبوابة الصحيحة</p>
+      <div class="lc-roles">
+        <button class="lc-role" type="button" data-lc-role="student"><span class="lc-ic" style="background:#EAE1F7">👨‍👩‍👦</span><span><b>الطالب وولي الأمر</b><small>ملف الطالب، الخطة الفردية، التقارير، الإقرار</small></span><span class="lc-arrow">‹</span></button>
+        <button class="lc-role" type="button" data-lc-role="teacher"><span class="lc-ic" style="background:#FBF0DA">👨‍🏫</span><span><b>المعلمين</b><small>متابعة الطلاب، تقييم الأهداف، ملف الإنجاز</small></span><span class="lc-arrow">‹</span></button>
+        <button class="lc-role" type="button" data-lc-role="admin"><span class="lc-ic" style="background:#DDF3EC">🏛️</span><span><b>الإدارة والإشراف</b><small>المدير، رئيس القسم، مشرفو البرامج، الإدارة العامة</small></span><span class="lc-arrow">‹</span></button>
+      </div>
+    </div>
+    <div id="lc-step2" hidden>
+      <button class="lc-back" type="button" data-lc-back>→ رجوع</button>
+      <p class="lc-sub" id="lc-step2-title"></p>
+      <div class="lc-list" id="lc-list"></div>
+      <div class="lc-note" id="lc-note" hidden></div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  var PORTALS = {
+    student: {title:'اختر برنامج الطالب', note:'🔑 رمز الدخول: آخر ٤ أرقام من السجل المدني للطالب.', items:[
+      ['dumaj-students.html','🧑🏻‍🏫','#EAE1F7','بوابة طلاب الدمج الفكري','ملف الطالب الإلكتروني لولي الأمر'],
+      ['students.html','📘','#DDF3EC','بوابة طلاب يسير التعليمي','ملف الطالب الإلكتروني لولي الأمر']]},
+    teacher: {title:'بوابات المعلمين', note:'', items:[
+      ['teachers-portal.html','👨‍🏫','#FBF0DA','بوابة المعلمين','متابعة الطلاب المسندين وتقييمهم'],
+      ['teacher-portfolio-links.html','📁','#EAE1F7','ملف إنجاز المعلم','روابط ملفات الإنجاز المباشرة']]},
+    admin: {title:'اختر جهة الدخول', note:'', items:[
+      ['principal-dashboard.html','🏫','#EAE1F7','مدير المدرسة','لوحة متابعة البرامج'],
+      ['section-head.html','🧭','#FBF0DA','رئيس قسم ذوي الإعاقة','متابعة القسم والخطط'],
+      ['admin-dumaj.html','🔐','#EAE1F7','مشرف الدمج الفكري','لوحة إدارة برنامج الدمج'],
+      ['admin-yaseer.html','🔐','#DDF3EC','مشرف يسير التعليمي','لوحة إدارة برنامج يسير'],
+      ['supervisor.html','🏛️','#FBF0DA','مشرف الإدارة العامة','متابعة الإدارة العامة للتعليم']]}
+  };
+  var ov=document.getElementById('lc'); if(!ov) return;
+  var s1=document.getElementById('lc-step1'), s2=document.getElementById('lc-step2');
+  var list=document.getElementById('lc-list'), t2=document.getElementById('lc-step2-title'), note=document.getElementById('lc-note');
+  var lastFocus=null;
+  function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function showStep1(){s2.hidden=true;s1.hidden=false;var b=s1.querySelector('.lc-role');b&&b.focus();}
+  function showRole(r){var p=PORTALS[r];if(!p)return;t2.textContent=p.title;
+    list.innerHTML=p.items.map(function(i){return '<a class="lc-link" href="'+esc(i[0])+'"><span class="lc-ic" style="background:'+esc(i[2])+'">'+i[1]+'</span><span><b>'+esc(i[3])+'</b><small>'+esc(i[4])+'</small></span><span class="lc-arrow">‹</span></a>';}).join('');
+    note.hidden=!p.note;note.textContent=p.note;s1.hidden=true;s2.hidden=false;var a=list.querySelector('a');a&&a.focus();}
+  function open(){lastFocus=document.activeElement;showStep1();ov.classList.add('open');document.body.style.overflow='hidden';}
+  function close(){ov.classList.remove('open');document.body.style.overflow='';lastFocus&&lastFocus.focus&&lastFocus.focus();}
+  document.querySelectorAll('[data-lc-open]').forEach(function(b){b.addEventListener('click',function(e){e.preventDefault();open();});});
+  ov.addEventListener('click',function(e){
+    if(e.target===ov||e.target.closest('[data-lc-close]'))return close();
+    if(e.target.closest('[data-lc-back]'))return showStep1();
+    var r=e.target.closest('[data-lc-role]'); if(r) showRole(r.getAttribute('data-lc-role'));
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&ov.classList.contains('open'))close();});
+})();
+</script>
+
 </body>
 </html>

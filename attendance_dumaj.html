@@ -7,29 +7,35 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>كشف الحضور — برنامج الدمج الفكري</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3F2E63">
+
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root {
-  --primary: #1a3a5c;
-  --accent:  #c25a00;
-  --accent2: #e07020;
-  --bg:      #fdf8f3;
+  --primary: #3F2E63;
+  --accent:  #6B4C9A;
+  --accent2: #8B6ABF;
+  --bg:      #F7F5FC;
   --card:    #ffffff;
-  --border:  #e8d5c0;
-  --text:    #1a1a2e;
+  --border:  #DCD2EE;
+  --text:    #221335;
   --muted:   #7a7a9a;
   --green:   #16a34a;
   --red:     #dc2626;
   --yellow:  #d97706;
   --radius:  14px;
-  --shadow:  0 4px 24px rgba(194,90,0,0.10);
+  --shadow:  0 4px 24px rgba(107,76,154,0.10);
 }
 * { margin:0; padding:0; box-sizing:border-box; }
 body { font-family:'Cairo',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
 
 /* HEADER */
 .page-header {
-  background: linear-gradient(135deg, #1a3a5c 0%, #c25a00 100%);
+  background: linear-gradient(135deg, #3F2E63 0%, #6B4C9A 100%);
   color:#fff; padding:18px 24px;
   display:flex; align-items:center; justify-content:space-between; gap:12px;
   flex-wrap:wrap;
@@ -68,13 +74,13 @@ select:focus, input:focus { border-color:var(--accent); }
 .btn-success   { background:#16a34a; color:#fff; }
 .btn-success:hover { background:#15803d; }
 .btn-outline   { background:#fff; color:var(--accent); border:1.5px solid var(--accent); }
-.btn-outline:hover { background:#fff7f0; }
+.btn-outline:hover { background:#F7F3FD; }
 .btn-dark      { background:var(--primary); color:#fff; }
 .btn-dark:hover { background:#0f2440; }
 
 /* WEEK SELECTOR */
 .week-info {
-  background: linear-gradient(135deg, #fff7f0, #fff);
+  background: linear-gradient(135deg, #F7F3FD, #fff);
   border:1.5px solid var(--border); border-radius:var(--radius);
   padding:12px 20px; margin:16px 20px;
   display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;
@@ -112,7 +118,7 @@ select:focus, input:focus { border-color:var(--accent); }
   border:1px solid var(--border);
 }
 table { border-collapse:collapse; width:100%; min-width:900px; background:#fff; }
-thead tr { background:linear-gradient(135deg, #1a3a5c, #c25a00); color:#fff; }
+thead tr { background:linear-gradient(135deg, #3F2E63, #6B4C9A); color:#fff; }
 thead th {
   padding:12px 10px; font-size:0.78rem; font-weight:700;
   text-align:center; white-space:nowrap;
@@ -122,7 +128,7 @@ thead th:first-child { text-align:right; padding-right:16px; min-width:180px; }
 thead th.day-col { min-width:90px; }
 
 tbody tr { border-bottom:1px solid var(--border); transition:background 0.15s; }
-tbody tr:hover { background:#fff7f0; }
+tbody tr:hover { background:#F7F3FD; }
 tbody tr:last-child { border-bottom:none; }
 
 .student-cell {
@@ -266,9 +272,9 @@ tbody tr:last-child { border-bottom:none; }
   transition: all 0.15s;
 }
 .cal-toggle-btn.active {
-  background: var(--primary, #7a2800);
+  background: var(--primary, #3F2E63);
   color: #fff;
-  border-color: var(--primary, #7a2800);
+  border-color: var(--primary, #3F2E63);
 }
 
 /* Hijri popup */
@@ -292,7 +298,7 @@ tbody tr:last-child { border-bottom:none; }
 .hijri-popup-title {
   font-weight: 800;
   font-size: 0.88rem;
-  color: var(--primary, #7a2800);
+  color: var(--primary, #3F2E63);
   margin-bottom: 12px;
   text-align: center;
 }
@@ -325,7 +331,7 @@ tbody tr:last-child { border-bottom:none; }
   width: 100%;
 }
 .hijri-field input:focus, .hijri-field select:focus {
-  border-color: var(--primary, #7a2800);
+  border-color: var(--primary, #3F2E63);
 }
 .hijri-popup-btns {
   display: flex;
@@ -343,7 +349,7 @@ tbody tr:last-child { border-bottom:none; }
   transition: all 0.15s;
 }
 .btn-hijri-apply {
-  background: var(--primary, #7a2800);
+  background: var(--primary, #3F2E63);
   color: #fff;
 }
 .btn-hijri-cancel {
@@ -353,7 +359,7 @@ tbody tr:last-child { border-bottom:none; }
 .hijri-display {
   font-size: 0.7rem;
   font-weight: 700;
-  color: var(--accent, #e07020);
+  color: var(--accent, #8B6ABF);
   text-align: center;
   min-height: 16px;
   margin-top: 2px;
@@ -386,7 +392,7 @@ tbody tr:last-child { border-bottom:none; }
   cursor: pointer;
   transition: border-color 0.15s;
 }
-.hijri-sel:focus { border-color: var(--primary, #7a2800); }
+.hijri-sel:focus { border-color: var(--primary, #3F2E63); }
 #hDay   { width: 60px; text-align: center; }
 #hMonth { width: 110px; }
 #hYear  { width: 72px; text-align: center; -moz-appearance: textfield; }
@@ -398,26 +404,27 @@ tbody tr:last-child { border-bottom:none; }
 .day-bulk-row td {
   padding: 4px 6px;
   background: #f8f4f0;
-  border-bottom: 2px solid #e8d8cc;
+  border-bottom: 2px solid #DCD2EE;
 }
 .day-bulk-select {
   width: 100%;
   padding: 5px 4px;
-  border: 1.5px solid #e8d8cc;
+  border: 1.5px solid #DCD2EE;
   border-radius: 8px;
   font-family: 'Cairo', sans-serif;
   font-size: 0.72rem;
   font-weight: 800;
   cursor: pointer;
   background: #fff;
-  color: #c25a00;
+  color: #6B4C9A;
   outline: none;
   transition: border-color 0.15s;
 }
-.day-bulk-select:hover { border-color: #c25a00; }
-.day-bulk-select:focus { border-color: #c25a00; box-shadow: 0 0 0 2px rgba(194,90,0,0.12); }
+.day-bulk-select:hover { border-color: #6B4C9A; }
+.day-bulk-select:focus { border-color: #6B4C9A; box-shadow: 0 0 0 2px rgba(107,76,154,0.12); }
 
 </style>
+<link rel="stylesheet" href="assets/css/common-ui.css">
 </head>
 <body>
 
@@ -438,7 +445,7 @@ tbody tr:last-child { border-bottom:none; }
         <!-- حقل ميلادي -->
         <div class="cal-field-wrap" id="miladiWrap">
           <input type="date" id="weekStart" onchange="setWeekFromDate(this.value)">
-          <button onclick="goToCurrentWeek()" style="background:#1a3a5c;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-family:'Cairo',sans-serif;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap;">📅 الأسبوع الحالي</button>
+          <button onclick="goToCurrentWeek()" style="background:#3F2E63;color:#fff;border:none;border-radius:8px;padding:7px 12px;font-family:'Cairo',sans-serif;font-size:0.78rem;font-weight:700;cursor:pointer;white-space:nowrap;">📅 الأسبوع الحالي</button>
         </div>
         <!-- حقل هجري بنفس شكل الميلادي -->
         <div class="cal-field-wrap hijri-wrap" id="hijriWrap" style="display:none;">
@@ -520,7 +527,7 @@ tbody tr:last-child { border-bottom:none; }
         <th>غياب</th>
       </tr>
       <tr class="day-bulk-row" id="day-bulk-row">
-        <td colspan="2" style="text-align:center;font-size:0.72rem;font-weight:800;color:#c25a00;">
+        <td colspan="2" style="text-align:center;font-size:0.72rem;font-weight:800;color:#6B4C9A;">
           تحكم يومي ↓
         </td>
         <td id="bulk-td-0"></td>
@@ -848,7 +855,7 @@ function initCanvas(id, wrapperId, placeholderId) {
   canvas.width  = wrap.offsetWidth  || 400;
   canvas.height = wrap.offsetHeight || 100;
   const ctx = canvas.getContext('2d');
-  ctx.strokeStyle = '#1a3a5c';
+  ctx.strokeStyle = '#3F2E63';
   ctx.lineWidth   = 2.5;
   ctx.lineCap     = 'round';
   canvases[id]    = {ctx, drawing:false, hasContent:false};
@@ -963,7 +970,7 @@ function printAttendance() {
       return `<td style="text-align:center;background:${statusColor[v]};color:${statusTxt[v]};font-weight:700;font-size:0.75rem;padding:6px 4px;">${statusLabel[v]}</td>`;
     }).join('');
     const absCount = getDayAbsences(stu.pin, wk);
-    return `<tr style="border-bottom:1px solid #e0d8c8;">
+    return `<tr style="border-bottom:1px solid #DCD2EE;">
       <td style="text-align:center;padding:6px;font-size:0.75rem;color:#888;">${idx+1}</td>
       <td style="padding:6px 12px;font-size:0.82rem;font-weight:700;">${stu.name}</td>
       ${cells}
@@ -982,20 +989,19 @@ function printAttendance() {
     <title>كشف حضور — الدمج الفكري — ${wk}</title>
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap" rel="stylesheet">
     <style>
-      body{font-family:'Cairo',sans-serif;padding:24px;color:#1a1a2e;direction:rtl;}
-      h2{color:#1a3a5c;font-size:1.1rem;margin-bottom:4px;}
+      body{font-family:'Cairo',sans-serif;padding:24px;color:#221335;direction:rtl;}
+      h2{color:#3F2E63;font-size:1.1rem;margin-bottom:4px;}
       .meta{font-size:0.78rem;color:#888;margin-bottom:16px;}
       table{width:100%;border-collapse:collapse;font-size:0.82rem;}
-      thead{background:linear-gradient(135deg,#1a3a5c,#c25a00);color:#fff;}
+      thead{background:linear-gradient(135deg,#3F2E63,#6B4C9A);color:#fff;}
       thead th{padding:10px 6px;font-weight:700;}
       .sign-row{display:flex;gap:40px;margin-top:30px;}
-      .sign-box{flex:1;border:1px solid #e0d8c8;border-radius:10px;padding:14px;text-align:center;}
+      .sign-box{flex:1;border:1px solid #DCD2EE;border-radius:10px;padding:14px;text-align:center;}
       .sign-box label{font-size:0.75rem;color:#888;display:block;margin-bottom:8px;}
       .sign-box .name{font-size:0.88rem;font-weight:800;margin-bottom:8px;}
       .sign-img{max-height:70px;border:1px dashed #ccc;border-radius:6px;}
       @media print{body{padding:10px;}}
     </style>
-  <link rel="stylesheet" href="assets/css/common-ui.css">
 </head><body>
     <h2>🧑🏻‍🏫 كشف حضور — برنامج الدمج الفكري</h2>
     <div class="meta">

@@ -8,24 +8,30 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>رفع تقارير الدمج الفكري | مدرسة مكة المكرمة المتوسطة</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3F2E63">
+
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --primary: #7a2800;
-    --accent: #e07020;
-    --accent-light: #f59040;
-    --green: #c25a00;
-    --green-light: #e07020;
-    --bg: #f5f2eb;
+    --primary: #3F2E63;
+    --accent: #8B6ABF;
+    --accent-light: #B79EE0;
+    --green: #6B4C9A;
+    --green-light: #8B6ABF;
+    --bg: #F7F5FC;
     --card: #ffffff;
-    --border: #e0d8c8;
-    --text: #1a1a2e;
-    --muted: #5a6478;
+    --border: #DCD2EE;
+    --text: #221335;
+    --muted: #6E5F82;
   }
   * { margin:0; padding:0; box-sizing:border-box; }
   body { font-family:'Cairo',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
 
-  header { background:linear-gradient(135deg,#7a2800 0%,#a33800 60%,#c25a00 100%); position:relative; }
+  header { background:linear-gradient(135deg,#3F2E63 0%,#4A3570 60%,#6B4C9A 100%); position:relative; }
   header::after { content:''; position:absolute; bottom:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--accent),var(--accent-light),var(--accent)); }
   .header-top { display:flex; align-items:center; justify-content:space-between; padding:16px 40px; }
   .logo-wrap { display:flex; align-items:center; gap:14px; }
@@ -51,7 +57,7 @@
   @keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
   .pin-error { display:none; color:#dc2626; font-size:0.8rem; font-weight:700; margin-bottom:10px; background:#fee2e2; padding:7px 12px; border-radius:8px; }
   .pin-error.show { display:block; }
-  .btn-enter { width:100%; padding:13px; background:linear-gradient(135deg,var(--primary),#2563a8); color:#fff; border:none; border-radius:10px; font-family:'Cairo',sans-serif; font-size:0.95rem; font-weight:800; cursor:pointer; }
+  .btn-enter { width:100%; padding:13px; background:linear-gradient(135deg,var(--primary),#6B4C9A); color:#fff; border:none; border-radius:10px; font-family:'Cairo',sans-serif; font-size:0.95rem; font-weight:800; cursor:pointer; }
 
   /* CONTENT */
   .content { display:none; }
@@ -74,7 +80,7 @@
   .upload-body { padding:14px 16px; }
 
   .drop-zone { border:2px dashed var(--border); border-radius:10px; padding:20px; text-align:center; cursor:pointer; transition:all 0.2s; background:#fafafa; position:relative; }
-  .drop-zone:hover, .drop-zone.dragover { border-color:var(--primary); background:#f0f4ff; }
+  .drop-zone:hover, .drop-zone.dragover { border-color:var(--primary); background:#F4F0FA; }
   .drop-zone input[type=file] { position:absolute; inset:0; opacity:0; cursor:pointer; width:100%; height:100%; }
   .drop-icon { font-size:1.6rem; margin-bottom:6px; }
   .drop-text { font-size:0.78rem; color:var(--muted); font-weight:600; }
@@ -88,13 +94,13 @@
   .status-exists { background:#dbeafe; color:#1e40af; }
 
   /* File preview */
-  .file-preview { margin-top:10px; padding:8px 12px; background:#f0f4ff; border-radius:8px; display:none; align-items:center; gap:8px; font-size:0.78rem; color:var(--primary); font-weight:600; }
+  .file-preview { margin-top:10px; padding:8px 12px; background:#F4F0FA; border-radius:8px; display:none; align-items:center; gap:8px; font-size:0.78rem; color:var(--primary); font-weight:600; }
   .file-preview .del-btn { margin-right:auto; background:#fee2e2; color:#dc2626; border:none; border-radius:6px; padding:3px 8px; font-size:0.72rem; cursor:pointer; font-family:'Cairo',sans-serif; font-weight:700; }
 
   .btn-upload { width:100%; padding:9px; background:linear-gradient(135deg,var(--green),var(--green-light)); color:#fff; border:none; border-radius:9px; font-family:'Cairo',sans-serif; font-size:0.82rem; font-weight:800; cursor:pointer; margin-top:10px; display:none; transition:all 0.2s; box-shadow:0 3px 10px rgba(26,107,74,0.25); }
   .btn-upload:hover { transform:translateY(-1px); }
 
-  .progress-bar { height:4px; background:#e0d8c8; border-radius:2px; margin-top:8px; display:none; overflow:hidden; }
+  .progress-bar { height:4px; background:#DCD2EE; border-radius:2px; margin-top:8px; display:none; overflow:hidden; }
   .progress-fill { height:100%; background:linear-gradient(90deg,var(--green),var(--green-light)); border-radius:2px; transition:width 0.3s; width:0%; }
   .btn-delete { width:100%; padding:9px; background:#fee2e2; color:#dc2626; border:1px solid #fca5a5; border-radius:9px; font-family:'Cairo',sans-serif; font-size:0.82rem; font-weight:800; cursor:pointer; margin-top:6px; transition:all 0.2s; }
   .btn-delete:hover { background:#dc2626; color:#fff; }
@@ -108,6 +114,7 @@
     main { padding:16px 14px 40px; }
   }
 </style>
+<link rel="stylesheet" href="assets/css/common-ui.css">
 </head>
 <body>
 
@@ -416,5 +423,6 @@ function showStatus(key, type, msg) {
   el.textContent = msg;
 }
 </script>
+<script src="assets/js/common-ui.js" defer></script>
 </body>
 </html>

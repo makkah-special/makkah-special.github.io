@@ -12,6 +12,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <meta name="theme-color" content="#6B4C9A">
 <title>رئيس قسم ذوي الإعاقة | مدرسة مكة المكرمة المتوسطة</title>
+<meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
 <style>
@@ -250,6 +251,7 @@ select.sel-inp:focus{ border-color:var(--lav-500); }
 .ann-container{margin-bottom:16px;}
 @media(max-width:640px){.ann-row2{grid-template-columns:1fr;}}
 </style>
+<link rel="stylesheet" href="assets/css/common-ui.css">
 </head>
 <body>
 
@@ -1077,7 +1079,6 @@ function printTeacherCurriculum() {
   win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>توزيع المنهج</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@700;900&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
 <style>*{box-sizing:border-box}body{font-family:'Cairo',sans-serif;padding:24px;direction:rtl;color:#221335}h1{font-family:'Tajawal',sans-serif;color:#2E2148}h2{font-family:'Tajawal',sans-serif;color:#6B4C9A;margin:18px 0 8px}table{width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:10px}th{background:#EAE1F7;color:#6B4C9A;padding:8px;text-align:right;font-weight:800;border:1px solid #DCD2EE}td{padding:7px;border:1px solid #DCD2EE}.wk{font-weight:800;color:#6B4C9A;white-space:nowrap}@media print{@page{size:A4;margin:14mm}}</style>
-<link rel="stylesheet" href="assets/css/common-ui.css">
 </head><body><h1>📘 توزيع المنهج — ${escHtml(t.name)}</h1><p style="color:#6E5F82;margin-bottom:14px;">${escHtml(t.role)} — العام الدراسي 1448هـ</p>
 ${subjectsHtml}<script>window.onload=()=>setTimeout(()=>window.print(),350);<\/script></body></html>`);
   win.document.close();

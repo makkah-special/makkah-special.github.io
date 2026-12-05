@@ -7,6 +7,12 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>إقرار اطلاع ولي الأمر على الخطة الفردية | مدرسة مكة المكرمة المتوسطة</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3F2E63">
+
   <meta name="description" content="نموذج إقرار رسمي يثبت اطلاع ولي الأمر على الخطة التربوية الفردية (IEP) لطلاب قسم ذوي الإعاقة." />
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -15,19 +21,19 @@
   <style>
     :root{
       /* نفس روح ألوان index */
-      --bg0:#070B14;
-      --bg1:#0A1226;
-      --card:rgba(255,255,255,.08);
+      --bg0:#F7F5FC;
+      --bg1:#EFE9F8;
+      --card:rgba(255,255,255,0.87);
       --card2:rgba(255,255,255,.06);
-      --stroke:rgba(255,255,255,.14);
-      --text:#EAF0FF;
-      --muted:rgba(234,240,255,.72);
+      --stroke:rgba(255,255,255,0.96);
+      --text:#221335;
+      --muted:rgba(34,19,53,0.72);
       --muted2:rgba(234,240,255,.55);
-      --primary:#4EA1FF;
-      --primary2:#7C5CFF;
-      --shadow: 0 18px 50px rgba(0,0,0,.35);
-      --radius: 18px;
-      --max: 900px;
+      --primary:#6B4C9A;
+      --primary2:#8B6ABF;
+      --shadow:0 18px 50px rgba(63,46,99,0.14);
+      --radius:18px;
+      --max:900px;
       --font:"Tajawal",system-ui,-apple-system,"Segoe UI",Arial,sans-serif;
     }
 
@@ -36,19 +42,18 @@
       margin:0;
       font-family:var(--font);
       color:var(--text);
-      background:
-        radial-gradient(1200px 700px at 20% 20%, rgba(124,92,255,.18), transparent 60%),
-        radial-gradient(1000px 600px at 80% 25%, rgba(78,161,255,.16), transparent 60%),
+      background:radial-gradient(1200px 700px at 20% 20%, rgba(124,92,255,.18), transparent 60%),
+        radial-gradient(1000px 600px at 80% 25%, rgba(107,76,154,.16), transparent 60%),
         linear-gradient(180deg, var(--bg0), var(--bg1));
     }
 
     .wrap{ width:min(var(--max), 92vw); margin:0 auto; padding:26px 0 60px; }
 
     .card{
-      background: linear-gradient(180deg, rgba(255,255,255,.08), rgba(255,255,255,.04));
-      border:1px solid rgba(255,255,255,.14);
+      background:linear-gradient(180deg, rgba(255,255,255,0.87), rgba(255,255,255,0.71));
+      border:1px solid rgba(107,76,154,0.22);
       border-radius:22px;
-      box-shadow: var(--shadow);
+      box-shadow:var(--shadow);
       padding:18px;
     }
 
@@ -66,80 +71,80 @@
       display:inline-flex; align-items:center; justify-content:center; gap:10px;
       padding:12px 14px;
       border-radius:14px;
-      border:1px solid rgba(255,255,255,.14);
-      background: rgba(255,255,255,.06);
+      border:1px solid rgba(107,76,154,0.22);
+      background:rgba(255,255,255,0.79);
       color:var(--text);
       text-decoration:none;
       font-weight:800;
       transition:.2s;
       cursor:pointer;
     }
-    .btn:hover{ transform: translateY(-1px); background: rgba(255,255,255,.09); }
+    .btn:hover{ transform:translateY(-1px); background:rgba(255,255,255,0.91); }
     .btn.primary{
-      border-color:rgba(78,161,255,.45);
-      background: linear-gradient(135deg, rgba(78,161,255,.95), rgba(124,92,255,.92));
+      border-color:rgba(107,76,154,.45);
+      background:linear-gradient(135deg, rgba(107,76,154,.95), rgba(124,92,255,.92));
     }
     .btn.danger{
-      background: rgba(255,255,255,.04);
-      border-color: rgba(255,255,255,.12);
+      background:rgba(255,255,255,0.71);
+      border-color:rgba(107,76,154,0.19);
       opacity:.95;
     }
 
     .grid{
       display:grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns:1fr 1fr;
       gap:12px;
       margin-top:12px;
     }
-    @media (max-width:720px){ .grid{ grid-template-columns: 1fr; } }
+    @media (max-width:720px){ .grid{ grid-template-columns:1fr; } }
 
-    label{ display:block; margin:10px 0 6px; font-weight:800; color:rgba(234,240,255,.90); }
+    label{ display:block; margin:10px 0 6px; font-weight:800; color:rgba(34,19,53,0.90); }
     input, select, textarea{
       width:100%;
       padding:12px 12px;
       border-radius:14px;
-      border:1px solid rgba(255,255,255,.14);
-      background: rgba(0,0,0,.20);
-      color: var(--text);
+      border:1px solid rgba(107,76,154,0.22);
+      background:#ffffff;
+      color:var(--text);
       outline:none;
       font-family:var(--font);
     }
-    textarea{ min-height: 92px; resize: vertical; }
+    textarea{ min-height:92px; resize:vertical; }
 
-    .divider{ height:1px; background: rgba(255,255,255,.10); margin:14px 0; }
+    .divider{ height:1px; background:rgba(255,255,255,0.95); margin:14px 0; }
 
     .note{
-      background: rgba(255,255,255,.04);
-      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,0.71);
+      border:1px solid rgba(107,76,154,0.16);
       border-radius:16px;
       padding:12px 12px;
-      color: var(--muted);
+      color:var(--muted);
       line-height:1.9;
       font-size:13.5px;
     }
 
     .sig-wrap{
       margin-top:12px;
-      border:1px dashed rgba(255,255,255,.22);
+      border:1px dashed rgba(107,76,154,0.35);
       border-radius:16px;
       padding:12px;
-      background: rgba(0,0,0,.12);
+      background:#ffffff;
     }
     .sig-head{ display:flex; align-items:center; justify-content:space-between; gap:10px; flex-wrap:wrap; }
     .sig-head b{ font-weight:900; }
     canvas{
       width:100%;
       height:170px;
-      background: rgba(255,255,255,.04);
-      border:1px solid rgba(255,255,255,.10);
+      background:rgba(255,255,255,0.71);
+      border:1px solid rgba(107,76,154,0.16);
       border-radius:14px;
       margin-top:10px;
-      touch-action: none;
+      touch-action:none;
     }
 
     .foot{
       margin-top:14px;
-      color: rgba(234,240,255,.55);
+      color:rgba(34,19,53,0.55);
       font-size:12.5px;
       text-align:center;
       line-height:1.9;
@@ -282,7 +287,7 @@
       <div class="divider"></div>
 
       <div class="foot">
-        © 2026 مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد وتنفيذ أ. سعد الزهراني
+        © 1448هـمدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد وتنفيذ أ. سعد الزهراني
       </div>
     </section>
   </main>

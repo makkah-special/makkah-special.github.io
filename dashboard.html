@@ -7,25 +7,31 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>لوحة متابعة طلاب يسير | مدرسة مكة المكرمة المتوسطة</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#3F2E63">
+
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
   :root {
-    --primary: #1a3a5c;
-    --accent: #c8973a;
-    --accent-light: #f0b84a;
-    --green: #1a6b4a;
-    --green-light: #22a06b;
-    --bg: #f5f2eb;
+    --primary: #3F2E63;
+    --accent: #D7A24A;
+    --accent-light: #E8C27A;
+    --green: #0F7A62;
+    --green-light: #129E7C;
+    --bg: #F7F5FC;
     --card: #ffffff;
-    --border: #e0d8c8;
-    --text: #1a1a2e;
-    --muted: #5a6478;
+    --border: #DCD2EE;
+    --text: #221335;
+    --muted: #6E5F82;
   }
   * { margin:0; padding:0; box-sizing:border-box; }
   body { font-family:'Cairo',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; }
 
   /* HEADER */
-  header { background:linear-gradient(135deg,var(--green) 0%,#0d4a30 60%,#1a6b4a 100%); position:relative; overflow:hidden; }
+  header { background:linear-gradient(135deg,#2E2148 0%,#3F2E63 60%,#6B4C9A 100%); position:relative; overflow:hidden; }
   header::after { content:''; position:absolute; bottom:0; left:0; right:0; height:4px; background:linear-gradient(90deg,var(--accent),var(--accent-light),var(--accent)); }
   .header-top { display:flex; align-items:center; justify-content:space-between; padding:16px 40px; border-bottom:1px solid rgba(255,255,255,0.08); flex-wrap:wrap; gap:10px; }
   .header-logos { display:flex; align-items:center; gap:14px; }
@@ -75,9 +81,9 @@
   /* ADMIN PANEL */
   .admin-panel { display:none; background:var(--card); border:2px solid var(--accent); border-radius:14px; overflow:hidden; margin-bottom:18px; box-shadow:0 4px 20px rgba(200,151,58,0.15); }
   .admin-panel.show { display:block; }
-  .admin-panel-head { padding:13px 20px; background:linear-gradient(135deg,#fffbf0,#fff8e6); border-bottom:1px solid #f0d898; font-weight:800; font-size:0.9rem; color:#92400e; display:flex; align-items:center; gap:8px; }
+  .admin-panel-head { padding:13px 20px; background:linear-gradient(135deg,#FBF8EF,#fff8e6); border-bottom:1px solid #EBD9B0; font-weight:800; font-size:0.9rem; color:#92400e; display:flex; align-items:center; gap:8px; }
 
-  .admin-tabs { display:flex; gap:4px; padding:12px 18px 0; background:#fffbf0; }
+  .admin-tabs { display:flex; gap:4px; padding:12px 18px 0; background:#FBF8EF; }
   .admin-tab { padding:8px 18px; border:none; border-radius:8px 8px 0 0; font-family:'Cairo',sans-serif; font-size:0.82rem; font-weight:700; cursor:pointer; background:#f3f4f6; color:var(--muted); transition:all 0.2s; }
   .admin-tab.active { background:var(--green); color:#fff; }
 
@@ -94,7 +100,7 @@
   .btn-add:hover { transform:translateY(-2px); }
 
   /* EDIT TABLE */
-  .edit-note { font-size:0.81rem; color:#92400e; margin-bottom:14px; background:#fffbf0; border:1px solid #f0d898; border-right:3px solid var(--accent); border-radius:8px; padding:10px 14px; }
+  .edit-note { font-size:0.81rem; color:#92400e; margin-bottom:14px; background:#FBF8EF; border:1px solid #EBD9B0; border-right:3px solid var(--accent); border-radius:8px; padding:10px 14px; }
   .edit-tbl { width:100%; border-collapse:collapse; font-size:0.8rem; }
   .edit-tbl th { background:var(--green); color:#fff; padding:10px 10px; text-align:center; font-weight:700; }
   .edit-tbl td { padding:7px 8px; border-bottom:1px solid var(--border); text-align:center; vertical-align:middle; }
@@ -343,7 +349,7 @@
 </main>
 
 <footer>
-  © 2026 مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة<br>
+  © 1448هـمدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة<br>
   <strong>إعداد وتنفيذ: أ. سعد الزهراني</strong>
 </footer>
 
