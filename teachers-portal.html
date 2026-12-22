@@ -2275,7 +2275,8 @@ function dgRenderSub(k) {
           ${Object.entries(S.levels).map(([n, x]) => `<option value="${n}" ${lvl === n ? 'selected' : ''}>${x.label}</option>`).join('')}
         </select>
         <input type="date" value="${escHtml(st.date || new Date().toISOString().slice(0, 10))}" onchange="DG_DRAFT['${k}'].date=this.value" title="تاريخ التطبيق">
-        ${L ? (dgHasTest(k, lvl) ? `<button class="btn-sm btn-sm-primary" onclick="dgStart('${k}')">▶️ ${(st.scores||[]).some(v => v !== '' && v != null) ? 'إعادة الاختبار' : 'ابدأ الاختبار'}</button>` : `<a class="btn-sm btn-sm-outline" href="${L.file}" target="_blank">📄 الورقي مؤقتاً</a>`) : ''}
+        ${(currentDetail.data.diagnostic || {})[k] ? `<button class="btn-sm btn-sm-outline" style="color:#dc2626;border-color:#fca5a5" onclick="dgDelete('${k}')">🗑️ حذف النتيجة</button>` : (lvl ? `<button class="btn-sm btn-sm-outline" onclick="dgLevel('${k}','')">✕ إلغاء</button>` : '')}
+        ${L ? (dgHasTest(k, lvl) ? `<button class="btn-sm btn-sm-primary" onclick="dgStart('${k}')">▶️ ${(st.scores||[]).some(v => v !== '' && v != null) ? 'إعادة الاختبار' : 'ابدأ الاختبار'}</button>` : `<a class="btn-sm btn-sm-outline" href="${L.file}" target="_blank">📄 الورقي مؤقتاً</a>`) + (window.DIAGX && DIAGX.writing(k + '-' + lvl) ? ` <a class="btn-sm btn-sm-outline" href="${DIAGX.writing(k + '-' + lvl)}" target="_blank">🖨️ ورقة الكتابة</a>` : '') : ''}
       </span>
     </div>
     ${L ? `<div style="overflow-x:auto;"><table class="dg-tbl">
@@ -2290,12 +2291,28 @@ function dgRenderSub(k) {
             ? `<button class="btn-sm btn-sm-primary" style="padding:12px 10px;font-size:.88rem;justify-content:center;" onclick="dgLevel('${k}','${n}');dgStart('${k}')">▶️ ${escHtml(x.label)}</button>`
             : `<a class="btn-sm btn-sm-outline" style="padding:12px 10px;justify-content:center;" href="${x.file}" target="_blank">📄 ${escHtml(x.label)} (ورقي)</a>`).join('')}
         </div>
+        ${Object.keys(S.levels).some(n => window.DIAGX && DIAGX.writing(k + '-' + n)) ? `<div style="margin-top:10px;font-size:.8rem;background:#EEF6FF;border:1px dashed #7AA7D9;border-radius:10px;padding:8px 12px;line-height:1.9;">🖨️ <b>أوراق الكتابة (الإملاء والنسخ)</b> للطباعة قبل الاختبار: ${Object.entries(S.levels).filter(([n]) => DIAGX.writing(k + '-' + n)).map(([n, x]) => `<a href="${DIAGX.writing(k + '-' + n)}" target="_blank" style="font-weight:800;color:#2563eb;margin-inline-start:6px;">${escHtml(x.label.replace('اختبار ', ''))}</a>`).join(' ·')}</div>` : ''}
         <div style="font-size:.76rem;color:var(--muted);margin-top:10px;">بعد انتهاء الاختبار تُحفظ النتيجة في ملف هذا الطالب، وتتحدد جوانب القوة والاحتياج آلياً.</div>
       </div>`}`;
   if (L) dgRenderSum(k);
 }
 function dgCls(v, sk) { if (v === '' || v == null || isNaN(+v)) return 'na'; return +v >= sk[2] ? 'ok' : 'no'; }
 function dgTxt(v, sk) { const c = dgCls(v, sk); return c === 'ok' ? '✅ متقن' : c === 'no' ? '❌ غير متقن' : '—'; }
+async function dgDelete(k) {
+  const d = (currentDetail.data.diagnostic || {})[k]; if (!d) return;
+  if (!confirm(`حذف نتيجة اختبار ${DIAG[k].name} (${d.levelLabel || ''}) لهذا الطالب؟\nستُحذف من صفحته، وتُزال جوانب القوة والاحتياج التي جاءت من هذا الاختبار.`)) return;
+  const prev = currentDetail.data.diagnostic || {};
+  const hist = (prev.history || []).slice();
+  for (let i = hist.length - 1; i >= 0; i--) { const h = hist[i]; if (h.subject === k && String(h.level) === String(d.level) && h.date === d.date) { hist.splice(i, 1); break; } }
+  const diagnostic = Object.assign({}, prev, { [k]: null, history: hist });
+  const sw = JSON.parse(JSON.stringify(currentDetail.data.strengths || {}));
+  const allSkills = new Set();
+  Object.values(DIAG[k].levels).forEach(L => L.skills.forEach(x => allSkills.add(x[0])));
+  if (sw[k]) { sw[k] = { strengths: (sw[k].strengths || []).filter(t => !allSkills.has(t)), needs: (sw[k].needs || []).filter(t => !allSkills.has(t)) }; }
+  const merged = await saveStudentData(currentDetail.program, currentDetail.pin, { diagnostic, strengths: sw });
+  if (merged) { currentDetail.data = merged; showToast('🗑️ تم حذف النتيجة من ملف الطالب'); renderDiagEditor(); try { renderStrengthsEditor(); } catch (e) {} }
+  else showToast('⚠️ تعذّر الحذف');
+}
 function dgLevel(k, v) {
   const st = DG_DRAFT[k];
   if (String(st.level || '') !== v) { st.level = v; st.scores = []; st.notes = []; st.result = ''; }
