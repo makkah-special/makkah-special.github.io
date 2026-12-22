@@ -1330,6 +1330,26 @@ function checkIframe(iframe, sectionId) {
 
 
 // ===== خطط المستوى (يرفعها المشرف مرة واحدة لكل مستوى) =====
+// ===== خطط 1448 الأصلية (PDF) حسب صف الطالب =====
+function renderGradePlans(s) {
+  const host = document.getElementById('plan-pdfs'); if (!host) return;
+  const old = document.getElementById('grade-plans-section'); if (old) old.remove();
+  const g = String(s.grade || '');
+  const k = /الأول|الاول|أول|اول/.test(g) ? 'g1' : (/الثاني|ثاني/.test(g) ? 'g2' : null);
+  if (!k) return;
+  const gn = k === 'g1' ? 'الأول المتوسط' : 'الثاني المتوسط';
+  const items = [['📖', 'خطة لغتي — ' + gn, `assets/plans/dumaj-arabic-${k}-1448.pdf`], ['🔢', 'خطة الرياضيات — ' + gn, `assets/plans/dumaj-math-${k}-1448.pdf`]];
+  const sec = document.createElement('div');
+  sec.id = 'grade-plans-section';
+  sec.innerHTML = `<div class="pdf-section-title" style="margin-bottom:10px;">📋 الخطة الفردية المعتمدة — العام الدراسي 1448هـ</div>` + items.map(([ic, t, url]) => `<div class="pdf-section" style="margin-bottom:16px;">
+      <div class="pdf-section-title">${ic} ${t}</div>
+      <div class="pdf-frame-wrap"><iframe src="${url}" title="${t}"></iframe></div>
+      <div class="pdf-actions"><a href="${url}" target="_blank" class="btn-pdf btn-pdf-primary">🔗 فتح الخطة</a><a href="${url}" download class="btn-pdf btn-pdf-secondary">⬇️ تحميل</a></div>
+    </div>`).join('');
+  host.insertBefore(sec, host.firstChild);
+  const nm = document.getElementById('no-plan-msg'); if (nm) nm.style.display = 'none';
+}
+
 async function renderLevelPlans(s, spin) {
   const LVLN = { '1': 'المستوى الأول', '2': 'المستوى الثاني', '3': 'المستوى الثالث' };
   const lvl = String(s.level || '');
@@ -1359,7 +1379,8 @@ async function renderLevelPlans(s, spin) {
         <div class="pdf-actions"><a href="${url}" target="_blank" class="btn-pdf btn-pdf-primary">🔗 فتح الخطة</a><a href="${url}" download class="btn-pdf btn-pdf-secondary">⬇️ تحميل</a></div>
       </div>`; }).join('') : `<div style="font-size:.85rem;color:#9ca3af;padding:6px 0 14px;">لم تُرفع خطط ${LVLN[lvl]} بعد</div>`);
   const old = document.getElementById('level-plans-section'); if (old) old.remove();
-  host.insertBefore(sec, host.firstChild);
+  const gp = document.getElementById('grade-plans-section');
+  host.insertBefore(sec, gp ? gp.nextSibling : host.firstChild);
   if (items.length) { const nm = document.getElementById('no-plan-msg'); if (nm) nm.style.display = 'none'; }
 }
 
@@ -1392,6 +1413,7 @@ function loadStudent(pin) {
     </div>
   `;
 
+  renderGradePlans(s);
   renderLevelPlans(s, pin);
   // لا يتم فحص Supabase تلقائيًا هنا حتى لا تظهر أخطاء 400 عند عدم وجود ملفات مرفوعة.
   // عند توفر رابط خطة مباشر داخل بيانات الطالب باسم plan_url سيتم عرضه فورًا.
