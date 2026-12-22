@@ -496,7 +496,7 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
       <button class="tab-btn" onclick="openMainTab('schedule',this)">📅 جدولي</button>
       <button class="tab-btn" onclick="openMainTab('curriculum',this)">📘 توزيع المنهج</button>
       <button class="tab-btn" onclick="openPortfolioFull()">📁 ملف الإنجاز ↗</button>
-      <button class="tab-btn" onclick="window.open('teacher-portfolio-links.html','_blank')">🔗 روابط الإنجاز المباشرة</button>
+      <button class="tab-btn" id="lvl-tab-btn" style="display:none;" onclick="openMainTab('lvl',this)">📚 خطط المستويات</button>
       <button class="tab-btn" id="diag-tab-btn" style="display:none;" onclick="openMainTab('diag',this)">🧪 اختبارات تحديد المستوى</button>
       <button class="tab-btn" id="assign-tab-btn" style="display:none;" onclick="openMainTab('assign',this)">📋 إسناد الطلاب</button>
     </div>
@@ -542,9 +542,16 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
 
 
     <!-- ===== إسناد الطلاب (مشرف) ===== -->
+    <div class="tab-pane" id="main-tab-lvl">
+      <div class="s-card">
+        <div class="s-card-head"><span>📚 خطط المستويات لطلابي</span></div>
+        <div class="s-card-body" id="lvl-t-wrap"></div>
+      </div>
+    </div>
+
     <div class="tab-pane" id="main-tab-diag">
       <div class="s-card">
-        <div class="s-card-head"><span>🧪 اختبارات تحديد مستوى الأداء الحالي — برنامج يسير</span></div>
+        <div class="s-card-head"><span>🧪 اختبارات تحديد مستوى الأداء الحالي</span></div>
         <div class="s-card-body" id="diag-lib"></div>
       </div>
     </div>
@@ -617,7 +624,7 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
       <div class="tab-pane" id="detail-tab-diag">
         <div class="s-card">
           <div class="s-card-head">
-            <span>🧪 نتيجة اختبار تحديد مستوى الأداء الحالي</span>
+            <span>🧪 اختبار تحديد مستوى الأداء الحالي</span>
           </div>
           <div class="s-card-body" id="diag-content"></div>
         </div>
@@ -890,7 +897,8 @@ async function openPortal() {
   document.getElementById('t-name').textContent = currentTeacher.name;
   document.getElementById('t-role').textContent = '🎓 ' + currentTeacher.role;
 
-  document.getElementById('diag-tab-btn').style.display = currentTeacher.program === 'yaseer' ? 'flex' : 'none';
+  document.getElementById('diag-tab-btn').style.display = 'flex';
+  { const lb = document.getElementById('lvl-tab-btn'); if (lb) lb.style.display = 'flex'; }
   if (currentTeacher.isSupervisor) {
     document.getElementById('assign-tab-btn').style.display = 'flex';
     document.getElementById('assign-head-title').textContent =
@@ -994,6 +1002,8 @@ function openMainTab(name, btn) {
   document.getElementById('main-tab-assign').classList.toggle('active', name === 'assign');
   { const d = document.getElementById('main-tab-diag'); if (d) d.classList.toggle('active', name === 'diag'); }
   if (name === 'diag') renderDiagLibrary();
+  { const l = document.getElementById('main-tab-lvl'); if (l) l.classList.toggle('active', name === 'lvl'); }
+  if (name === 'lvl') renderTeacherLevels();
   if (name === 'schedule') renderMySchedule();
   if (name === 'curriculum') renderCurriculumTab();
 }
@@ -1029,14 +1039,15 @@ async function openStudentDetail(program, pin) {
   document.getElementById('main-tab-students').classList.remove('active');
   document.getElementById('main-tab-assign').classList.remove('active');
   { const d = document.getElementById('main-tab-diag'); if (d) d.classList.remove('active'); }
+  { const l = document.getElementById('main-tab-lvl'); if (l) l.classList.remove('active'); }
   document.getElementById('student-detail').style.display = 'block';
 
   document.querySelectorAll('#detail-tabs .tab-btn').forEach((b,i) => b.classList.toggle('active', i===0));
   document.querySelectorAll('#student-detail .tab-pane').forEach((p,i) => p.classList.toggle('active', i===0));
 
-  { const b = document.getElementById('diag-detail-btn'); if (b) b.style.display = program === 'yaseer' ? '' : 'none'; }
+  { const b = document.getElementById('diag-detail-btn'); if (b) b.style.display = ''; }
   renderIEPEval();
-  if (program === 'yaseer') renderDiagEditor();
+  renderDiagEditor();
   renderPerformanceEditor();
   renderStrengthsEditor();
   renderFilesTab();
@@ -1838,6 +1849,7 @@ function printMySchedule() {
 async function loadMeetingInvite() {
   const list = await sbGetJSON(`reports/${currentTeacher.program}/meeting-invites.json`);
   renderMeetingsLog(Array.isArray(list) ? list : []);
+  if (window.loadTeacherAnnouncements) { window.currentTeacher = currentTeacher; window.loadTeacherAnnouncements(); }
 }
 
 function renderMeetingsLog(list) {
@@ -2094,6 +2106,94 @@ function dgPrintFile(url) {
     document.body.appendChild(f);
   } catch (e) { window.open(url, '_blank'); }
 }
+
+// ===================================================
+// خطط المستويات: المعلم يرفع خطة لكل مستوى، وتظهر لطلابه المسندين له حسب مستوى كل طالب
+// ===================================================
+const TLV_NAMES = { '1': 'المستوى الأول', '2': 'المستوى الثاني', '3': 'المستوى الثالث' };
+const TLV_SUBJ = { arabic: '📖 لغتي', math: '🔢 الرياضيات', other: '📎 أخرى' };
+let TLV = { prog: null, index: { '1': [], '2': [], '3': [] }, students: [] };
+async function tlvLoad(prog) {
+  const d = await sbGetJSON(`reports/${prog}/level-plans/index.json`);
+  const idx = { '1': [], '2': [], '3': [] };
+  if (d && typeof d === 'object') ['1', '2', '3'].forEach(k => { if (Array.isArray(d[k])) idx[k] = d[k]; });
+  return idx;
+}
+async function renderTeacherLevels() {
+  const box = document.getElementById('lvl-t-wrap'); if (!box) return;
+  box.innerHTML = '<div class="empty-state"><div class="es-icon">⏳</div><div class="es-title">جارٍ التحميل...</div></div>';
+  const prog = currentTeacher.program || 'yaseer';
+  const all = await getMyStudents();
+  const studs = all.filter(s => s.program === prog);
+  const datas = await Promise.all(studs.map(s => loadStudentData(prog, s.pin)));
+  studs.forEach((s, i) => { s.level = (datas[i] && datas[i].level) || ''; });
+  TLV = { prog, index: await tlvLoad(prog), students: studs };
+  const me = currentTeacher.username;
+  const cards = ['1', '2', '3'].map(l => {
+    const mine = TLV.index[l].filter(it => it.teacher === me);
+    const count = studs.filter(s => String(s.level) === l).length;
+    return `<div style="border:1.5px solid var(--border);border-radius:14px;padding:14px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <b style="color:var(--lav-700);">📚 ${TLV_NAMES[l]}</b><span style="font-size:.75rem;background:var(--lav-100);color:var(--lav-700);padding:2px 10px;border-radius:8px;font-weight:700;">${count} طالب</span></div>
+      ${mine.length ? mine.map(it => `<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;margin-bottom:6px;font-size:.84rem;">
+          <span>${(TLV_SUBJ[it.subject] || '📎').split(' ')[0]}</span>
+          <a href="${SB_URL}/storage/v1/object/public/reports/${prog}/level-plans/${encodeURIComponent(it.file)}" target="_blank" style="flex:1;font-weight:700;color:var(--ink);text-decoration:none;">${escHtml(it.title)}</a>
+          <button class="btn-sm btn-sm-outline" style="color:#dc2626" onclick="tlvDelete('${l}','${escHtml(it.id)}')">✕</button></div>`).join('')
+        : '<div style="font-size:.8rem;color:var(--muted);margin-bottom:8px;">لم ترفع خطة لهذا المستوى بعد</div>'}
+      <div style="display:grid;grid-template-columns:110px 1fr;gap:6px;margin-top:8px;">
+        <select id="tlv-subj-${l}" style="padding:7px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;">${Object.entries(TLV_SUBJ).map(([k, v]) => `<option value="${k}">${v}</option>`).join('')}</select>
+        <input id="tlv-title-${l}" placeholder="عنوان الخطة (اختياري)" style="padding:7px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;">
+      </div>
+      <div style="display:flex;gap:6px;margin-top:6px;align-items:center;">
+        <input type="file" id="tlv-file-${l}" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*" style="flex:1;font-size:.76rem;min-width:0;">
+        <button class="btn-sm btn-sm-primary" id="tlv-btn-${l}" onclick="tlvUpload('${l}')">⬆️ رفع</button></div>
+    </div>`;
+  }).join('');
+  const rows = studs.length ? studs.map(s => `<tr><td style="padding:8px;border-bottom:1px solid var(--border);font-weight:700;">${escHtml(s.name)}<div style="font-size:.72rem;color:var(--muted);font-weight:500;">${escHtml(s.grade || '')}</div></td>
+      <td style="padding:8px;border-bottom:1px solid var(--border);"><select onchange="tlvSetLevel('${s.pin}',this.value)" style="padding:7px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;min-width:130px;">
+        <option value="">— حدد المستوى —</option>${['1', '2', '3'].map(k => `<option value="${k}" ${String(s.level) === k ? 'selected' : ''}>${TLV_NAMES[k]}</option>`).join('')}</select></td></tr>`).join('')
+    : '<tr><td style="padding:14px;color:var(--muted);">لا يوجد طلاب مسندون لك في هذا البرنامج</td></tr>';
+  const none = studs.filter(s => !s.level).length;
+  box.innerHTML = `<div style="background:#FBF6EA;border:1px solid #EAD9B0;border-radius:10px;padding:10px 14px;font-size:.82rem;line-height:1.9;margin-bottom:14px;">
+      ارفع خطتك لكل مستوى، وحدّد مستوى كل طالب من طلابك. تظهر الخطة في صفحة الطالب (للاطلاع فقط) حسب مستواه، ولطلابك أنت فقط.</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-bottom:16px;">${cards}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:8px;"><b style="color:var(--lav-700);">👨‍🎓 مستوى كل طالب من طلابي</b>
+      <span style="font-size:.78rem;font-weight:700;color:${none ? '#b45309' : '#059669'};">${none ? '⚠️ ' + none + ' طالب بدون مستوى' : '✅ كل طلابك محدد مستواهم'}</span></div>
+    <div style="overflow-x:auto;border:1px solid var(--border);border-radius:12px;"><table style="width:100%;border-collapse:collapse;font-size:.86rem;">${rows}</table></div>`;
+}
+async function tlvSetLevel(pin, lvl) {
+  const merged = await saveStudentData(TLV.prog, pin, { level: lvl || '' });
+  showToast(merged ? '✅ تم حفظ مستوى الطالب' : '⚠️ تعذّر الحفظ');
+  if (merged) renderTeacherLevels();
+}
+async function tlvUpload(lvl) {
+  const fileEl = document.getElementById('tlv-file-' + lvl), f = fileEl.files && fileEl.files[0];
+  if (!f) { showToast('⚠️ اختر ملف الخطة أولاً'); return; }
+  if (f.size > 20 * 1024 * 1024) { showToast('⚠️ حجم الملف أكبر من 20 ميجا'); return; }
+  const subj = document.getElementById('tlv-subj-' + lvl).value, title = document.getElementById('tlv-title-' + lvl).value.trim();
+  const btn = document.getElementById('tlv-btn-' + lvl); btn.disabled = true; btn.textContent = '⏳';
+  const ext = (f.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf';
+  const name = `L${lvl}-${subj}-${currentTeacher.username.replace(/[^a-z0-9]/gi, '')}-${Date.now()}.${ext}`;
+  const ok = await sbUploadFile(`reports/${TLV.prog}/level-plans/${name}`, f);
+  if (ok) {
+    const idx = await tlvLoad(TLV.prog);
+    idx[lvl].push({ id: String(Date.now()), subject: subj, title: title || ((TLV_SUBJ[subj] || '').replace(/^\S+\s/, '') + ' — ' + TLV_NAMES[lvl]),
+      file: name, original: f.name, teacher: currentTeacher.username, teacherName: currentTeacher.name, uploadedAt: new Date().toISOString() });
+    const saved = await sbSetJSON(`reports/${TLV.prog}/level-plans/index.json`, idx);
+    showToast(saved ? '✅ تم رفع الخطة وظهرت لطلابك في ' + TLV_NAMES[lvl] : '⚠️ رُفع الملف لكن تعذّر تحديث القائمة');
+  } else showToast('❌ تعذّر رفع الملف');
+  renderTeacherLevels();
+}
+async function tlvDelete(lvl, id) {
+  if (!confirm('حذف هذه الخطة؟ ستختفي من صفحات طلابك.')) return;
+  const idx = await tlvLoad(TLV.prog);
+  const it = idx[lvl].find(x => x.id === id && x.teacher === currentTeacher.username); if (!it) return;
+  idx[lvl] = idx[lvl].filter(x => x !== it);
+  const ok = await sbSetJSON(`reports/${TLV.prog}/level-plans/index.json`, idx);
+  if (ok) fetch(`${SB_URL}/storage/v1/object/reports/${TLV.prog}/level-plans/${it.file}`, { method: 'DELETE', headers: { apikey: SB_KEY, Authorization: 'Bearer ' + SB_KEY } }).catch(() => {});
+  showToast(ok ? '🗑️ تم الحذف' : '⚠️ تعذّر الحذف'); renderTeacherLevels();
+}
+
 function dgHasTest(k, n) { return !!(window.DIAG_TESTS && DIAG_TESTS[k + '-' + n]); }
 function dgPreview(k, n) { DIAGX.run({ test: DIAG_TESTS[k + '-' + n], subject: k, level: String(n), student: 'معاينة' }); }
 function dgStart(k) {
@@ -2104,7 +2204,7 @@ function dgStart(k) {
       st.scores = scores.map(v => v === '' ? '' : v); st._auto = true; st.attempt = attempt;
       st.date = new Date().toISOString().slice(0, 10);
       dgRenderSub(k);
-      showToast('✅ تمت تعبئة نموذج النتيجة من الاختبار الإلكتروني — راجع واضغط «حفظ النتيجة»');
+      saveDiag();
     } });
 }
 function renderDiagLibrary() {
@@ -2175,14 +2275,23 @@ function dgRenderSub(k) {
           ${Object.entries(S.levels).map(([n, x]) => `<option value="${n}" ${lvl === n ? 'selected' : ''}>${x.label}</option>`).join('')}
         </select>
         <input type="date" value="${escHtml(st.date || new Date().toISOString().slice(0, 10))}" onchange="DG_DRAFT['${k}'].date=this.value" title="تاريخ التطبيق">
-        ${L ? (dgHasTest(k, lvl) ? `<button class="btn-sm btn-sm-primary" onclick="dgStart('${k}')">▶️ تطبيق الاختبار إلكترونياً</button>` : `<a class="btn-sm btn-sm-outline" href="${L.file}" target="_blank">📄 الورقي مؤقتاً</a>`) : ''}
+        ${L ? (dgHasTest(k, lvl) ? `<button class="btn-sm btn-sm-primary" onclick="dgStart('${k}')">▶️ ${(st.scores||[]).some(v => v !== '' && v != null) ? 'إعادة الاختبار' : 'ابدأ الاختبار'}</button>` : `<a class="btn-sm btn-sm-outline" href="${L.file}" target="_blank">📄 الورقي مؤقتاً</a>`) : ''}
       </span>
     </div>
     ${L ? `<div style="overflow-x:auto;"><table class="dg-tbl">
       <thead><tr><th style="width:34px;">م</th><th style="text-align:right;">المهارة</th><th style="width:60px;">الدرجة</th><th style="width:56px;">المحك</th><th style="width:170px;">درجة الطالب / النتيجة</th><th>ملاحظات</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
     <div class="dg-sum" id="dg-sum-${k}"></div>`
-    : `<div style="padding:16px;color:var(--muted);font-size:.85rem;">${st.result ? 'آخر نتيجة محفوظة: <b>' + escHtml(st.result) + '</b> — ' : ''}اختر مستوى الاختبار الذي طبّقته على الطالب لتظهر خانات النموذج.</div>`}`;
+    : `<div style="padding:14px 16px;">
+        ${st.result ? '<div style="font-size:.84rem;margin-bottom:10px;">آخر نتيجة محفوظة: <b style="color:var(--lav-700);">' + escHtml(st.result) + '</b></div>' : ''}
+        <div style="font-size:.86rem;font-weight:700;margin-bottom:10px;">▶️ اختر مستوى الاختبار لتبدأه الآن مع الطالب <b>${escHtml((currentDetail.info && currentDetail.info.name) || '')}</b>:</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;">
+          ${Object.entries(S.levels).map(([n, x]) => dgHasTest(k, n)
+            ? `<button class="btn-sm btn-sm-primary" style="padding:12px 10px;font-size:.88rem;justify-content:center;" onclick="dgLevel('${k}','${n}');dgStart('${k}')">▶️ ${escHtml(x.label)}</button>`
+            : `<a class="btn-sm btn-sm-outline" style="padding:12px 10px;justify-content:center;" href="${x.file}" target="_blank">📄 ${escHtml(x.label)} (ورقي)</a>`).join('')}
+        </div>
+        <div style="font-size:.76rem;color:var(--muted);margin-top:10px;">بعد انتهاء الاختبار تُحفظ النتيجة في ملف هذا الطالب، وتتحدد جوانب القوة والاحتياج آلياً.</div>
+      </div>`}`;
   if (L) dgRenderSum(k);
 }
 function dgCls(v, sk) { if (v === '' || v == null || isNaN(+v)) return 'na'; return +v >= sk[2] ? 'ok' : 'no'; }
@@ -2255,9 +2364,33 @@ async function saveDiag() {
   const history = (prev.history || []).concat(['arabic', 'math'].filter(k => out[k] && out[k].savedAt && (!prev[k] || prev[k].savedAt !== out[k].savedAt))
     .map(k => ({ subject: k, level: out[k].level, result: out[k].result, ok: out[k].ok, n: out[k].n, date: out[k].date, teacher: out[k].teacher }))).slice(-30);
   const diagnostic = { arabic: out.arabic, math: out.math, history };
-  const merged = await saveStudentData(currentDetail.program, currentDetail.pin, { diagnostic });
+  // جوانب القوة والاحتياج تُبنى آلياً من النتيجة: المهارات المتقنة = قوة، وغير المتقنة = احتياج
+  // (يبقى ما أضافه المعلم يدوياً، ويُستبدل فقط ما جاء من اختبار سابق)
+  const sw = JSON.parse(JSON.stringify(currentDetail.data.strengths || {}));
+  const allSkills = new Set();
+  ['arabic', 'math'].forEach(k => Object.values(DIAG[k].levels).forEach(L => L.skills.forEach(x => allSkills.add(x[0]))));
+  ['arabic', 'math'].forEach(k => {
+    const r = out[k]; if (!r || !r.level) return;
+    const prevSub = sw[k] || { strengths: [], needs: [] };
+    const manualS = (prevSub.strengths || []).filter(t => !allSkills.has(t));
+    const manualN = (prevSub.needs || []).filter(t => !allSkills.has(t));
+    sw[k] = { strengths: manualS.concat(r.mastered || []), needs: manualN.concat(r.needs || []), _fromDiag: r.savedAt };
+  });
+  if (!Array.isArray(sw._activeSubjects) || !sw._activeSubjects.length) sw._activeSubjects = ['arabic', 'math'];
+  ['arabic', 'math'].forEach(k => { if (out[k] && out[k].level && !sw._activeSubjects.includes(k)) sw._activeSubjects.push(k); });
+  const patch = { diagnostic };
+  if (out.arabic && out.arabic.level || out.math && out.math.level) {
+    patch.strengths = sw;
+    patch.strengthsMeta = { date: new Date().toISOString(), teacher: currentTeacher.name, source: 'diagnostic' };
+  }
+  const merged = await saveStudentData(currentDetail.program, currentDetail.pin, patch);
   btn.disabled = false; btn.textContent = '💾 حفظ النتيجة';
-  if (merged) { currentDetail.data = merged; showToast('✅ تم حفظ نتيجة اختبار تحديد المستوى وظهرت في صفحة الطالب'); renderDiagEditor(); }
+  if (merged) {
+    currentDetail.data = merged;
+    showToast('✅ تم حفظ النتيجة، وتحدّثت جوانب القوة والاحتياج آلياً، وظهرت في صفحة الطالب');
+    renderDiagEditor();
+    try { renderStrengthsEditor(); } catch (e) {}
+  }
   else showToast('❌ تعذّر الحفظ، تحقق من الاتصال');
 }
 function dgPrintResult() {
@@ -2282,7 +2415,7 @@ function dgPrintResult() {
   .sum{margin-top:10px;font-size:13px;background:#F7F5FC;border:1px solid #DCD2EE;border-radius:8px;padding:8px 10px}
   .sig{display:flex;justify-content:space-between;margin-top:26px;font-size:12px;color:#555}.sig span{border-top:1px solid #aaa;padding-top:6px;width:30%;text-align:center}
   .pb{page-break-after:always}</style></head><body>
-  <div class="hd"><div>برنامج يسير التعليمي<br>مدرسة مكة المكرمة المتوسطة</div><div>الاسم: <b>${escHtml(info.name || '')}</b><br>الصف: ${escHtml(info.grade || '')}</div><div>اسم المشخّص: ${escHtml(currentTeacher.name)}</div></div>
+  <div class="hd"><div>${currentDetail.program === 'dumaj' ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي'}<br>مدرسة مكة المكرمة المتوسطة</div><div>الاسم: <b>${escHtml(info.name || '')}</b><br>الصف: ${escHtml(info.grade || '')}</div><div>اسم المشخّص: ${escHtml(currentTeacher.name)}</div></div>
   ${parts}<div class="sig"><span>المعلم</span><span>مشرف البرنامج</span><span>مدير المدرسة</span></div>
   <script>window.onload=()=>setTimeout(()=>window.print(),400)<\/script></body></html>`);
   w.document.close();
@@ -2291,34 +2424,8 @@ function dgPrintResult() {
 <script src="assets/js/diagnostic-data.js"></script>
 <script src="assets/js/diag-tests.js"></script>
 <script src="assets/js/diag-runner.js"></script>
+<script src="assets/js/ann-admin.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
-<script>
-(function(){
-  var POOL={
-    arabic:{s:['يتعرف على الحروف الهجائية بأشكالها المختلفة','يقرأ كلمات مألوفة بطلاقة مقبولة','يقرأ جملاً قصيرة بمساعدة','يكتب اسمه وبعض الكلمات بشكل صحيح','يستمع ويتابع القصص القصيرة بانتباه','يجيب عن أسئلة بسيطة حول نص مسموع','يميز بين الحروف المتشابهة نطقاً','يتحدث بجمل مفهومة للتعبير عن احتياجاته','ينسخ الكلمات والجمل بخط مقروء','يربط الصورة بالكلمة المناسبة'],
-            n:['الطلاقة في القراءة الجهرية','الكتابة الإملائية','فهم المقروء والإجابة عن الأسئلة','التمييز بين الحروف المتشابهة في الشكل','قراءة الكلمات المشتملة على المدود','تكوين جملة مفيدة كتابياً','ضبط الحركات القصيرة والتنوين','التعبير الشفهي المتسلسل عن الأحداث','المحافظة على الأسطر والمسافات أثناء الكتابة','قراءة الكلمات غير المألوفة']},
-    math:{s:['يعد ويقارن الأعداد ضمن المدى المستهدف','ينفذ عمليات الجمع البسيطة','يتعرف على الأشكال الهندسية','يتعرف على فئات النقود ويستخدمها','يرتب الأعداد تصاعدياً وتنازلياً','يقرأ الساعة على الأوقات الكاملة','يقيس الأطوال باستخدام وحدات غير قياسية','يحل مسائل جمع مصورة بنجاح','يميز الأعداد الفردية والزوجية','يتعرف على قيمة المنزلة (الآحاد والعشرات)'],
-          n:['عمليتا الطرح والضرب','حل المسائل اللفظية','إدراك القيمة المنزلية','حفظ جدول الضرب','الجمع والطرح مع الاستلام والاستلاف','قراءة الساعة بالدقائق','التعامل مع الكسور البسيطة','التحويل بين وحدات القياس','تقدير الأعداد والتقريب','استخدام النقود في مواقف شرائية']}
-  };
-  function hash(s){var h=2166136261;s=String(s);for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return h>>>0;}
-  function pick(arr,n,seed){var a=arr.slice(),h=seed,out=[];for(var i=0;i<n&&a.length;i++){h=(Math.imul(h,1103515245)+12345)>>>0;out.push(a.splice(h%a.length,1)[0]);}return out;}
-  var orig=renderStrengthsEditor;
-  renderStrengthsEditor=function(){
-    var d=currentDetail.data;if(!d.strengths)d.strengths={};
-    var sw=d.strengths;
-    var has=['arabic','math'].some(function(k){var v=sw[k];return v&&((v.strengths&&v.strengths.length)||(v.needs&&v.needs.length));});
-    var suggested=false;
-    if(!d.strengthsMeta&&!has){
-      var seed=hash(String(currentDetail.pin));
-      sw.arabic={strengths:pick(POOL.arabic.s,3,seed),needs:pick(POOL.arabic.n,3,seed+7)};
-      sw.math={strengths:pick(POOL.math.s,3,seed+13),needs:pick(POOL.math.n,3,seed+29)};
-      currentDetail._swSuggested=true;
-    }
-    suggested=!!currentDetail._swSuggested&&!d.strengthsMeta;
-    orig();
-  };
-})();
-</script>
 <script src="assets/js/teacher-tools.js" defer></script>
 </body>
 </html>

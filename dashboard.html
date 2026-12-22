@@ -353,6 +353,7 @@
   <strong>إعداد وتنفيذ: أ. سعد الزهراني</strong>
 </footer>
 
+<script src="assets/js/pin-check.js"></script>
 <script>
 // ============================================================
 // Supabase Config
@@ -379,7 +380,6 @@ async function sbFetch(path, options = {}) {
 // ============================================================
 // رمز المشرف — غيّره هنا
 // ============================================================
-const ADMIN_PIN = "1129";
 
 // ============================================================
 // البيانات الأصلية (تُستخدم فقط عند أول تشغيل)
@@ -551,11 +551,11 @@ function toggleAdmin() {
   setTimeout(() => document.getElementById('admin-pin').focus(), 100);
 }
 
-function confirmPin() {
+async function confirmPin() {
   const val = document.getElementById('admin-pin').value;
   const err = document.getElementById('pin-error');
   const inp = document.getElementById('admin-pin');
-  if (val === ADMIN_PIN) {
+  if (await PinCheck.programPin('yaseer', val)) {
     isAdmin = true;
     document.getElementById('modal-overlay').classList.remove('show');
     document.getElementById('admin-panel').classList.add('show');

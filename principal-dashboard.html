@@ -325,6 +325,7 @@ footer strong{color:var(--accent-light);}
 
 <!-- CONTENT -->
 <div id="content">
+<div id="principal-ann-container"></div>
 <main>
 
   <div class="tabs-bar">
@@ -560,6 +561,8 @@ footer strong{color:var(--accent-light);}
   <strong>إعداد وتنفيذ: أ. سعد الزهراني</strong>
 </footer>
 
+<script src="assets/js/roster.js"></script>
+<script src="assets/js/pin-check.js"></script>
 <script>
 const SB_URL='https://pyrxwqgapwjwhiskowhk.supabase.co';
 const SB_KEY='sb_publishable_bfe-B4f-Rag1SR0-PoIb9w_nMfA1Ere';
@@ -650,20 +653,29 @@ async function loadAttData(prog,wk){
 }
 
 // AUTH
-function getPin(){return localStorage.getItem(PIN_KEY)||DEFAULT_PIN;}
-function doLogin(){
+function getPin(){return DEFAULT_PIN;}
+// الرمز محفوظ كبصمة مشفّرة على السحابة فيعمل من أي جهاز.
+// قبل أول ضبط فقط يُقبل الرمز الافتراضي، ثم يُطلب رمز جديد ويتوقف الافتراضي نهائياً.
+async function doLogin(){
   const v=document.getElementById('admin-pin').value;
-  if(v===getPin()){
+  const r=await PinCheck.checkAccount('principal-account.json',null,v);
+  const firstTime=r.missing&&v===DEFAULT_PIN;
+  if(r.ok||firstTime){
     document.getElementById('pin-screen').style.display='none';
     document.getElementById('content').style.display='block';
     initDash();
+    if(firstTime) setTimeout(async()=>{
+      let np='';
+      while(true){ np=prompt('أول دخول: اختر رمزاً جديداً للوحة المدير (4 أرقام أو أكثر). الرمز الافتراضي سيتوقف بعد الحفظ.'); if(np===null)return; np=np.trim(); if(np.length>=4&&np!==DEFAULT_PIN)break; }
+      toast(await PinCheck.setAccount('principal-account.json',null,np)?'✅ تم حفظ الرمز الجديد ويعمل من أي جهاز':'⚠️ تعذّر الحفظ، غيّره لاحقاً من الإعدادات');
+    },600);
   } else {
     const err=document.getElementById('pin-error'),inp=document.getElementById('admin-pin');
     err.classList.add('show');inp.classList.add('error');inp.value='';
     setTimeout(()=>{inp.classList.remove('error');err.classList.remove('show');},1500);
   }
 }
-function changePin(){const v=document.getElementById('new-pin').value.trim();if(!v||v.length<3){toast('⚠️ الرمز قصير');return;}localStorage.setItem(PIN_KEY,v);toast('✅ تم تغيير الرمز');document.getElementById('new-pin').value='';}
+async function changePin(){const v=document.getElementById('new-pin').value.trim();if(!v||v.length<4||v===DEFAULT_PIN){toast('⚠️ اختر رمزاً من 4 أرقام أو أكثر');return;}const ok=await PinCheck.setAccount('principal-account.json',null,v);toast(ok?'✅ تم تغيير الرمز ويعمل من أي جهاز':'⚠️ تعذّر الحفظ');if(ok)document.getElementById('new-pin').value='';}
 function saveName(){const v=document.getElementById('p-name').value.trim();if(v){localStorage.setItem('principal_name',v);toast('✅ تم الحفظ');}}
 
 // TABS
@@ -707,6 +719,8 @@ async function saveAnnouncementP(){
 
 // INIT
 async function initDash(){
+  await Promise.all([Roster.syncArray('yaseer', YS), Roster.syncArray('dumaj', DS)]);
+  if (window.loadPrincipalAnnouncements) window.loadPrincipalAnnouncements();
   updateAttH();
   await Promise.all([loadOverview(),loadDumajCount()]);
   renderStu();
@@ -1066,6 +1080,7 @@ function closeIepView() {
 }
 </script>
 <script src="assets/js/common-ui.js" defer></script>
+<script src="assets/js/ann-admin.js"></script>
 </body>
 </html>
 <script src="ann-system.js"></script>

@@ -33,16 +33,16 @@ body{-webkit-font-smoothing:antialiased;}
 .mk-topbar-gov a{display:flex;align-items:center;}
 .mk-topbar .mk-topbar-gov img{height:32px!important;width:auto!important;max-width:none;opacity:.95;flex-shrink:0;margin:0;border:0;border-radius:0;box-shadow:none;background:none;padding:0;}
 .mk-topbar-year{color:#fff;font-weight:800;flex-shrink:0;}
-.mk-topbar-dept{margin-top:3px;padding-right:42px;font-size:.68rem;font-weight:600;color:rgba(255,255,255,.5);line-height:1.6;}
+.mk-topbar-dept{margin-top:3px;padding-right:42px;font-size:.74rem;font-weight:600;color:rgba(255,255,255,.72);line-height:1.6;}
 .mk-topbar-dept i{font-style:normal;color:rgba(255,255,255,.3);margin:0 6px;}
 .mk-topbar-home{color:#fff;text-decoration:none;font-weight:800;font-size:.74rem;padding:5px 12px;border-radius:999px;
   background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18);white-space:nowrap;}
 .mk-topbar-home:hover{background:rgba(255,255,255,.2);}
 @media(max-width:640px){
   .mk-topbar-inner{padding:7px 14px;}
-  .mk-topbar-row{font-size:.7rem;}
+  .mk-topbar-row{font-size:.78rem;}
   .mk-topbar .mk-topbar-gov img{height:26px!important;}
-  .mk-topbar-dept{font-size:.6rem;padding-right:0;}
+  .mk-topbar-dept{font-size:.72rem;padding-right:0;}
 }
 
 /* ---- زر العودة للأعلى ---- */

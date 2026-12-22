@@ -939,6 +939,22 @@
 
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
+
+<style id="admin-mobile-fix">
+/* ترتيب لوحة المشرف على الجوال: تبويبات بصفوف، وأزرار الرأس في شريط يتمرر أفقياً */
+@media (max-width: 760px) {
+  html, body { overflow-x: hidden; }
+  .admin-tabs { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px !important; }
+  .admin-tab-btn { flex: none !important; min-width: 0; padding: 9px 4px !important; font-size: .76rem !important; white-space: normal; line-height: 1.35; text-align: center; }
+  .admin-actions-row { flex-wrap: nowrap !important; overflow-x: auto; -webkit-overflow-scrolling: touch; padding-bottom: 6px; width: 100%; scrollbar-width: thin; }
+  .admin-actions-row > * { flex: none !important; white-space: nowrap; }
+  *:has(> .admin-actions-row) { flex-wrap: wrap !important; }
+  .admin-actions-row { flex: 1 1 100% !important; order: 3; }
+  table { max-width: 100%; }
+  .modal-box { width: 96vw !important; max-width: 96vw !important; padding: 16px 12px !important; }
+}
+@media (max-width: 380px) { .admin-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
 </head>
 <body>
 
@@ -996,7 +1012,7 @@
         <div style="color:rgba(255,255,255,0.55);font-size:0.76rem;margin-top:2px;">مدرسة مكة المكرمة المتوسطة | قسم ذوي الإعاقة</div>
       </div>
     </div>
-    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+    <div class="admin-actions-row" style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
       <div class="admin-badge" id="admin-student-count">— طالب</div>
       <button onclick="saveAllStudents()" id="btn-save-all" style="background:linear-gradient(135deg,#D7A24A,#E8C27A);color:#3F2E63;border:none;border-radius:10px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(215,162,74,0.4);">💾 حفظ جميع البيانات</button>
       <button class="logout-btn" onclick="adminLogout()">🚪 خروج</button>
@@ -1014,11 +1030,12 @@
       <button class="admin-tab-btn" onclick="openAdminTab('sigs',this);loadSignatures()">✍️ التوقيعات</button>
       <button class="admin-tab-btn" onclick="openAdminTab('schedule',this)">📅 توزيع الحصص</button>
       <button class="admin-tab-btn" onclick="openAdminTab('meetings',this);loadMeetingTab()">📹 الاستدعاءات</button>
-      <button class="admin-tab-btn" onclick="openAdminTab('levels',this);lvlRenderTab()">📚 خطط المستويات</button>
+      <button class="admin-tab-btn" onclick="openAdminTab('status',this);AdminStatus.render('yaseer','status-wrap')">📋 حالة الطلاب</button>
       <button class="admin-tab-btn" onclick="openAdminTab('settings',this);renderStudentPinList()">⚙️ الإعدادات</button>
     </div>
 
     <!-- قائمة الطلاب -->
+    <div id="yaseer-sup-ann-container"></div>
     <div class="admin-tab-pane active" id="admin-tab-list">
       <div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
         <input type="text" class="form-input" id="admin-search" placeholder="🔍 ابحث باسم الطالب أو رمز الدخول..." oninput="renderStudentCards()" style="max-width:400px;flex:1;min-width:220px;">
@@ -1122,8 +1139,9 @@
       </div>
     </div>
 
-    <div class="admin-tab-pane" id="admin-tab-levels">
-      <div id="lvl-wrap" style="padding:4px 0;"></div>
+    <div class="admin-tab-pane" id="admin-tab-status">
+      <div style="font-size:.82rem;color:#6E5F82;margin-bottom:12px;">نظرة سريعة على ما ينقص ملف كل طالب. الطلاب الأكثر نقصاً يظهرون أولاً.</div>
+      <div id="status-wrap"></div>
     </div>
     <div class="admin-tab-pane" id="admin-tab-settings">
       <div style="max-width:560px;margin:0 auto;padding:8px 0">
@@ -1203,7 +1221,6 @@
         <label class="form-label">الصف الدراسي</label>
         <input type="text" class="form-input" id="edit-grade">
       </div>
-      <div class="form-group"><label class="form-label">مستوى الخطة</label><select class="form-input" id="edit-level" onchange="if(editingPin) setStudentLevel(editingPin, this.value)"><option value="">— حدد المستوى —</option><option value="1">المستوى الأول</option><option value="2">المستوى الثاني</option><option value="3">المستوى الثالث</option></select></div>
       <div class="form-group">
         <label class="form-label">رقم السجل المدني / الإقامة</label>
         <input type="text" class="form-input" id="edit-id">
@@ -2020,6 +2037,7 @@ async function checkPin() {
 }
 
 async function loadAdminPanel() {
+  if (window.loadYaseerSupAnnouncements) window.loadYaseerSupAnnouncements();
   try { loadAuditLog().then(() => logAudit('دخول لوحة التحكم', {})); } catch(e) {}
   setTimeout(() => { loadRevisionRequests().then(showRevisionPopupOnLoad); startRevisionPolling(); }, 1500);
   document.getElementById('pin-screen').style.display = 'none';
@@ -4971,6 +4989,8 @@ async function deleteMeetingFromAdmin(id) {
   <button onclick="closeMeetingAlert()" style="width:100%;padding:10px;background:#f3f4f6;color:#6b7280;border:none;border-radius:10px;font-family:'Cairo',sans-serif;font-size:0.88rem;font-weight:700;cursor:pointer;">لاحقاً</button>
 </div>
 
+<script src="assets/js/ann-admin.js"></script>
+<script src="assets/js/admin-status.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 </body>
 </html>

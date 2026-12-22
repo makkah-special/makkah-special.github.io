@@ -367,11 +367,11 @@
 
   </div>
 
-  <script>
+  <script src="assets/js/pin-check.js"></script>
+<script>
     /* ===============================
        1) كلمة المرور (غيّرها الآن)
        =============================== */
-    const ADMIN_PASS = "Saadzh99";
 
     /* ===============================
        2) التخزين المحلي
@@ -626,10 +626,10 @@
       });
     }
 
-    els.unlockBtn.addEventListener("click", ()=>{
-      const p = prompt("أدخل كلمة المرور لتفعيل وضع التعديل:");
+    els.unlockBtn.addEventListener("click", async ()=>{
+      const p = prompt("أدخل رمز مشرف يسير لتفعيل وضع التعديل:");
       if(p === null) return;
-      if(p === ADMIN_PASS){
+      if(await PinCheck.programPin("yaseer", p)){
         editMode = true;
         render();
       }else{

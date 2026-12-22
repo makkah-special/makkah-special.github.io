@@ -191,11 +191,12 @@
   <strong>إعداد وتنفيذ: أ. سعد الزهراني</strong>
 </footer>
 
+<script src="assets/js/roster.js"></script>
+<script src="assets/js/pin-check.js"></script>
 <script>
 const SUPABASE_URL = "https://pyrxwqgapwjwhiskowhk.supabase.co";
 const SUPABASE_KEY = "sb_publishable_bfe-B4f-Rag1SR0-PoIb9w_nMfA1Ere";
 const BUCKET = "reports";
-const ADMIN_PIN = "7410";
 
 const REPORT_TYPES = [
   { key: "plan",    label: "📋 الخطة الفردية",        icon: "📋", color: "#fff3e0" },
@@ -208,11 +209,12 @@ const REPORT_TYPES = [
 
 let selectedFiles = {};
 
-function checkPin() {
+async function checkPin() {
   const val = document.getElementById('admin-pin').value;
-  if (val === ADMIN_PIN) {
+  if (await PinCheck.programPin('dumaj', val)) {
     document.getElementById('pin-screen').style.display = 'none';
     document.getElementById('content').style.display = 'block';
+    Roster.fillSelect('dumaj', document.getElementById('student-select'));
   } else {
     const err = document.getElementById('pin-error');
     const inp = document.getElementById('admin-pin');

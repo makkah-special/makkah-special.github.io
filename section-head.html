@@ -560,6 +560,7 @@ select.sel-inp:focus{ border-color:var(--lav-500); }
 
 <div class="toast" id="toast"></div>
 
+<script src="assets/js/pin-check.js"></script>
 <script>
 const SB_URL = "https://pyrxwqgapwjwhiskowhk.supabase.co";
 const SB_KEY = "sb_publishable_bfe-B4f-Rag1SR0-PoIb9w_nMfA1Ere";
@@ -633,19 +634,23 @@ function showToast(msg, dur=2600) {
 // ====================================================
 // تسجيل الدخول
 // ====================================================
-function doLogin() {
+async function doLogin() {
   const creds = getCredentials();
   const uname = document.getElementById('login-username').value.trim();
   const pass  = document.getElementById('login-password').value;
   const err   = document.getElementById('login-err');
-  if (uname === creds.username && pass === creds.password) {
-    currentUser = creds;
+  // الحساب محفوظ كبصمة مشفّرة على السحابة؛ قبل أول ضبط فقط تُقبل البيانات الافتراضية ثم يُطلب تغييرها
+  const r = await PinCheck.checkAccount('section-head-account.json', uname, pass);
+  const firstTime = r.missing && uname === creds.username && pass === creds.password;
+  if (r.ok || firstTime) {
+    currentUser = { ...creds, username: uname };
     err.textContent = '';
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('portal').style.display = 'block';
     document.getElementById('header-btns').style.display = 'flex';
     document.getElementById('head-name-display').textContent = currentUser.name;
     initPortal();
+    if (firstTime) setTimeout(() => { showToast('🔐 أول دخول: اختر كلمة مرور جديدة من «إعدادات الحساب»'); openSettingsModal(); }, 700);
   } else {
     err.textContent = '⚠️ اسم المستخدم أو كلمة المرور غير صحيحة';
   }
@@ -670,17 +675,24 @@ function openSettingsModal() {
   document.getElementById('settings-modal').style.display = 'block';
 }
 function closeSettingsModal(){ document.getElementById('settings-modal').style.display='none'; }
-function saveSettings() {
+async function saveSettings() {
   const name = document.getElementById('set-name').value.trim();
   const pass = document.getElementById('set-password').value;
   if (!name) { showToast('⚠️ يرجى إدخال الاسم'); return; }
   const creds = getCredentials();
-  const newCreds = { ...creds, name, password: pass || creds.password };
+  const newCreds = { ...creds, name };
+  delete newCreds.password;
   localStorage.setItem(CRED_KEY, JSON.stringify(newCreds));
-  currentUser = newCreds;
+  if (pass) {
+    if (pass.length < 6) { showToast('⚠️ كلمة المرور 6 أحرف على الأقل'); return; }
+    const ok = await PinCheck.setAccount('section-head-account.json', (currentUser && currentUser.username) || creds.username, pass);
+    showToast(ok ? '✅ تم حفظ كلمة المرور وتعمل من أي جهاز' : '⚠️ تعذّر حفظ كلمة المرور');
+    if (!ok) return;
+  }
+  currentUser = { ...(currentUser || {}), ...newCreds };
   document.getElementById('head-name-display').textContent = name;
   closeSettingsModal();
-  showToast('✅ تم حفظ إعدادات الحساب');
+  if (!pass) showToast('✅ تم حفظ إعدادات الحساب');
 }
 
 // ====================================================
@@ -1202,6 +1214,7 @@ document.getElementById('login-password').addEventListener('keydown', function(e
 document.getElementById('login-username').addEventListener('keydown', function(e){ if(e.key==='Enter') document.getElementById('login-password').focus(); });
 </script>
 <script src="assets/js/common-ui.js" defer></script>
+<script src="assets/js/ann-admin.js"></script>
 </body>
 </html>
 <script src="ann-system.js"></script>

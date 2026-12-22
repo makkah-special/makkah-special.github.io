@@ -1224,7 +1224,6 @@
 // Supabase Config
 // =====================================================
 const SUPABASE_URL = "https://pyrxwqgapwjwhiskowhk.supabase.co";
-let ADMIN_PIN = "7410"; // رمز مشرف الدمج الفكري
 const SUPABASE_KEY = "sb_publishable_bfe-B4f-Rag1SR0-PoIb9w_nMfA1Ere";
 
 async function sbSaveSignature(pin, name, grade, signData) {
@@ -1331,7 +1330,7 @@ function checkIframe(iframe, sectionId) {
 
 
 // ===== خطط المستوى (يرفعها المشرف مرة واحدة لكل مستوى) =====
-async function renderLevelPlans(s) {
+async function renderLevelPlans(s, spin) {
   const LVLN = { '1': 'المستوى الأول', '2': 'المستوى الثاني', '3': 'المستوى الثالث' };
   const lvl = String(s.level || '');
   const host = document.getElementById('plan-pdfs');
@@ -1339,6 +1338,13 @@ async function renderLevelPlans(s) {
   const base = "https://pyrxwqgapwjwhiskowhk.supabase.co/storage/v1/object/public/reports/dumaj/level-plans/";
   let items = [];
   try { const r = await fetch(base + 'index.json?t=' + Date.now()); if (r.ok) { const d = await r.json(); items = (d && Array.isArray(d[lvl])) ? d[lvl] : []; } } catch (e) {}
+  // نعرض خطط معلم الطالب فقط (الخطط التي رفعها المعلم المسند له)
+  try {
+    const ra = await fetch(base.replace(/reports\/dumaj\/level-plans\/$/, 'reports/teacher-assignments.json') + '?t=' + Date.now());
+    const asg = ra.ok ? await ra.json() : null;
+    const myT = asg && asg['dumaj'] ? asg['dumaj'][String(spin || s.pin || '')] : null;
+    items = items.filter(it => !it.teacher || !myT || it.teacher === myT);
+  } catch (e) {}
   if (currentStudent !== s) return;
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const icon = { arabic: '📖', math: '🔢', other: '📎' };
@@ -1386,7 +1392,7 @@ function loadStudent(pin) {
     </div>
   `;
 
-  renderLevelPlans(s);
+  renderLevelPlans(s, pin);
   // لا يتم فحص Supabase تلقائيًا هنا حتى لا تظهر أخطاء 400 عند عدم وجود ملفات مرفوعة.
   // عند توفر رابط خطة مباشر داخل بيانات الطالب باسم plan_url سيتم عرضه فورًا.
   if (s.plan_url) {
@@ -1885,6 +1891,7 @@ async function loadStudentDataFromStorage(pin) {
       STUDENTS[pin].reports        = data.reports || STUDENTS[pin].reports || [];
       STUDENTS[pin].iep            = data.iep || STUDENTS[pin].iep || {};
       STUDENTS[pin].performance    = data.performance || STUDENTS[pin].performance || {};
+      STUDENTS[pin].diagnostic     = data.diagnostic || STUDENTS[pin].diagnostic || null;
       STUDENTS[pin].performanceMeta = data.performanceMeta || STUDENTS[pin].performanceMeta || null;
       STUDENTS[pin].strengths      = data.strengths || STUDENTS[pin].strengths || {};
       STUDENTS[pin].strengthsMeta  = data.strengthsMeta || STUDENTS[pin].strengthsMeta || null;
@@ -2671,6 +2678,32 @@ function renderMessagesTab() {
   renderSimpleCards('messages-content', currentStudent.messages, '🔔', 'لا توجد رسائل جديدة', 'ستظهر هنا التنبيهات المهمة الخاصة بالطالب.', defaults);
 }
 
+// ===== نتيجة اختبار تحديد مستوى الأداء الحالي (يعبّئها المعلم) =====
+function renderDiagParent(dg) {
+  if (!dg || (!dg.arabic && !dg.math)) return '';
+  const subj = { arabic: '📖 لغتي', math: '🔢 الرياضيات' };
+  const box = (k) => {
+    const d = dg[k]; if (!d) return '';
+    const D = window.DIAG && DIAG[k] && DIAG[k].levels[d.level];
+    const li = (a, c) => a && a.length ? a.map(x => `<div style="display:flex;gap:6px;align-items:flex-start;margin-bottom:4px;"><span style="color:${c};">●</span><span>${escHtml(x)}</span></div>`).join('') : '<div style="color:#9ca3af;">—</div>';
+    const rows = D ? D.skills.map((sk, i) => { const v = (d.scores || [])[i]; const has = !(v === '' || v == null); const ok = has && +v >= sk[2];
+        return `<tr><td style="padding:5px 8px;border-bottom:1px solid #EAE1F7;">${escHtml(sk[0])}</td><td style="text-align:center;border-bottom:1px solid #EAE1F7;">${sk[2]}</td><td style="text-align:center;border-bottom:1px solid #EAE1F7;">${has ? v : '—'}</td><td style="text-align:center;border-bottom:1px solid #EAE1F7;"><span style="padding:2px 8px;border-radius:6px;font-weight:700;font-size:.72rem;${has ? (ok ? 'background:#d1fae5;color:#065f46' : 'background:#fee2e2;color:#b91c1c') : 'color:#9ca3af'}">${has ? (ok ? 'متقن' : 'غير متقن') : '—'}</span></td></tr>`; }).join('') : '';
+    return `<div style="border:1.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;padding:10px 14px;background:#FBFAFE;font-weight:800;color:var(--primary);">
+        <span>${subj[k]}</span><span style="font-size:.8rem;">مستوى الأداء الحالي: <span style="background:#3F2E63;color:#fff;padding:3px 10px;border-radius:8px;">${escHtml((window.DIAG ? DIAG.fixLabel(d.result) : d.result) || '—')}</span></span></div>
+      <div style="padding:10px 14px;font-size:.82rem;">
+        <div style="color:#6E5F82;margin-bottom:8px;">الاختبار المطبّق: ${escHtml(window.DIAG && DIAG[k] && DIAG[k].levels[d.level] ? DIAG[k].levels[d.level].label : (d.levelLabel || ''))}${d.electronic ? ' (إلكتروني)' : ''} · أتقن <b>${d.ok ?? 0}</b> من ${d.n ?? 0} مهارة · ${escHtml(d.date || '')}${d.teacher ? ' · ' + escHtml(d.teacher) : ''}</div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+          <div><div style="font-weight:800;color:#2e7d32;margin-bottom:6px;">✅ مهارات متقنة</div>${li(d.mastered, '#2e7d32')}</div>
+          <div><div style="font-weight:800;color:#b45309;margin-bottom:6px;">🎯 مهارات تحتاج دعماً</div>${li(d.needs, '#D7A24A')}</div>
+        </div>
+        ${rows ? `<details style="margin-top:10px;"><summary style="cursor:pointer;font-weight:700;color:#6B4C9A;">عرض نموذج النتيجة كاملاً</summary>
+          <div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.78rem;margin-top:8px;"><tr style="background:#3F2E63;color:#fff;"><th style="padding:6px;text-align:right;">المهارة</th><th>المحك</th><th>الدرجة</th><th>النتيجة</th></tr>${rows}</table></div></details>` : ''}
+      </div></div>`;
+  };
+  return `<div style="margin-bottom:18px;"><div style="font-weight:900;color:var(--primary);margin-bottom:10px;">🧪 نتيجة اختبار تحديد مستوى الأداء الحالي</div>${box('arabic')}${box('math')}</div>`;
+}
+
 function renderProgressTab() {
   const container = document.getElementById('progress-content');
   if (!container || !currentStudent) return;
@@ -2687,7 +2720,8 @@ function renderProgressTab() {
   const sw = currentStudent.strengths || {};
   const hasSW = Object.values(sw).some(s => (s.strengths && s.strengths.length) || (s.needs && s.needs.length));
 
-  if (allIEPSubjects.length === 0 && !hasPerf && !hasSW) {
+  const diagHTML = renderDiagParent(currentStudent.diagnostic);
+  if (allIEPSubjects.length === 0 && !hasPerf && !hasSW && !diagHTML) {
     container.innerHTML = `
       <div class="empty-state">
         <div class="es-icon">📏</div>
@@ -2697,7 +2731,7 @@ function renderProgressTab() {
     return;
   }
 
-  let html = '';
+  let html = diagHTML;
 
   // ===== تقييم الأهداف =====
   html += `<div class="progress-section-title">🎯 تقييم الأهداف التربوية</div>`;
@@ -2966,6 +3000,7 @@ if ("serviceWorker" in navigator) {
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
 })();
 </script>
+<script src="assets/js/diagnostic-data.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/parent-tools.js" defer></script>
 </body>
