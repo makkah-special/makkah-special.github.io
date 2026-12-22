@@ -1000,6 +1000,7 @@
       <div class="admin-badge" id="admin-student-count">— طالب</div>
       <button onclick="saveAllStudents()" id="btn-save-all" style="background:linear-gradient(135deg,#D7A24A,#E8C27A);color:#3F2E63;border:none;border-radius:10px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(215,162,74,0.4);">💾 حفظ جميع البيانات</button>
       <button class="logout-btn" onclick="adminLogout()">🚪 خروج</button>
+      <div id="revision-alert" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:10px;padding:8px 14px;font-size:0.82rem;font-weight:700;cursor:pointer;" onclick="showRevisionRequests()">🔄 <span id="revision-count">0</span> خطة تنتظر تعديل</div>
       <button onclick="window.open('attendance_yaseer.html','_blank')" style="background:#129E7C;color:#fff;border:none;border-radius:10px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;gap:6px;">📋 كشف الحضور</button>
     </div>
   </div>
@@ -1147,6 +1148,13 @@
           <div style="font-size:0.78rem;color:#666;margin-bottom:14px">تعديل رمز دخول أي طالب من القائمة</div>
           <div id="students-pin-list" style="display:flex;flex-direction:column;gap:8px"></div>
         </div>
+
+        <!-- سجل التدقيق -->
+        <div style="background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:20px 22px;margin-top:18px;">
+          <div style="font-weight:900;font-size:1rem;margin-bottom:4px;">🔍 سجل التدقيق</div>
+          <div style="font-size:0.78rem;color:#666;margin-bottom:14px;">جميع التعديلات والعمليات المسجّلة</div>
+          <button onclick="showAuditLog()" style="background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;border:none;border-radius:9px;padding:10px 20px;font-family:Cairo,sans-serif;font-weight:800;font-size:0.85rem;cursor:pointer;">🔍 عرض السجل</button>
+        </div>
       </div>
     </div>
 
@@ -1160,16 +1168,24 @@
   <div id="cell-content"></div>
 </div>
 
+<!-- DUMAJ CELL EDITOR MODAL -->
+<div id="dumaj-cell-overlay" onclick="closeDumajCellEditor()" style="display:none;position:fixed;inset:0;background:rgba(10,20,40,0.6);z-index:9000;backdrop-filter:blur(3px);"></div>
+<div id="dumaj-cell-box" style="display:none;position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;border-radius:20px;padding:0;width:min(560px,96vw);max-height:90vh;overflow-y:auto;z-index:9001;box-shadow:0 12px 50px rgba(10,20,40,0.25);">
+  <div id="dumaj-cell-content"></div>
+</div>
+
 <!-- EDIT MODAL -->
 <div class="modal-overlay" id="edit-modal">
-  <div class="modal-box">
+  <div class="modal-box" style="max-width:680px;">
     <div class="modal-title" id="modal-title">✏️ تعديل بيانات الطالب</div>
 
     <!-- تبويبات التعديل -->
-    <div style="display:flex;gap:4px;background:#F7F5FC;border-radius:10px;padding:4px;margin-bottom:20px;">
+    <div style="display:flex;gap:4px;background:#F7F5FC;border-radius:10px;padding:4px;margin-bottom:20px;flex-wrap:wrap;">
       <button class="admin-tab-btn active" onclick="openEditTab('basic',this)" style="font-size:0.78rem;padding:7px 4px;">👤 البيانات</button>
       <button class="admin-tab-btn" onclick="openEditTab('plan',this)" style="font-size:0.78rem;padding:7px 4px;">📋 الخطة</button>
       <button class="admin-tab-btn" onclick="openEditTab('followup',this)" style="font-size:0.78rem;padding:7px 4px;">📊 المتابعة</button>
+      <button class="admin-tab-btn" onclick="openEditTab('iep',this)" style="font-size:0.78rem;padding:7px 4px;">🎯 الأهداف</button>
+      <button class="admin-tab-btn" onclick="openEditTab('analysis',this)" style="font-size:0.78rem;padding:7px 4px;">📈 التحليل</button>
       <button class="admin-tab-btn" onclick="openEditTab('details',this)" style="font-size:0.78rem;padding:7px 4px;">📝 التفاصيل</button>
     </div>
 
@@ -1218,6 +1234,21 @@
     </div>
 
     <!-- البيانات التفصيلية -->
+    <!-- TAB 2: الخطة التربوية IEP -->
+    <div id="edit-tab-iep" style="display:none;">
+      <div id="iep-editor-wrap"></div>
+    </div>
+
+    <!-- TAB 3: تحليل النتائج -->
+    <div id="edit-tab-analysis" style="display:none;">
+      <div id="iep-analysis-wrap">
+        <div style="text-align:center;padding:40px;color:#9ca3af;">
+          <div style="font-size:2rem;margin-bottom:8px;">📊</div>
+          <div style="font-size:0.88rem;">افتح تاب الخطة أولاً ثم عد للتحليل</div>
+        </div>
+      </div>
+    </div>
+
     <div id="edit-tab-details" style="display:none;">
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
         <div class="form-group">
@@ -1943,6 +1974,8 @@ async function checkPin() {
 }
 
 async function loadAdminPanel() {
+  try { loadAuditLog().then(() => logAudit('دخول لوحة التحكم', {})); } catch(e) {}
+  setTimeout(() => { loadRevisionRequests().then(showRevisionPopupOnLoad); startRevisionPolling(); }, 1500);
   document.getElementById('pin-screen').style.display = 'none';
   document.getElementById('admin-portal').style.display = 'block';
   document.getElementById('admin-student-count').textContent = '⏳ جاري التحميل...';
@@ -2020,6 +2053,7 @@ async function loadStudentDataFromStorage(pin) {
       STUDENTS[pin].status         = data.status || 'active';
       STUDENTS[pin].archive_note   = sd('archive_note');
       STUDENTS[pin].archived_at    = sd('archived_at');
+      STUDENTS[pin].iep            = data.iep || STUDENTS[pin].iep || {};
     }
   } catch(e) { /* ملف غير موجود */ }
 }
@@ -2055,6 +2089,7 @@ async function upsertToSupabase(pin, studentData) {
       program_place:  studentData.program_place || '',
       program_start:  studentData.program_start || '',
       program_end:  studentData.program_end || '',
+      iep:  studentData.iep || {},
       status:  studentData.status || 'active',
       archive_note: studentData.archive_note || '',
       archived_at:  studentData.archived_at || '',
@@ -2068,10 +2103,11 @@ async function upsertToSupabase(pin, studentData) {
         'Content-Type': 'application/json',
         'x-upsert': 'true'
       },
-      body: blob
+      body: await mergeStudentBlob('yaseer', pin, blob)
     });
     if (res.ok) {
       showToast('✅ تم حفظ بيانات ' + studentData.name);
+      try { logAudit('تعديل بيانات طالب', { studentName: studentData.name, pin, grade: studentData.grade }); } catch(e) {}
     } else {
       const err = await res.text();
       console.error('Storage error:', err);
@@ -2115,7 +2151,7 @@ async function saveAllStudents() {
         status_psych: s.status_psych || '', status_social: s.status_social || '',
         status_health: s.status_health || '', diagnosis: s.diagnosis || '',
         program_place: s.program_place || '', program_start: s.program_start || '',
-        program_end: s.program_end || '',
+        program_end: s.program_end || '', iep: s.iep || {},
         status: s.status || 'active', archive_note: s.archive_note || '', archived_at: s.archived_at || '',
       });
       const blob = new Blob([jsonStr], {type: 'application/json'});
@@ -2125,7 +2161,7 @@ async function saveAllStudents() {
           'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY,
           'Content-Type': 'application/json', 'x-upsert': 'true'
         },
-        body: blob
+        body: await mergeStudentBlob('yaseer', pin, blob)
       });
       if (res.ok) success++; else failed++;
     } catch(e) { failed++; }
@@ -2832,14 +2868,14 @@ async function saveOneStudent(pin) {
     status_psych: s.status_psych || '', status_social: s.status_social || '',
     status_health: s.status_health || '', diagnosis: s.diagnosis || '',
     program_place: s.program_place || '', program_start: s.program_start || '',
-    program_end: s.program_end || '',
+    program_end: s.program_end || '', iep: s.iep || {},
     status: s.status || 'active', archive_note: s.archive_note || '', archived_at: s.archived_at || '',
   });
   const blob = new Blob([jsonStr], {type: 'application/json'});
   const res = await fetch(`${SB_URL}/storage/v1/object/reports/yaseer/data/student-${pin}.json`, {
     method: 'POST',
     headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'x-upsert': 'true' },
-    body: blob
+    body: await mergeStudentBlob('yaseer', pin, blob)
   });
   if (res.ok) showToast('✅ تم حفظ بيانات ' + s.name);
   else showToast('❌ فشل الحفظ');
@@ -2957,11 +2993,1031 @@ function handleArchiveToggle() {
 }
 
 function openEditTab(id, btn) {
-  ['basic','plan','followup','details'].forEach(t => {
-    document.getElementById('edit-tab-' + t).style.display = t === id ? 'block' : 'none';
+  ['basic','plan','followup','iep','analysis','details'].forEach(t => {
+    const el = document.getElementById('edit-tab-' + t);
+    if (el) el.style.display = t === id ? 'block' : 'none';
   });
   document.querySelectorAll('#edit-modal .admin-tab-btn').forEach(b => b.classList.remove('active'));
   if (btn) btn.classList.add('active');
+  if (id === 'iep' && editingPin) { ensureIEP(editingPin); renderIEPEditor(editingPin); }
+  if (id === 'analysis' && editingPin) { renderIEPAnalysis(editingPin); }
+}
+// ════════ منقول من لوحة الدمج الفكري (توحيد اللوحتين) ════════
+
+const CORE_SUBJECTS = [
+  { key: 'arabic',   name: 'اللغة العربية (لغتي)',    icon: '📖', core: true },
+  { key: 'math',     name: 'الرياضيات',                icon: '🔢', core: true },
+  { key: 'islamic',  name: 'التربية الإسلامية',        icon: '🕌', core: true },
+  { key: 'science',  name: 'العلوم',                   icon: '🔬', core: true },
+  { key: 'life',     name: 'المهارات الحياتية',        icon: '🌱', core: true },
+];
+
+const IEP_LEVELS = [
+  { value: 'excellent', label: 'متفوق',     color: '#059669', bg: '#d1fae5' },
+  { value: 'advanced',  label: 'متقدم',     color: '#2563eb', bg: '#dbeafe' },
+  { value: 'capable',   label: 'متمكن',     color: '#d97706', bg: '#fef3c7' },
+  { value: 'failed',    label: 'غير مجتاز', color: '#dc2626', bg: '#fee2e2' },
+  { value: 'none',      label: '— لم يُقيَّم —', color: '#9ca3af', bg: '#f3f4f6' },
+];
+
+const REVISION_KEY = 'yaseer_revision_requests_v1';
+
+let iepAnalysisChartInstance = null;
+let auditLog = [];
+let revisionRequests = {};
+
+const AUDIT_FILE    = 'reports/audit/audit-log-yaseer.json';
+const AUDIT_USER    = "مشرف برنامج يسير";
+const AUDIT_PROGRAM = "يسير";
+
+async function logAudit(action, details = {}) {
+  const entry = {
+    id:        Date.now(),
+    timestamp: new Date().toISOString(),
+    user:      AUDIT_USER,
+    program:   AUDIT_PROGRAM,
+    action,
+    details,
+  };
+  auditLog.unshift(entry);
+  if (auditLog.length > 500) auditLog = auditLog.slice(0, 500);
+  saveAuditLog();
+}
+
+
+function renderIEPEditor(pin) {
+  ensureIEP(pin);
+  const s = STUDENTS[pin];
+  const wrap = document.getElementById('iep-editor-wrap');
+  if (!wrap) return;
+
+  // جمع المواد (أساسية + مخصصة)
+  const coreKeys = CORE_SUBJECTS.map(x => x.key);
+  const customKeys = Object.keys(s.iep._custom || {});
+
+  let html = `
+    <div style="margin-bottom:14px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+      <div style="font-size:0.85rem;color:var(--muted);">المواد الدراسية وأهدافها التربوية</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button onclick="iepAddSubject()" style="background:#e0f2fe;border:1.5px dashed #0284c7;color:#0369a1;border-radius:8px;padding:6px 14px;font-family:'Cairo',sans-serif;font-size:0.8rem;font-weight:700;cursor:pointer;">+ إضافة مادة</button>
+        <button onclick="savePlanAsPDF('${pin}')" style="background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;border:none;border-radius:8px;padding:6px 14px;font-family:'Cairo',sans-serif;font-size:0.8rem;font-weight:700;cursor:pointer;">🖨️ طباعة الخطة</button>
+      </div>
+    </div>
+  `;
+
+  // رسم كل مادة
+  const allSubjects = [
+    ...CORE_SUBJECTS.map(cs => ({ key: cs.key, data: s.iep[cs.key], isCore: true })),
+    ...customKeys.map(k => ({ key: k, data: s.iep._custom[k], isCore: false }))
+  ];
+
+  allSubjects.forEach(({ key, data, isCore }) => {
+    if (!data) return;
+    const goals = data.goals || [];
+    const collapsed = data._collapsed;
+
+    html += `
+    <div style="border:1.5px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:12px;">
+      <!-- رأس المادة -->
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:linear-gradient(135deg,#FBFAFE,#EAE1F7);cursor:pointer;gap:8px;" onclick="iepToggleSubject('${key}')">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <span style="font-size:1.2rem;">${escHtml(data.icon||'📚')}</span>
+          <span style="font-weight:800;font-size:0.9rem;color:var(--primary);">${escHtml(data.name)}</span>
+          <span style="background:#EAE1F7;color:#6B4C9A;font-size:0.72rem;font-weight:700;padding:2px 8px;border-radius:8px;">${goals.length} هدف</span>
+          ${isCore ? '' : `<span style="background:#e0f2fe;color:#0369a1;font-size:0.7rem;padding:2px 8px;border-radius:8px;">مضافة</span>`}
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          ${!isCore ? `<button onclick="event.stopPropagation();iepRemoveSubject('${key}')" style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:0.75rem;display:flex;align-items:center;justify-content:center;">✕</button>` : ''}
+          <span style="color:var(--muted);font-size:0.8rem;">${collapsed ? '▼' : '▲'}</span>
+        </div>
+      </div>
+      <!-- أهداف المادة -->
+      <div id="iep-goals-${key}" style="display:${collapsed ? 'none' : 'block'};padding:14px;">
+        ${iepPlanBoxHTML(data)}
+        ${goals.map((g, i) => iepGoalRowHTML(key, i, g)).join('')}
+        <button onclick="iepAddGoal('${key}')" style="width:100%;background:#f0fdf4;border:1.5px dashed #22c55e;color:#16a34a;border-radius:8px;padding:8px;font-family:'Cairo',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;margin-top:6px;transition:all 0.2s;">+ إضافة هدف</button>
+      </div>
+    </div>`;
+  });
+
+  wrap.innerHTML = html;
+}
+
+function iepPlanBoxHTML(data) {
+  const p = data && data.plan;
+  if (!p || !p.longGoal) return '';
+  return `
+  <div style="background:#FBF6EA;border:1px solid #EAD9B0;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:0.8rem;line-height:1.8;">
+    <div style="font-weight:800;color:#8a6516;margin-bottom:2px;">📌 ${escHtml(p.title || 'الخطة المعتمدة')}</div>
+    <div><b>الهدف بعيد المدى:</b> ${escHtml(p.longGoal)}</div>
+    <div style="color:#6b7280;font-size:0.74rem;">الفترة: ${escHtml(p.from || '')} — ${escHtml(p.to || '')} هـ${p.teacher ? ' · معلم المادة: ' + escHtml(p.teacher) : ''}</div>
+  </div>`;
+}
+
+function iepGoalRowHTML(subKey, idx, goal) {
+  const levelOpts = IEP_LEVELS.map(l =>
+    `<option value="${l.value}" ${(goal.level||'none')===l.value?'selected':''}>${l.label}</option>`
+  ).join('');
+  const lv = IEP_LEVELS.find(l => l.value === (goal.level||'none')) || IEP_LEVELS[4];
+  return `
+  <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;background:#f9fafb;border:1px solid var(--border);border-radius:8px;padding:8px 10px;" id="iep-goal-${subKey}-${idx}">
+    <span style="background:var(--accent);color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:800;flex-shrink:0;">${idx+1}</span>
+    <input type="text" value="${escHtml(goal.text||'')}" placeholder="نص الهدف التربوي..."
+      data-iep-goal="${subKey}:${idx}"
+      style="flex:1;padding:7px 10px;border:1.5px solid var(--border);border-radius:7px;font-family:'Cairo',sans-serif;font-size:0.83rem;outline:none;">
+    <select data-iep-level="${subKey}:${idx}"
+      style="padding:7px 8px;border:1.5px solid ${lv.color};border-radius:7px;font-family:'Cairo',sans-serif;font-size:0.78rem;font-weight:700;color:${lv.color};background:${lv.bg};outline:none;cursor:pointer;min-width:110px;"
+      onchange="iepUpdateLevelStyle(this)">
+      ${levelOpts}
+    </select>
+    <button onclick="iepRemoveGoal('${subKey}',${idx})" style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:0.78rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;">✕</button>
+  </div>${(goal.objectives && goal.objectives.length) ? `
+  <details style="margin:-4px 30px 10px 0;font-size:0.76rem;color:#4b5563;">
+    <summary style="cursor:pointer;color:#6B4C9A;font-weight:700;">الأهداف السلوكية (${goal.objectives.length})${goal.from ? ' · ' + escHtml(goal.from) + ' — ' + escHtml(goal.to || '') + ' هـ' : ''}</summary>
+    <ol style="margin:6px 18px 0 0;padding:0;line-height:1.9;">${goal.objectives.map(o => `<li>${escHtml(o.t || '')}${o.d ? ` <span style="color:#9ca3af;">(${escHtml(o.d)} هـ)</span>` : ''}</li>`).join('')}</ol>
+  </details>` : ''}`;
+}
+
+function iepUpdateLevelStyle(sel) {
+  const lv = IEP_LEVELS.find(l => l.value === sel.value) || IEP_LEVELS[4];
+  sel.style.borderColor = lv.color;
+  sel.style.color = lv.color;
+  sel.style.background = lv.bg;
+}
+
+function iepToggleSubject(key) {
+  const el = document.getElementById('iep-goals-' + key);
+  if (!el) return;
+  const pin = editingPin;
+  const s = STUDENTS[pin];
+  if (!el.style.display || el.style.display === 'block') {
+    el.style.display = 'none';
+    if (s.iep[key]) s.iep[key]._collapsed = true;
+    else if (s.iep._custom[key]) s.iep._custom[key]._collapsed = true;
+  } else {
+    el.style.display = 'block';
+    if (s.iep[key]) s.iep[key]._collapsed = false;
+    else if (s.iep._custom[key]) s.iep._custom[key]._collapsed = false;
+  }
+}
+
+function iepAddGoal(subKey) {
+  collectIEPFromEditor(editingPin);
+  const s = STUDENTS[editingPin];
+  const isCoreKey = CORE_SUBJECTS.find(c => c.key === subKey);
+  const subData = isCoreKey ? s.iep[subKey] : s.iep._custom[subKey];
+  if (!subData) return;
+  subData.goals.push({ text: '', level: 'none' });
+  renderIEPEditor(editingPin);
+  // scroll to new goal
+  const lastGoal = document.querySelector(`[data-iep-goal="${subKey}:${subData.goals.length-1}"]`);
+  if (lastGoal) lastGoal.focus();
+}
+
+function iepRemoveGoal(subKey, idx) {
+  collectIEPFromEditor(editingPin);
+  const s = STUDENTS[editingPin];
+  const isCoreKey = CORE_SUBJECTS.find(c => c.key === subKey);
+  const subData = isCoreKey ? s.iep[subKey] : s.iep._custom[subKey];
+  if (!subData) return;
+  subData.goals.splice(idx, 1);
+  renderIEPEditor(editingPin);
+}
+
+function iepAddSubject() {
+  const name = prompt('📚 اسم المادة الجديدة:');
+  if (!name || !name.trim()) return;
+  const trimmed = name.trim();
+  const pin = editingPin;
+  const s = STUDENTS[pin];
+  ensureIEP(pin);
+  const newKey = 'custom_' + Date.now();
+  s.iep._custom[newKey] = { name: trimmed, icon: '📚', core: false, goals: [] };
+  renderIEPEditor(pin);
+}
+
+function iepRemoveSubject(key) {
+  if (!confirm('هل تريد حذف هذه المادة وجميع أهدافها؟')) return;
+  const s = STUDENTS[editingPin];
+  delete s.iep._custom[key];
+  renderIEPEditor(editingPin);
+}
+
+function collectIEPFromEditor(pin) {
+  const s = STUDENTS[pin];
+  if (!s.iep) return;
+
+  // جمع الأهداف من المواد الأساسية
+  CORE_SUBJECTS.forEach(cs => {
+    if (!s.iep[cs.key]) return;
+    const goalInputs = document.querySelectorAll(`[data-iep-goal^="${cs.key}:"]`);
+    // إذا لم يكن تاب الخطة مفتوحاً لا توجد عناصر — لا نمسح الأهداف
+    if (goalInputs.length === 0) return;
+    const levelSelects = document.querySelectorAll(`[data-iep-level^="${cs.key}:"]`);
+    const goals = [];
+    const prevGoals = s.iep[cs.key].goals || [];
+    goalInputs.forEach((inp, i) => {
+      const text = inp.value.trim();
+      const prev = prevGoals[i] && prevGoals[i].text === text ? prevGoals[i] : null;
+      if (text) goals.push(Object.assign({}, prev || {}, { text, level: levelSelects[i]?.value || 'none' }));
+    });
+    s.iep[cs.key].goals = goals;
+  });
+
+  // جمع الأهداف من المواد المخصصة
+  Object.keys(s.iep._custom || {}).forEach(k => {
+    const goalInputs = document.querySelectorAll(`[data-iep-goal^="${k}:"]`);
+    // إذا لم يكن تاب الخطة مفتوحاً لا توجد عناصر — لا نمسح الأهداف
+    if (goalInputs.length === 0) return;
+    const levelSelects = document.querySelectorAll(`[data-iep-level^="${k}:"]`);
+    const goals = [];
+    goalInputs.forEach((inp, i) => {
+      const text = inp.value.trim();
+      if (text) goals.push({ text, level: levelSelects[i]?.value || 'none' });
+    });
+    s.iep._custom[k].goals = goals;
+  });
+}
+
+function ensureIEP(pin) {
+  const s = STUDENTS[pin];
+  if (!s.iep) s.iep = {};
+  // تطبيق الأهداف الافتراضية إذا كانت فارغة
+  if (typeof applyDefaultIEP === 'function') applyDefaultIEP(pin);
+  // ضمان وجود كل المواد الأساسية
+  CORE_SUBJECTS.forEach(sub => {
+    if (!s.iep[sub.key]) s.iep[sub.key] = { name: sub.name, icon: sub.icon, core: true, goals: [] };
+  });
+  if (!s.iep._custom) s.iep._custom = {};
+}
+
+function savePlanAsPDF(pin) {
+  if (!pin) pin = editingPin;
+  collectIEPFromEditor(pin);
+  const s = STUDENTS[pin];
+  if (!s.iep) return;
+
+  const allSubjects = [
+    ...CORE_SUBJECTS.map(cs => ({ key: cs.key, data: s.iep[cs.key] })),
+    ...Object.entries(s.iep._custom || {}).map(([k,d]) => ({ key: k, data: d }))
+  ];
+
+  let subHTML = allSubjects.map(({ data }) => {
+    if (!data || !data.goals || data.goals.length === 0) return '';
+    const LEVEL_MAP = { excellent: { label:'متفوق', color:'#059669', bg:'#d1fae5' }, advanced: { label:'متقدم', color:'#2563eb', bg:'#dbeafe' }, capable: { label:'متمكن', color:'#d97706', bg:'#fef3c7' }, failed: { label:'غير مجتاز', color:'#dc2626', bg:'#fee2e2' }, none: { label:'—', color:'#9ca3af', bg:'#f3f4f6' } };
+    return `
+      <div style="margin-bottom:14px;">
+        <div style="background:#6B4C9A;color:#fff;padding:7px 14px;border-radius:6px;font-size:0.88rem;font-weight:800;margin-bottom:8px;">${data.icon||'📚'} ${data.name}</div>
+        ${data.plan && data.plan.longGoal ? `<div style="font-size:0.8rem;line-height:1.8;margin:0 0 8px;padding:6px 10px;border-right:3px solid #D7A24A;background:#FBF6EA;"><b>الهدف بعيد المدى:</b> ${escHtml(data.plan.longGoal)} <span style="color:#777;">(${escHtml(data.plan.from||'')} — ${escHtml(data.plan.to||'')} هـ)</span></div>` : ''}
+        <table style="width:100%;border-collapse:collapse;">
+          <thead><tr><th style="background:#EAE1F7;padding:6px 10px;text-align:right;font-size:0.78rem;border:1px solid #DCD2EE;width:60%;">الهدف التربوي</th><th style="background:#EAE1F7;padding:6px 10px;text-align:center;font-size:0.78rem;border:1px solid #DCD2EE;">مستوى الأداء</th></tr></thead>
+          <tbody>
+            ${data.goals.map((g,i) => {
+              const lv = LEVEL_MAP[g.level||'none'] || LEVEL_MAP.none;
+              return `<tr><td style="padding:7px 10px;border:1px solid #DCD2EE;font-size:0.82rem;">${i+1}. ${escHtml(g.text||'—')}${g.from ? `<div style="color:#888;font-size:0.72rem;">${escHtml(g.from)} — ${escHtml(g.to||'')} هـ</div>` : ''}</td><td style="padding:7px 10px;border:1px solid #DCD2EE;text-align:center;background:${lv.bg};color:${lv.color};font-weight:800;font-size:0.8rem;">${lv.label}</td></tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>`;
+  }).join('');
+
+  const win = window.open('', '_blank');
+  win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+    <meta charset="UTF-8"><title>الخطة التربوية — ${s.name}</title>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap');
+      *{margin:0;padding:0;box-sizing:border-box;}
+      body{font-family:'Cairo',sans-serif;padding:30px;direction:rtl;color:#221335;}
+      .header{text-align:center;margin-bottom:24px;border-bottom:3px solid #6B4C9A;padding-bottom:16px;}
+      h1{font-size:1.3rem;font-weight:800;color:#6B4C9A;}
+      .fields{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:14px 0;}
+      .field{background:#FBFAFE;border:1px solid #DCD2EE;border-radius:7px;padding:8px 12px;}
+      .fl{font-size:0.7rem;color:#6E5F82;font-weight:700;}
+      .fv{font-size:0.85rem;color:#221335;font-weight:800;}
+      .footer{margin-top:20px;text-align:center;font-size:0.72rem;color:#9ca3af;border-top:1px solid #DCD2EE;padding-top:12px;}
+      @media print{body{padding:15px;}}
+    </style>
+  </head><body>
+    <div class="header">
+      <div style="background:#6B4C9A;color:#fff;display:inline-block;padding:4px 16px;border-radius:20px;font-size:0.78rem;font-weight:700;margin-bottom:8px;">برنامج الدمج الفكري</div>
+      <h1>الخطة التعليمية الفردية (IEP)</h1>
+      <p style="font-size:0.82rem;color:#6E5F82;margin-top:4px;">مدرسة مكة المكرمة المتوسطة | قسم ذوي الإعاقة | العام الدراسي 1448هـ</p>
+    </div>
+    <div class="fields">
+      <div class="field"><div class="fl">اسم الطالب</div><div class="fv">${s.name}</div></div>
+      <div class="field"><div class="fl">الصف الدراسي</div><div class="fv">${s.grade}</div></div>
+      <div class="field"><div class="fl">التشخيص</div><div class="fv">${s.diagnosis||'—'}</div></div>
+    </div>
+    ${subHTML || '<p style="text-align:center;color:#9ca3af;padding:30px;">لا توجد أهداف مُدخلة بعد</p>'}
+    <div class="footer">© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>
+    <script>window.onload=()=>window.print();<\/script>
+  
+<!-- زر الرئيسية الثابت -->
+<a href="index.html" id="home-fixed-btn" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;text-decoration:none;box-shadow:0 4px 16px rgba(63,46,99,0.45);transition:all 0.2s;" title="العودة للرئيسية" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🏠</a>
+
+
+
+</body></html>`);
+  win.document.close();
+}
+
+function renderIEPAnalysis(pin) {
+  collectIEPFromEditor(pin);
+  const s = STUDENTS[pin];
+  if (!s.iep) { ensureIEP(pin); }
+
+  // حساب الإحصاءات
+  const stats = { excellent: 0, advanced: 0, capable: 0, failed: 0, none: 0 };
+  let total = 0;
+  const subjectStats = [];
+
+  const allSubjects = [
+    ...CORE_SUBJECTS.map(cs => ({ key: cs.key, data: s.iep[cs.key] })),
+    ...Object.entries(s.iep._custom || {}).map(([k, d]) => ({ key: k, data: d }))
+  ];
+
+  allSubjects.forEach(({ key, data }) => {
+    if (!data || !data.goals) return;
+    const sub = { name: data.name, icon: data.icon || '📚', excellent: 0, advanced: 0, capable: 0, failed: 0, none: 0, total: 0 };
+    data.goals.forEach(g => {
+      const lv = g.level || 'none';
+      stats[lv]++;
+      sub[lv]++;
+      sub.total++;
+      total++;
+    });
+    if (sub.total > 0) subjectStats.push(sub);
+  });
+
+  const wrap = document.getElementById('iep-analysis-wrap');
+  if (!wrap) return;
+
+  if (total === 0) {
+    wrap.innerHTML = `<div style="text-align:center;padding:40px;color:#9ca3af;"><div style="font-size:2.5rem;margin-bottom:10px;">📊</div><div style="font-size:0.9rem;font-weight:700;">لا توجد أهداف مُقيَّمة بعد</div><div style="font-size:0.8rem;margin-top:6px;">أضف أهدافاً في تاب الخطة وقيّمها</div></div>`;
+    return;
+  }
+
+  // ألوان المستويات
+  const COLORS = {
+    excellent: { bg: '#d1fae5', text: '#059669', border: '#10b981' },
+    advanced:  { bg: '#dbeafe', text: '#2563eb', border: '#3b82f6' },
+    capable:   { bg: '#fef3c7', text: '#d97706', border: '#f59e0b' },
+    failed:    { bg: '#fee2e2', text: '#dc2626', border: '#ef4444' },
+  };
+
+  const pct = (n) => total ? Math.round(n/total*100) : 0;
+
+  wrap.innerHTML = `
+    <!-- بطاقات الإحصاء -->
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:16px;">
+      ${[
+        { key: 'excellent', label: 'متفوق' },
+        { key: 'advanced',  label: 'متقدم' },
+        { key: 'capable',   label: 'متمكن' },
+        { key: 'failed',    label: 'غير مجتاز' },
+      ].map(l => `
+        <div style="background:${COLORS[l.key].bg};border:1.5px solid ${COLORS[l.key].border};border-radius:10px;padding:10px;text-align:center;">
+          <div style="font-size:1.4rem;font-weight:900;color:${COLORS[l.key].text};">${stats[l.key]}</div>
+          <div style="font-size:0.7rem;font-weight:700;color:${COLORS[l.key].text};">${l.label}</div>
+          <div style="font-size:0.75rem;color:${COLORS[l.key].text};margin-top:2px;">${pct(stats[l.key])}%</div>
+        </div>
+      `).join('')}
+    </div>
+
+    <!-- الرسم البياني الشريطي -->
+    <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;margin-bottom:14px;">
+      <div style="font-size:0.86rem;font-weight:800;color:var(--primary);margin-bottom:12px;">📊 توزيع مستويات الأداء لكل مادة</div>
+      <canvas id="iep-bar-chart" height="220"></canvas>
+    </div>
+
+    <!-- الرسم الدائري -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;">
+      <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;">
+        <div style="font-size:0.84rem;font-weight:800;color:var(--primary);margin-bottom:12px;">🎯 التوزيع الإجمالي</div>
+        <canvas id="iep-pie-chart" height="180"></canvas>
+      </div>
+      <div style="background:#fff;border:1px solid var(--border);border-radius:12px;padding:16px;">
+        <div style="font-size:0.84rem;font-weight:800;color:var(--primary);margin-bottom:10px;">📋 ملخص بالمواد</div>
+        <div style="max-height:180px;overflow-y:auto;">
+          ${subjectStats.map(sub => {
+            const pctEx = sub.total ? Math.round(sub.excellent/sub.total*100) : 0;
+            return `
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+              <span style="font-size:1rem;">${sub.icon}</span>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:0.75rem;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${sub.name}</div>
+                <div style="display:flex;gap:2px;margin-top:3px;height:6px;border-radius:4px;overflow:hidden;background:#f3f4f6;">
+                  ${sub.excellent ? `<div style="width:${sub.excellent/sub.total*100}%;background:#10b981;"></div>` : ''}
+                  ${sub.advanced  ? `<div style="width:${sub.advanced/sub.total*100}%;background:#3b82f6;"></div>` : ''}
+                  ${sub.capable   ? `<div style="width:${sub.capable/sub.total*100}%;background:#f59e0b;"></div>` : ''}
+                  ${sub.failed    ? `<div style="width:${sub.failed/sub.total*100}%;background:#ef4444;"></div>` : ''}
+                </div>
+              </div>
+              <span style="font-size:0.72rem;color:var(--muted);white-space:nowrap;">${sub.total} هدف</span>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+    </div>
+
+    <!-- أزرار التصدير -->
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button onclick="exportAnalysisPDF('${pin}')" style="background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;border:none;border-radius:8px;padding:9px 18px;font-family:'Cairo',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;">🖨️ طباعة التحليل</button>
+      <button onclick="renderIEPAnalysis('${pin}')" style="background:#fff;color:var(--muted);border:1px solid var(--border);border-radius:8px;padding:9px 18px;font-family:'Cairo',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;">🔄 تحديث</button>
+    </div>
+  `;
+
+  // رسم الشارتات بعد الـ render
+  setTimeout(() => {
+    // Bar chart
+    const barCtx = document.getElementById('iep-bar-chart');
+    if (barCtx && window.Chart) {
+      if (iepAnalysisChartInstance) { iepAnalysisChartInstance.destroy(); iepAnalysisChartInstance = null; }
+      iepAnalysisChartInstance = new Chart(barCtx, {
+        type: 'bar',
+        data: {
+          labels: subjectStats.map(s => s.name.length > 8 ? s.name.slice(0,8)+'…' : s.name),
+          datasets: [
+            { label: 'متفوق',     data: subjectStats.map(s => s.excellent), backgroundColor: '#10b981' },
+            { label: 'متقدم',     data: subjectStats.map(s => s.advanced),  backgroundColor: '#3b82f6' },
+            { label: 'متمكن',     data: subjectStats.map(s => s.capable),   backgroundColor: '#f59e0b' },
+            { label: 'غير مجتاز', data: subjectStats.map(s => s.failed),    backgroundColor: '#ef4444' },
+          ]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { position: 'top', labels: { font: { family: 'Cairo', size: 11 }, boxWidth: 14, padding: 10 } } },
+          scales: {
+            x: { stacked: true, ticks: { font: { family: 'Cairo', size: 10 } } },
+            y: { stacked: true, ticks: { stepSize: 1, font: { family: 'Cairo', size: 10 } } }
+          }
+        }
+      });
+    }
+
+    // Pie chart
+    const pieCtx = document.getElementById('iep-pie-chart');
+    if (pieCtx && window.Chart) {
+      new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+          labels: ['متفوق','متقدم','متمكن','غير مجتاز'],
+          datasets: [{
+            data: [stats.excellent, stats.advanced, stats.capable, stats.failed],
+            backgroundColor: ['#10b981','#3b82f6','#f59e0b','#ef4444'],
+            borderWidth: 2,
+            borderColor: '#fff'
+          }]
+        },
+        options: {
+          responsive: true,
+          cutout: '60%',
+          plugins: {
+            legend: { position: 'bottom', labels: { font: { family: 'Cairo', size: 10 }, boxWidth: 12, padding: 8 } }
+          }
+        }
+      });
+    }
+  }, 100);
+}
+
+function exportAnalysisPDF(pin) {
+  collectIEPFromEditor(pin);
+  const s = STUDENTS[pin];
+  if (!s.iep) return;
+
+  const stats = { excellent: 0, advanced: 0, capable: 0, failed: 0, none: 0 };
+  let total = 0;
+  const subjectRows = [];
+  const subjectStats = [];
+
+  const allSubjects = [
+    ...CORE_SUBJECTS.map(cs => ({ key: cs.key, data: s.iep[cs.key] })),
+    ...Object.entries(s.iep._custom || {}).map(([k, d]) => ({ key: k, data: d }))
+  ];
+
+  allSubjects.forEach(({ data }) => {
+    if (!data || !data.goals || data.goals.length === 0) return;
+    const sub = { name: data.name, icon: data.icon||'📚', ex:0, ad:0, ca:0, fa:0, total:0 };
+    data.goals.forEach(g => {
+      const lv = g.level || 'none';
+      if (stats[lv] !== undefined) stats[lv]++;
+      if (lv==='excellent') sub.ex++;
+      else if (lv==='advanced') sub.ad++;
+      else if (lv==='capable') sub.ca++;
+      else if (lv==='failed') sub.fa++;
+      sub.total++; total++;
+    });
+    subjectStats.push(sub);
+    subjectRows.push(`
+      <tr>
+        <td style="padding:8px 12px;font-weight:700;">${data.icon||'📚'} ${data.name}</td>
+        <td style="text-align:center;background:#d1fae5;color:#059669;font-weight:800;">${sub.ex}</td>
+        <td style="text-align:center;background:#dbeafe;color:#2563eb;font-weight:800;">${sub.ad}</td>
+        <td style="text-align:center;background:#fef3c7;color:#d97706;font-weight:800;">${sub.ca}</td>
+        <td style="text-align:center;background:#fee2e2;color:#dc2626;font-weight:800;">${sub.fa}</td>
+        <td style="text-align:center;font-weight:800;">${sub.total}</td>
+      </tr>
+    `);
+  });
+
+  // رسم الشارتات على canvas مؤقت ثم تحويلها لـ base64
+  function buildCharts(callback) {
+    const container = document.createElement('div');
+    container.style.cssText = 'position:fixed;left:-9999px;top:-9999px;width:800px;background:#fff;';
+    document.body.appendChild(container);
+
+    // Canvas للشارت الشريطي
+    const barCanvas = document.createElement('canvas');
+    barCanvas.width = 760; barCanvas.height = 280;
+    container.appendChild(barCanvas);
+
+    // Canvas للشارت الدائري
+    const pieCanvas = document.createElement('canvas');
+    pieCanvas.width = 320; pieCanvas.height = 280;
+    container.appendChild(pieCanvas);
+
+    const labels = subjectStats.map(s => s.name.length > 9 ? s.name.slice(0,9)+'…' : s.name);
+
+    const barChart = new Chart(barCanvas, {
+      type: 'bar',
+      data: {
+        labels,
+        datasets: [
+          { label: 'متفوق',     data: subjectStats.map(s=>s.ex), backgroundColor: '#10b981' },
+          { label: 'متقدم',     data: subjectStats.map(s=>s.ad), backgroundColor: '#3b82f6' },
+          { label: 'متمكن',     data: subjectStats.map(s=>s.ca), backgroundColor: '#f59e0b' },
+          { label: 'غير مجتاز', data: subjectStats.map(s=>s.fa), backgroundColor: '#ef4444' },
+        ]
+      },
+      options: {
+        animation: false,
+        responsive: false,
+        plugins: {
+          legend: { position:'top', labels:{ font:{family:'Cairo',size:13}, boxWidth:16, padding:14 } },
+          title: { display:true, text:'📊 توزيع مستويات الأداء لكل مادة', font:{family:'Cairo',size:15,weight:'bold'}, padding:{bottom:12} }
+        },
+        scales: {
+          x: { stacked:true, ticks:{ font:{family:'Cairo',size:12} }, grid:{display:false} },
+          y: { stacked:true, ticks:{ stepSize:1, font:{family:'Cairo',size:12} }, grid:{color:'#f0f0f0'} }
+        }
+      }
+    });
+
+    const pieChart = new Chart(pieCanvas, {
+      type: 'doughnut',
+      data: {
+        labels: ['متفوق','متقدم','متمكن','غير مجتاز'],
+        datasets: [{
+          data: [stats.excellent, stats.advanced, stats.capable, stats.failed],
+          backgroundColor: ['#10b981','#3b82f6','#f59e0b','#ef4444'],
+          borderWidth: 3, borderColor:'#fff'
+        }]
+      },
+      options: {
+        animation: false,
+        responsive: false,
+        cutout: '58%',
+        plugins: {
+          legend: { position:'bottom', labels:{ font:{family:'Cairo',size:12}, boxWidth:14, padding:10 } },
+          title: { display:true, text:'🎯 التوزيع الإجمالي', font:{family:'Cairo',size:14,weight:'bold'}, padding:{bottom:8} }
+        }
+      }
+    });
+
+    // انتظر frame واحد لإتمام الرسم
+    setTimeout(() => {
+      const barImg = barCanvas.toDataURL('image/png');
+      const pieImg = pieCanvas.toDataURL('image/png');
+
+      // بناء summary chart (شرائط الألوان)
+      const summaryCanvas = document.createElement('canvas');
+      summaryCanvas.width = 400; summaryCanvas.height = subjectStats.length * 52 + 40;
+      const ctx = summaryCanvas.getContext('2d');
+      ctx.fillStyle = '#fff'; ctx.fillRect(0,0,400,summaryCanvas.height);
+      ctx.font = 'bold 13px Cairo';
+      ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#221335';
+      ctx.fillText('📋 ملخص بالمواد', 390, 20);
+
+      subjectStats.forEach((sub, i) => {
+        const y = 40 + i*52;
+        const barW = 260; const barX = 20;
+        // اسم المادة
+        ctx.font = 'bold 12px Cairo'; ctx.fillStyle = '#221335'; ctx.textAlign = 'right';
+        ctx.fillText(`${sub.icon} ${sub.name}`, 390, y+10);
+        // عدد الأهداف
+        ctx.font = '11px Cairo'; ctx.fillStyle = '#9ca3af'; ctx.textAlign = 'left';
+        ctx.fillText(`${sub.total} هدف`, barX, y+10);
+        // شريط الألوان
+        const bh = 10; const by = y+26;
+        ctx.fillStyle = '#f3f4f6'; ctx.fillRect(barX, by, barW, bh);
+        let bx = barX;
+        [[sub.ex,'#10b981'],[sub.ad,'#3b82f6'],[sub.ca,'#f59e0b'],[sub.fa,'#ef4444']].forEach(([n,clr])=>{
+          if (!n) return;
+          const w = sub.total ? (n/sub.total)*barW : 0;
+          ctx.fillStyle = clr; ctx.fillRect(bx, by, w, bh);
+          bx += w;
+        });
+      });
+
+      const summaryImg = summaryCanvas.toDataURL('image/png');
+
+      barChart.destroy(); pieChart.destroy();
+      document.body.removeChild(container);
+      callback(barImg, pieImg, summaryImg);
+    }, 200);
+  }
+
+  buildCharts((barImg, pieImg, summaryImg) => {
+    const win = window.open('', '_blank');
+    win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head>
+      <meta charset="UTF-8">
+      <title>تحليل النتائج — ${s.name}</title>
+      <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap');
+        *{margin:0;padding:0;box-sizing:border-box;}
+        body{font-family:'Cairo',sans-serif;padding:28px 32px;direction:rtl;color:#221335;background:#fff;}
+        .header{text-align:center;margin-bottom:20px;padding-bottom:14px;border-bottom:3px solid #6B4C9A;}
+        .badge{background:#6B4C9A;color:#fff;display:inline-block;padding:4px 18px;border-radius:20px;font-size:0.78rem;font-weight:700;margin-bottom:8px;}
+        h1{font-size:1.25rem;font-weight:900;color:#6B4C9A;margin-bottom:4px;}
+        .sub{font-size:0.82rem;color:#6E5F82;}
+        .stats-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0;}
+        .stat{padding:12px 8px;text-align:center;border-radius:10px;border:1.5px solid;}
+        .stat-num{font-size:2rem;font-weight:900;line-height:1;}
+        .stat-lbl{font-size:0.76rem;font-weight:700;margin-top:4px;}
+        .stat-pct{font-size:0.72rem;margin-top:2px;opacity:0.8;}
+        .section-title{font-size:0.95rem;font-weight:800;color:#3F2E63;margin:18px 0 10px;padding-right:10px;border-right:4px solid #6B4C9A;}
+        .charts-row{display:grid;grid-template-columns:1fr 360px;gap:16px;margin-bottom:18px;align-items:start;}
+        .chart-box{background:#FBFAFE;border:1px solid #e8e0d4;border-radius:12px;padding:14px;text-align:center;}
+        img.chart{width:100%;height:auto;display:block;}
+        table{width:100%;border-collapse:collapse;font-size:0.83rem;}
+        thead th{background:#3F2E63;color:#fff;padding:9px 12px;font-size:0.82rem;}
+        thead th:first-child{text-align:right;}
+        tbody td{padding:8px 12px;border:1px solid #DCD2EE;}
+        tbody tr:nth-child(even){background:#FBFAFE;}
+        tfoot td{padding:9px 12px;font-weight:900;background:#EAE1F7;border-top:2px solid #6B4C9A;}
+        .footer{margin-top:20px;text-align:center;font-size:0.7rem;color:#9ca3af;border-top:1px solid #DCD2EE;padding-top:12px;}
+        @media print{
+          body{padding:15px 18px;}
+          @page{margin:15mm;}
+        }
+      </style>
+    </head><body>
+      <div class="header">
+        <div class="badge">برنامج الدمج الفكري</div>
+        <h1>تحليل نتائج الأهداف التربوية</h1>
+        <p class="sub">${s.name} — ${s.grade} — العام الدراسي 1448هـ</p>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat" style="background:#d1fae5;border-color:#10b981;">
+          <div class="stat-num" style="color:#059669;">${stats.excellent}</div>
+          <div class="stat-lbl" style="color:#059669;">متفوق</div>
+          <div class="stat-pct" style="color:#059669;">${total?Math.round(stats.excellent/total*100):0}%</div>
+        </div>
+        <div class="stat" style="background:#dbeafe;border-color:#3b82f6;">
+          <div class="stat-num" style="color:#2563eb;">${stats.advanced}</div>
+          <div class="stat-lbl" style="color:#2563eb;">متقدم</div>
+          <div class="stat-pct" style="color:#2563eb;">${total?Math.round(stats.advanced/total*100):0}%</div>
+        </div>
+        <div class="stat" style="background:#fef3c7;border-color:#f59e0b;">
+          <div class="stat-num" style="color:#d97706;">${stats.capable}</div>
+          <div class="stat-lbl" style="color:#d97706;">متمكن</div>
+          <div class="stat-pct" style="color:#d97706;">${total?Math.round(stats.capable/total*100):0}%</div>
+        </div>
+        <div class="stat" style="background:#fee2e2;border-color:#ef4444;">
+          <div class="stat-num" style="color:#dc2626;">${stats.failed}</div>
+          <div class="stat-lbl" style="color:#dc2626;">غير مجتاز</div>
+          <div class="stat-pct" style="color:#dc2626;">${total?Math.round(stats.failed/total*100):0}%</div>
+        </div>
+      </div>
+
+      <div class="section-title">📊 الرسوم البيانية</div>
+      <div class="charts-row">
+        <div class="chart-box">
+          <img class="chart" src="${barImg}" alt="توزيع الأداء">
+        </div>
+        <div>
+          <div class="chart-box" style="margin-bottom:12px;">
+            <img class="chart" src="${pieImg}" alt="التوزيع الإجمالي">
+          </div>
+          <div class="chart-box">
+            <img class="chart" src="${summaryImg}" alt="ملخص المواد">
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">📋 جدول النتائج التفصيلية</div>
+      <table>
+        <thead>
+          <tr>
+            <th>المادة</th>
+            <th style="background:#059669;min-width:60px;">متفوق</th>
+            <th style="background:#2563eb;min-width:60px;">متقدم</th>
+            <th style="background:#d97706;min-width:60px;">متمكن</th>
+            <th style="background:#dc2626;min-width:60px;">غير مجتاز</th>
+            <th style="min-width:60px;">الإجمالي</th>
+          </tr>
+        </thead>
+        <tbody>${subjectRows.join('')}</tbody>
+        <tfoot>
+          <tr>
+            <td>المجموع</td>
+            <td style="text-align:center;color:#059669;">${stats.excellent}</td>
+            <td style="text-align:center;color:#2563eb;">${stats.advanced}</td>
+            <td style="text-align:center;color:#d97706;">${stats.capable}</td>
+            <td style="text-align:center;color:#dc2626;">${stats.failed}</td>
+            <td style="text-align:center;">${total}</td>
+          </tr>
+        </tfoot>
+      </table>
+
+      <div class="footer">© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>
+      <script>
+        // طباعة تلقائية بعد تحميل الصور
+        window.onload = () => setTimeout(() => window.print(), 400);
+      <\/script>
+    
+<!-- زر الرئيسية الثابت -->
+<a href="index.html" id="home-fixed-btn" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;text-decoration:none;box-shadow:0 4px 16px rgba(63,46,99,0.45);transition:all 0.2s;" title="العودة للرئيسية" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🏠</a>
+
+
+
+</body></html>`);
+    win.document.close();
+  });
+}
+
+async function loadAuditLog() {
+  try {
+    const res = await fetch(`${SB_URL}/storage/v1/object/${AUDIT_FILE}`, {
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+    });
+    if (res.ok) {
+      const data = await res.json();
+      auditLog = Array.isArray(data) ? data : [];
+    }
+  } catch(e) { auditLog = []; }
+}
+
+async function saveAuditLog() {
+  try {
+    const blob = new Blob([JSON.stringify(auditLog)], { type: 'application/json' });
+    await fetch(`${SB_URL}/storage/v1/object/${AUDIT_FILE}`, {
+      method: 'POST',
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY,
+                 'Content-Type': 'application/json', 'x-upsert': 'true' },
+      body: blob
+    });
+  } catch(e) { console.warn('Audit save:', e); }
+}
+
+function showAuditLog() {
+  if (!auditLog || !auditLog.length) { showToast('لا توجد سجلات بعد'); return; }
+  const actionIcons = {
+    'دخول لوحة التحكم':'🔑','تعديل بيانات طالب':'✏️','حفظ جميع البيانات':'💾',
+    'رفع ملف':'📤','تغيير رمز طالب':'🔐','اعتماد خطة تربوية':'✅','طلب تعديل خطة':'🔄','دخول لوحة الإشراف':'🔑'
+  };
+  const rows = auditLog.slice(0,100).map(e => {
+    const dt = new Date(e.timestamp).toLocaleString('ar-SA-u-nu-latn',{year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+    const icon = actionIcons[e.action] || '📋';
+    const details = Object.entries(e.details||{}).map(([k,v])=>`<span style="color:#888;font-size:0.72rem;">${k}: <b style="color:#3F2E63;">${v}</b></span>`).join(' • ');
+    return `<div style="border-bottom:1px solid #f0ede6;padding:10px 0;display:flex;gap:10px;align-items:flex-start;">
+      <div style="font-size:1.2rem;flex-shrink:0;">${icon}</div>
+      <div style="flex:1;">
+        <div style="font-weight:800;font-size:0.88rem;color:#3F2E63;">${e.action}</div>
+        <div style="font-size:0.75rem;color:#888;margin-top:2px;">👤 ${e.user||'—'} • 📅 ${dt} • 🏷️ ${e.program||'—'}</div>
+        ${details?`<div style="margin-top:4px;display:flex;flex-wrap:wrap;gap:6px;">${details}</div>`:''}
+      </div>
+    </div>`;
+  }).join('');
+  const overlay = document.getElementById('dumaj-cell-overlay');
+  const box = document.getElementById('dumaj-cell-box');
+  const contentEl = document.getElementById('dumaj-cell-content');
+  if (!box || !contentEl) { showToast('تعذّر عرض السجل'); return; }
+  contentEl.innerHTML = `<div style="padding:20px;">
+    <div style="font-family:Tajawal,sans-serif;font-size:1.1rem;font-weight:900;color:#3F2E63;margin-bottom:12px;border-bottom:2px solid #DCD2EE;padding-bottom:10px;display:flex;justify-content:space-between;">
+      <span>🔍 سجل التدقيق</span><span style="font-size:0.75rem;color:#888;">${auditLog.length} سجل</span>
+    </div>
+    <div style="max-height:65vh;overflow-y:auto;">${rows}</div>
+  </div>`;
+  overlay.style.display = 'block';
+  box.style.display = 'block';
+}
+
+async function loadRevisionRequests() {
+  // أولاً: تحميل من localStorage كـ fallback
+  try {
+    const saved = localStorage.getItem(REVISION_KEY);
+    if (saved) revisionRequests = JSON.parse(saved);
+  } catch(e) {}
+
+  // ثانياً: جلب من Supabase (المصدر الحقيقي)
+  try {
+    // جلب قائمة الملفات من مجلد yaseer/revisions
+    const res = await fetch(`${SB_URL}/storage/v1/object/list/reports/yaseer/revisions`, {
+      method: 'POST',
+      headers: {
+        'apikey': SB_KEY,
+        'Authorization': 'Bearer ' + SB_KEY,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ limit: 100, offset: 0, prefix: '' })
+    });
+    if (res.ok) {
+      const files = await res.json();
+      const revFiles = files.filter(f => f.name && f.name.startsWith('revision-'));
+      // جلب محتوى كل ملف
+      const fetches = revFiles.map(async f => {
+        try {
+          const r = await fetch(`${SB_URL}/storage/v1/object/reports/yaseer/revisions/${f.name}`, {
+            headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+          });
+          if (r.ok) {
+            const data = await r.json();
+            if (data && data.pin && data.status === 'pending') {
+              revisionRequests[data.pin] = data;
+            }
+          }
+        } catch(e) {}
+      });
+      await Promise.all(fetches);
+      // حفظ في localStorage
+      localStorage.setItem(REVISION_KEY, JSON.stringify(revisionRequests));
+    }
+  } catch(e) { console.warn('Could not load revisions from Supabase:', e); }
+
+  updateRevisionAlert();
+}
+
+function startRevisionPolling() {
+  setInterval(async () => {
+    const oldCount = Object.keys(revisionRequests).length;
+    await loadRevisionRequests();
+    const newCount = Object.keys(revisionRequests).length;
+    if (newCount > oldCount) {
+      const diff = newCount - oldCount;
+      showToast(`🔄 ${diff} خطة جديدة تنتظر التعديل من المشرف التربوي`);
+      const alertEl = document.getElementById('revision-alert');
+      if (alertEl) alertEl.style.animation = 'revisionPulse 0.6s ease 3';
+      setTimeout(showRevisionRequests, 500);
+    }
+  }, 30000);
+}
+
+function updateRevisionAlert() {
+  const pins = Object.keys(revisionRequests);
+  const alertEl = document.getElementById('revision-alert');
+  const count = document.getElementById('revision-count');
+  if (alertEl && count) {
+    if (pins.length > 0) {
+      alertEl.style.display = 'flex';
+      alertEl.style.alignItems = 'center';
+      alertEl.style.gap = '6px';
+      count.textContent = pins.length;
+    } else {
+      alertEl.style.display = 'none';
+    }
+  }
+}
+
+function showRevisionPopupOnLoad() {
+  const pins = Object.keys(revisionRequests);
+  if (!pins.length) return;
+  // إظهار toast واضح
+  const names = pins.map(p => STUDENTS[p]?.name || p).join('، ');
+  showToast(`🔄 يوجد ${pins.length} خطة تنتظر تعديلك: ${names.slice(0,60)}...`);
+}
+
+function showRevisionRequests() {
+  const pins = Object.keys(revisionRequests);
+  if (!pins.length) return;
+
+  let html = '<div style="padding:20px;">';
+  html += '<div style="font-family:Tajawal,sans-serif;font-size:1.1rem;font-weight:900;color:#3F2E63;margin-bottom:16px;border-bottom:2px solid #DCD2EE;padding-bottom:12px;">🔄 خطط تنتظر التعديل</div>';
+
+  pins.forEach(pin => {
+    const s = STUDENTS[pin];
+    const req = revisionRequests[pin];
+    if (!s) return;
+    html += `
+      <div style="background:#EAE1F7;border:1px solid #DCD2EE;border-right:4px solid #f59e0b;border-radius:10px;padding:14px 16px;margin-bottom:12px;">
+        <div style="font-weight:800;font-size:0.9rem;color:#3F2E63;margin-bottom:6px;">👤 ${s.name} — ${s.grade}</div>
+        <div style="font-size:0.78rem;font-weight:700;color:#92400e;margin-bottom:6px;">📝 ملاحظات المشرف:</div>
+        <div style="font-size:0.83rem;color:#221335;line-height:1.8;margin-bottom:10px;">${req.notes}</div>
+        <div style="font-size:0.72rem;color:#9ca3af;">📅 ${new Date(req.requestedAt).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'})}</div>
+        <button onclick="markRevisionDone('${pin}')" style="margin-top:10px;background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;border-radius:8px;padding:7px 14px;font-family:Cairo,sans-serif;font-size:0.8rem;font-weight:700;cursor:pointer;">✅ تم التعديل</button>
+      </div>`;
+  });
+
+  html += '</div>';
+  document.getElementById('dumaj-cell-content').innerHTML = html;
+  document.getElementById('dumaj-cell-box').style.display = 'block';
+  document.getElementById('dumaj-cell-overlay').style.display = 'block';
+}
+
+async function markRevisionDone(pin) {
+  delete revisionRequests[pin];
+  try { localStorage.setItem(REVISION_KEY, JSON.stringify(revisionRequests)); } catch(e) {}
+  // حذف الملف من Supabase
+  try {
+    await fetch(`${SB_URL}/storage/v1/object/reports/yaseer/revisions/revision-${pin}.json`, {
+      method: 'DELETE',
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+    });
+  } catch(e) {}
+  updateRevisionAlert();
+  showRevisionRequests();
+  showToast('✅ تم تعليم الخطة كمُعدَّلة');
+  if (!Object.keys(revisionRequests).length) closeDumajCellEditor();
+}
+
+function escHtml(str) {
+  return String(str||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+const MEETING_STORAGE_DIR = 'reports/yaseer';
+
+function meetingEscapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#039;'
+  }[ch]));
+}
+
+function meetingFormatDate(value) {
+  if (!value) return '—';
+  try {
+    return new Date(value).toLocaleDateString('ar-SA-u-nu-latn', {
+      year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit'
+    });
+  } catch(e) { return value || '—'; }
+}
+
+function meetingNormalize(invite, legacy=false) {
+  if (!invite || !invite.link) return null;
+  const id = invite.id || ('legacy_' + (invite.sentAt || invite.datetime || 'meeting'));
+  return { ...invite, id:String(id), _legacySingle:legacy };
+}
+
+async function meetingFetchJson(path) {
+  try {
+    const res = await fetch(`${SB_URL}/storage/v1/object/public/${path}?t=${Date.now()}`);
+    if (!res.ok) return null;
+    return await res.json();
+  } catch(e) { return null; }
+}
+
+async function meetingSaveList(list) {
+  try {
+    const res = await fetch(`${SB_URL}/storage/v1/object/${MEETING_STORAGE_DIR}/meeting-invites.json`, {
+      method: 'POST',
+      headers: {
+        'apikey': SB_KEY,
+        'Authorization': 'Bearer ' + SB_KEY,
+        'Content-Type': 'application/json',
+        'x-upsert': 'true'
+      },
+      body: JSON.stringify(list)
+    });
+    return res.ok;
+  } catch(e) { return false; }
+}
+
+async function meetingDeleteLegacySingle() {
+  try {
+    await fetch(`${SB_URL}/storage/v1/object/${MEETING_STORAGE_DIR}/meeting-invite.json`, {
+      method: 'DELETE',
+      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
+    });
+  } catch(e) {}
+}
+
+async function meetingLoadList() {
+  const rawList = await meetingFetchJson(`${MEETING_STORAGE_DIR}/meeting-invites.json`);
+  let list = Array.isArray(rawList) ? rawList.map(m => meetingNormalize(m,false)).filter(Boolean) : [];
+
+  // دعم الاستدعاء القديم المفرد حتى تتمكن من حذفه من الصفحة نفسها
+  const legacy = meetingNormalize(await meetingFetchJson(`${MEETING_STORAGE_DIR}/meeting-invite.json`), true);
+  if (legacy && !list.some(m => String(m.id) === String(legacy.id))) list.unshift(legacy);
+
+  return list.sort((a,b) => String(b.sentAt || b.datetime || '').localeCompare(String(a.sentAt || a.datetime || '')));
+}
+
+
+
+function closeDumajCellEditor() {
+  document.getElementById('dumaj-cell-overlay').style.display = 'none';
+  document.getElementById('dumaj-cell-box').style.display = 'none';
+}
+
+async function mergeStudentBlob(prog, pin, blob) {
+  try {
+    const mine = JSON.parse(await blob.text());
+    const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/${prog}/data/student-${pin}.json?t=${Date.now()}`);
+    const server = r.ok ? await r.json() : {};
+    return new Blob([JSON.stringify(Object.assign({}, (server && typeof server === 'object') ? server : {}, mine))], { type: 'application/json' });
+  } catch (e) { return blob; }
 }
 
 function closeModal() {
@@ -3039,6 +4095,7 @@ function saveStudentEdits() {
   sEdit.grade   = document.getElementById('edit-grade').value.trim() || sEdit.grade;
   sEdit.id_full = document.getElementById('edit-id').value.trim() || sEdit.id_full;
   sEdit.phone   = document.getElementById('edit-phone').value.trim();
+  collectIEPFromEditor(editingPin);
   // البيانات التفصيلية
   sEdit.birthdate = document.getElementById('edit-birthdate').value.trim();
   sEdit.nationality = document.getElementById('edit-nationality').value.trim();
@@ -3080,10 +4137,11 @@ function saveStudentEdits() {
     });
   });
 
+  const pinToSave = editingPin; // نحفظ الرمز قبل أن تُصفّره closeModal
   closeModal();
   renderStudentCards();
   showToast('⏳ جاري الحفظ...');
-  upsertToSupabase(editingPin, sEdit).then(() => showToast('✅ تم حفظ بيانات ' + sEdit.name));
+  upsertToSupabase(pinToSave, sEdit);
 }
 
 // ===== DELETE FROM SUPABASE =====
@@ -3605,26 +4663,22 @@ function downloadPDF(idx) {
 // =====================================================
 async function checkMeetingInvite() {
   try {
-    const res = await fetch(`${SB_URL}/storage/v1/object/reports/yaseer/meeting-invite.json`, {
-      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }
-    });
-    if (!res.ok) return;
-    const invite = await res.json();
-    if (!invite || !invite.link) return;
-    const shownKey = 'shown_meeting_' + invite.id;
-    if (localStorage.getItem(shownKey)) return;
+    const list = await meetingLoadList();
+    const invite = list.find(m => m && m.link && !localStorage.getItem('shown_meeting_' + m.id));
+    if (!invite) return;
     document.getElementById('meeting-subject-label').textContent = invite.subject || '—';
-    const dt = invite.datetime ? new Date(invite.datetime).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric',hour:'2-digit',minute:'2-digit'}) : '—';
-    document.getElementById('meeting-datetime-label').textContent = dt;
+    document.getElementById('meeting-datetime-label').textContent = meetingFormatDate(invite.datetime);
     document.getElementById('meeting-join-btn').href = invite.link;
-    if (invite.supervisorName) document.getElementById('meeting-from-label').textContent = 'من: ' + invite.supervisorName;
+    document.getElementById('meeting-from-label').textContent = 'من: ' + (invite.supervisorName || 'مشرف ذوي الإعاقة');
     if (invite.notes) {
       document.getElementById('meeting-notes-label').textContent = invite.notes;
       document.getElementById('meeting-notes-wrap').style.display = 'block';
+    } else {
+      document.getElementById('meeting-notes-wrap').style.display = 'none';
     }
     document.getElementById('meeting-overlay').style.display = 'block';
     document.getElementById('meeting-alert-box').style.display = 'block';
-    localStorage.setItem(shownKey, '1');
+    localStorage.setItem('shown_meeting_' + invite.id, '1');
   } catch(e) { console.warn('Meeting check failed:', e); }
 }
 

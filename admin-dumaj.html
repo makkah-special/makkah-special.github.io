@@ -937,6 +937,7 @@
     <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
       <div class="admin-badge" id="admin-student-count">— طالب</div>
       <button onclick="saveAllStudents()" id="btn-save-all" style="background:linear-gradient(135deg,#8B6ABF,#D7A24A);color:#fff;border:none;border-radius:10px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(224,112,32,0.4);display:flex;align-items:center;gap:6px;">💾 حفظ جميع البيانات</button>
+      <button onclick="applyPlans1448ToAll()" id="btn-apply-plans" style="background:#fff;color:#6B4C9A;border:1.5px solid #8B6ABF;border-radius:10px;padding:9px 16px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;" title="اعتماد خطط لغتي والرياضيات للأول والثاني المتوسط">📥 اعتماد خطط لغتي والرياضيات</button>
       <button class="logout-btn" onclick="adminLogout()">🚪 خروج</button>
       <div id="revision-alert" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:10px;padding:8px 14px;font-size:0.82rem;font-weight:700;cursor:pointer;" onclick="showRevisionRequests()">🔄 <span id="revision-count">0</span> خطة تنتظر تعديل</div>
       <button onclick="window.open('attendance_dumaj.html','_blank')" style="background:linear-gradient(135deg,#129E7C,#8B6ABF);color:#fff;border:none;border-radius:10px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">📋 كشف الحضور</button>
@@ -1943,6 +1944,7 @@ async function checkPin() {
 }
 
 async function loadAdminPanel() {
+  setTimeout(() => { loadRevisionRequests().then(showRevisionPopupOnLoad); startRevisionPolling(); }, 1500);
   // إظهار اللوحة فوراً بدون انتظار Supabase
   document.getElementById('pin-screen').style.display = 'none';
   document.getElementById('admin-portal').style.display = 'block';
@@ -2087,7 +2089,7 @@ async function upsertToSupabase(pin, studentData) {
         'Content-Type': 'application/json',
         'x-upsert': 'true'
       },
-      body: blob
+      body: await mergeStudentBlob('dumaj', pin, blob)
     });
     if (res.ok) {
       showToast('✅ تم حفظ بيانات ' + studentData.name);
@@ -2357,6 +2359,15 @@ async function saveAllStudents() {
 
 // ===== حفظ طالب واحد =====
 // حفظ صامت بدون toast (للاستخدام الداخلي)
+async function mergeStudentBlob(prog, pin, blob) {
+  try {
+    const mine = JSON.parse(await blob.text());
+    const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/${prog}/data/student-${pin}.json?t=${Date.now()}`);
+    const server = r.ok ? await r.json() : {};
+    return new Blob([JSON.stringify(Object.assign({}, (server && typeof server === 'object') ? server : {}, mine))], { type: 'application/json' });
+  } catch (e) { return blob; }
+}
+
 async function saveOneSilent(pin) {
   applyDefaultIEP(pin);
   const s = STUDENTS[pin];
@@ -2376,7 +2387,7 @@ async function saveOneSilent(pin) {
   const res = await fetch(`${SB_URL}/storage/v1/object/reports/dumaj/data/student-${pin}.json`, {
     method: 'POST',
     headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'x-upsert': 'true' },
-    body: blob
+    body: await mergeStudentBlob('dumaj', pin, blob)
   });
   if (!res.ok) throw new Error('Save failed for ' + pin);
 }
@@ -2400,7 +2411,7 @@ async function saveOneStudent(pin) {
   const res = await fetch(`${SB_URL}/storage/v1/object/reports/dumaj/data/student-${pin}.json`, {
     method: 'POST',
     headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'x-upsert': 'true' },
-    body: blob
+    body: await mergeStudentBlob('dumaj', pin, blob)
   });
   showToast(res.ok ? '✅ تم حفظ بيانات ' + s.name : '❌ فشل الحفظ');
 }
@@ -3023,12 +3034,31 @@ const DEFAULT_IEP_BY_GRADE = {
   "الثالث المتوسط / ١": {"arabic": {"name": "اللغة العربية (لغتي)", "icon": "📖", "core": true, "goals": [{"text": "يتقن قواعد الكتابة الإملائية", "level": "none"}, {"text": "يكتب مقالاً قصيراً ذا فقرات منظمة", "level": "none"}, {"text": "يحلل الشعر ويفهم معانيه", "level": "none"}, {"text": "يستخدم المعجم اللغوي للبحث عن المعاني", "level": "none"}, {"text": "يميز الأساليب البلاغية البسيطة", "level": "none"}]}, "math": {"name": "الرياضيات", "icon": "🔢", "core": true, "goals": [{"text": "يحل نظام المعادلتين بطريقة الحذف", "level": "none"}, {"text": "يتعامل مع الجذور والأسس", "level": "none"}, {"text": "يحسب الاحتمالات البسيطة", "level": "none"}, {"text": "يفهم مفهوم الدوال الخطية ورسمها", "level": "none"}, {"text": "يحل مسائل الهندسة التحليلية البسيطة", "level": "none"}]}, "islamic": {"name": "التربية الإسلامية", "icon": "🕌", "core": true, "goals": [{"text": "يتعرف على أحكام الطهارة والصلاة", "level": "none"}, {"text": "يفهم أحكام الزكاة والصيام", "level": "none"}, {"text": "يتعرف على قصص الأنبياء واستخلاص الدروس", "level": "none"}, {"text": "يحفظ أحاديث نبوية ويطبق مضامينها", "level": "none"}, {"text": "يتعرف على مفهوم الجهاد وأنواعه", "level": "none"}]}, "science": {"name": "العلوم", "icon": "🔬", "core": true, "goals": [{"text": "يتعرف على الوراثة والجينات بشكل مبسط", "level": "none"}, {"text": "يفهم التفاعلات الكيميائية البسيطة", "level": "none"}, {"text": "يتعرف على الأجهزة الجسمية ووظائفها", "level": "none"}, {"text": "يفهم قوانين الحركة البسيطة", "level": "none"}, {"text": "يتعرف على مصادر الطاقة المتجددة", "level": "none"}]}, "life": {"name": "المهارات الحياتية", "icon": "🌱", "core": true, "goals": [{"text": "يُعد السيرة الذاتية البسيطة", "level": "none"}, {"text": "يتقدم لمقابلة عمل تجريبية", "level": "none"}, {"text": "يتعامل مع المستندات والأوراق الرسمية", "level": "none"}, {"text": "يخطط للمستقبل ويضع أهدافاً شخصية", "level": "none"}, {"text": "يستخدم وسائل التواصل الاجتماعي بمسؤولية", "level": "none"}]}, "_custom": {}},
 };
 
+// ===== خطط 1448 المعتمدة (لغتي + الرياضيات) لطلاب الفكري حسب الصف =====
+const DUMAJ_PLANS_1448 = {"g1": {"arabic": {"name": "اللغة العربية (لغتي)", "icon": "📖", "core": true, "plan": {"title": "خطة لغتي — الأول المتوسط (فكري)", "teacher": "علي الغامدي", "from": "1448/3/17", "to": "1448/7/29", "longGoal": "أن يعرف الطالب أنواع التنوين ويفرّق بين الـ الشمسية والقمرية والتاء المفتوحة والمربوطة، ويربط بين الجملة والصورة المناسبة، ويرتّب الصور لتكوين قصة قصيرة قدر الإمكان.", "needs": ["أنواع التنوين", "الـ الشمسية والقمرية", "التاء المفتوحة والمربوطة", "ربط الجمل بالصور", "ترتيب الصور لتكوين نص قصير"]}, "goals": [{"text": "أن يميّز الطالب بين أنواع التنوين الثلاثة بشكل صحيح", "level": "none", "from": "1448/3/24", "to": "1448/4/13", "objectives": [{"t": "أن يسمّي الطالب أنواع التنوين المعروضة أمامه بشكل صحيح."}, {"t": "أن يضع الطالب التنوين المناسب فوق الكلمة بدقة لا تقل عن 80%."}, {"t": "أن ينطق الطالب الكلمات المنوّنة بطريقة صحيحة."}, {"t": "أن يستخرج الطالب كلمة منوّنة من جملة في 3 من 4 محاولات صحيحة."}]}, {"text": "أن يفرّق الطالب بين الـ الشمسية والـ القمرية بشكل صحيح", "level": "none", "from": "1448/4/16", "to": "1448/5/4", "objectives": [{"t": "أن ينطق الطالب الكلمات المبدوءة بالـ القمرية بشكل صحيح."}, {"t": "أن يميّز الطالب الحرف المشدّد بعد الـ الشمسية بدقة لا تقل عن 80%."}, {"t": "أن يصنّف الطالب مجموعة كلمات إلى شمسية وقمرية بطريقة صحيحة."}, {"t": "أن يكتشف الطالب نوع (الـ) في الكلمة المعروضة في 3 من 4 محاولات صحيحة."}]}, {"text": "أن يميّز الطالب بين التاء المفتوحة والمربوطة قدر الإمكان", "level": "none", "from": "1448/5/7", "to": "1448/5/25", "objectives": [{"t": "أن ينطق الطالب التاء المربوطة (هاءً) عند الوقوف عليها بشكل صحيح."}, {"t": "أن يكتب الطالب كلمات تنتهي بتاء مفتوحة بدقة لا تقل عن 80%."}, {"t": "أن يختار الطالب التاء المناسبة لنهاية الكلمة بطريقة صحيحة."}, {"t": "أن يستبدل الطالب التاء في الكلمات المعطاة في 3 من 4 محاولات صحيحة."}]}, {"text": "أن يربط الطالب بين الجملة والصورة المناسبة قدر الإمكان", "level": "none", "from": "1448/5/28", "to": "1448/6/23", "objectives": [{"t": "أن يقرأ الطالب جملة بسيطة مكوّنة من كلمتين بشكل صحيح."}, {"t": "أن يشير الطالب للصورة التي تعبّر عن الجملة بدقة لا تقل عن 80%."}, {"t": "أن يطابق الطالب بين بطاقات الجمل والصور بطريقة صحيحة."}, {"t": "أن ينفّذ الطالب الربط بين 4 جمل وصور في 3 من 4 محاولات صحيحة."}]}, {"text": "أن يرتّب الطالب الصور لتكوين قصة قصيرة بشكل صحيح", "level": "none", "from": "1448/6/26", "to": "1448/7/15", "objectives": [{"t": "أن يصف الطالب أحداث كل صورة معروضة بشكل صحيح."}, {"t": "أن يرتّب الطالب 3 صور متسلسلة زمنياً بدقة لا تقل عن 80%."}, {"t": "أن يربط الطالب بين أحداث الصور لتكوين نص بطريقة صحيحة."}, {"t": "أن يعيد الطالب ترتيب قصة مبعثرة في 3 من 4 محاولات صحيحة."}]}]}, "math": {"name": "الرياضيات", "icon": "🔢", "core": true, "plan": {"title": "خطة الرياضيات — الأول المتوسط (فكري)", "teacher": "علي الغامدي", "from": "1448/3/17", "to": "1448/7/29", "longGoal": "أن يعرف الطالب الأعداد من 51 إلى 60، ويعدّ تصاعدياً بالخمسات، ويميّز شكل النصف، ويقرأ الساعة عند النصف، ويحل مسائل جمع لفظية، ويميّز شكل الربع قدر الإمكان.", "needs": ["الأعداد من 51 إلى 60", "العد بالخمسات", "شكل النصف", "قراءة الساعة عند النصف", "مسائل الجمع اللفظية", "شكل الربع"]}, "goals": [{"text": "أن يقرأ الطالب الأعداد من 51 إلى 60 بشكل صحيح", "level": "none", "from": "1448/3/24", "to": "1448/4/6", "objectives": [{"t": "أن يسمّي الطالب العدد المعروض أمامه بشكل صحيح."}, {"t": "أن يكتب الطالب العدد (55) داخل المربع بدقة لا تقل عن 80%."}, {"t": "أن يرتّب الطالب الأعداد من الأصغر للأكبر في 3 من 4 محاولات صحيحة."}, {"t": "أن يستخرج الطالب العدد المطلوب من لوحة المئة بطريقة صحيحة."}]}, {"text": "أن يعدّ الطالب تصاعدياً بالخمسات حتى 25 بشكل صحيح", "level": "none", "from": "1448/4/9", "to": "1448/4/20", "objectives": [{"t": "أن ينطق الطالب مضاعفات العدد (5) بالترتيب بشكل صحيح."}, {"t": "أن يكمل الطالب نمطاً عددياً قفزياً (5، 10، ...) بدقة لا تقل عن 80%."}, {"t": "أن يشير الطالب للمضاعف الصحيح في 3 من 4 مواقف تدريبية."}, {"t": "أن يميّز الطالب قفزات العدد 5 على خط الأعداد بطريقة صحيحة."}]}, {"text": "أن يميّز الطالب شكل النصف بشكل صحيح", "level": "none", "from": "1448/4/23", "to": "1448/5/11", "objectives": [{"t": "أن يعرف الطالب النصف بأنه جزء من جزأين متطابقين بشكل صحيح."}, {"t": "أن يلوّن الطالب نصف الشكل المعروض أمامه بدقة لا تقل عن 80%."}, {"t": "أن يقسم الطالب قطعة محسوسة لنصفين متساويين بطريقة صحيحة."}, {"t": "أن يختار الطالب الكسر (½) من بين عدة كسور في 3 من 4 محاولات صحيحة."}]}, {"text": "أن يقرأ الطالب الساعة عند النصف بشكل صحيح", "level": "none", "from": "1448/5/14", "to": "1448/6/2", "objectives": [{"t": "أن يحدّد الطالب موقع عقرب الدقائق عند رقم (6) بشكل صحيح."}, {"t": "أن ينطق الطالب الوقت (الساعة الرابعة والنصف) بدقة لا تقل عن 80%."}, {"t": "أن يضبط الطالب عقارب الساعة اليدوية في 3 من 4 مواقف تدريبية."}, {"t": "أن يربط الطالب بين الساعة الرقمية وساعة العقارب بطريقة صحيحة."}]}, {"text": "أن يحل الطالب مسألة جمع لفظية بسيطة بشكل صحيح", "level": "none", "from": "1448/6/5", "to": "1448/7/1", "objectives": [{"t": "أن يستخرج الطالب الأرقام الموجودة في المسألة اللفظية بشكل صحيح."}, {"t": "أن يستخدم الطالب علامة الجمع (+) ويساوي (=) بدقة لا تقل عن 80%."}, {"t": "أن يجد الطالب ناتج الجمع باستخدام المحسوسات بطريقة صحيحة."}, {"t": "أن يمثّل الطالب المسألة باستخدام المكعبات في 4 من 5 مواقف تعليمية."}]}, {"text": "أن يميّز الطالب شكل الربع بشكل صحيح", "level": "none", "from": "1448/7/4", "to": "1448/7/15", "objectives": [{"t": "أن يعرف الطالب الربع بأنه جزء واحد من أربعة أجزاء بشكل صحيح."}, {"t": "أن يلوّن الطالب ربع الشكل المعروض أمامه بدقة لا تقل عن 80%."}, {"t": "أن يشير الطالب للشكل الذي يمثّل الكسر (¼) بطريقة صحيحة."}, {"t": "أن يقسم الطالب شكلاً هندسياً لأربعة أجزاء متساوية في 3 من 4 محاولات صحيحة."}]}]}}, "g2": {"arabic": {"name": "اللغة العربية (لغتي)", "icon": "📖", "core": true, "plan": {"title": "خطة لغتي — الثاني المتوسط (فكري)", "teacher": "محمد السهيمي", "from": "1448/3/24", "to": "1448/7/13", "longGoal": "أن يُتقن التلميذ المهارات الأساسية المستهدفة في مادة لغتي خلال الفصل الدراسي الأول، بما يشمل معرفة عالم الأسماك، وأسماء الإشارة، ونزهة إلى الشاطئ، وقراءة الإشارات الوظيفية، وحروف الجر (من - إلى - عن)، ويوظّفها بصورة صحيحة في مواقف التعلم والحياة اليومية بما يعزّز استقلاليته وثقته بنفسه واستمراره في التعلم.", "needs": ["عالم الأسماك", "أسماء الإشارة", "نزهة إلى الشاطئ", "قراءة الإشارات الوظيفية", "حروف الجر (من - إلى - عن)"]}, "goals": [{"text": "أن يتعرّف التلميذ على عالم الأسماك بشكل صحيح", "level": "none", "from": "1448/3/24", "to": "1448/4/9", "objectives": [{"t": "أن يقرأ التلميذ نص عالم الأسماك قراءة صحيحة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/3/24"}, {"t": "أن يجيب التلميذ عن أسئلة نص عالم الأسماك عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/3/28"}, {"t": "أن يحدّد التلميذ معنى المفردة المناسبة من نص عالم الأسماك عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/4"}, {"t": "أن يرتّب التلميذ كلمات لتكوين جملة مفيدة من نص عالم الأسماك عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/9"}]}, {"text": "أن يتعرّف التلميذ على أسماء الإشارة بشكل صحيح", "level": "none", "from": "1448/4/16", "to": "1448/5/2", "objectives": [{"t": "أن يقرأ التلميذ أسماء الإشارة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/16"}, {"t": "أن يميّز التلميذ اسم الإشارة المناسب للجملة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/20"}, {"t": "أن يحدّد التلميذ أسماء الإشارة في الجمل عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/26"}, {"t": "أن يكتب التلميذ اسم الإشارة المناسب في الفراغ عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/2"}]}, {"text": "أن يتعرّف التلميذ على نزهة إلى الشاطئ بشكل صحيح", "level": "none", "from": "1448/5/7", "to": "1448/5/23", "objectives": [{"t": "أن يقرأ التلميذ نص نزهة إلى الشاطئ قراءة صحيحة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/7"}, {"t": "أن يجيب التلميذ عن أسئلة نص نزهة إلى الشاطئ عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/11"}, {"t": "أن يحدّد التلميذ معنى المفردة المناسبة من نص نزهة إلى الشاطئ عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/17"}, {"t": "أن يعبّر التلميذ عن الصور من نص نزهة إلى الشاطئ بجملة قصيرة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/23"}]}, {"text": "أن يتعرّف التلميذ على قراءة الإشارات الوظيفية بشكل صحيح", "level": "none", "from": "1448/5/28", "to": "1448/6/21", "objectives": [{"t": "أن يقرأ التلميذ الإشارات الوظيفية قراءة صحيحة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/28"}, {"t": "أن يميّز التلميذ مدلول الإشارة الوظيفية عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/6/2"}, {"t": "أن يطابق التلميذ الإشارة الوظيفية بالكلمة المناسبة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/6/8"}, {"t": "أن يصف التلميذ السلوك المناسب للإشارة الوظيفية عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/6/21"}]}, {"text": "أن يتعرّف التلميذ على حروف الجر (من - إلى - عن) بشكل صحيح", "level": "none", "from": "1448/6/26", "to": "1448/7/13", "objectives": [{"t": "أن يقرأ التلميذ حروف الجر (من - إلى - عن) قراءة صحيحة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/6/26"}, {"t": "أن يحدّد التلميذ حروف الجر (من - إلى - عن) في الجمل عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/7/1"}, {"t": "أن يميّز التلميذ الجملة التي تحتوي على حرف جر (من - إلى - عن) عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/7/7"}, {"t": "أن يستخدم التلميذ حرف الجر المناسب (من - إلى - عن) في جملة مفيدة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/7/13"}]}]}, "math": {"name": "الرياضيات", "icon": "🔢", "core": true, "plan": {"title": "خطة الرياضيات — الثاني المتوسط (فكري)", "teacher": "", "from": "1448/3/24", "to": "1448/7/13", "longGoal": "أن يُتقن التلميذ المهارات الأساسية المستهدفة في مادة الرياضيات خلال الفصل الدراسي الأول، بما يشمل معرفة الأعداد من 71 إلى 80، ووحدة السعة المليلتر، ووحدة السعة اللتر، ومسائل الطرح اللفظية، والفئة النقدية 50 ريالاً، والثلث والربع، ويوظّفها بصورة صحيحة في مواقف التعلم والحياة اليومية بما يعزّز استقلاليته وثقته بنفسه واستمراره في التعلم.", "needs": ["الأعداد من 71 إلى 80", "وحدة السعة المليلتر", "وحدة السعة اللتر", "مسائل الطرح اللفظية", "الفئة النقدية 50 ريالاً", "الثلث والربع"]}, "goals": [{"text": "أن يتعرّف التلميذ على الأعداد من 71 إلى 80 بشكل صحيح", "level": "none", "from": "1448/3/24", "to": "1448/4/9", "objectives": [{"t": "أن يعدّ التلميذ الأعداد من 71 إلى 80 عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/3/24"}, {"t": "أن يميّز التلميذ الأعداد من 71 إلى 80 بين مجموعة من الأعداد عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/3/28"}, {"t": "أن يكتب التلميذ الأعداد من 71 إلى 80 عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/4"}, {"t": "أن يرتّب التلميذ الأعداد من 71 إلى 80 تصاعدياً وتنازلياً عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/9"}]}, {"text": "أن يتعرّف التلميذ على وحدة السعة المليلتر بشكل صحيح", "level": "none", "from": "1448/4/16", "to": "1448/4/26", "objectives": [{"t": "أن يحدّد التلميذ وحدة المليلتر لقياس سعة السوائل القليلة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/16"}, {"t": "أن يميّز التلميذ الأدوات المستخدمة لقياس سعة السوائل القليلة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/19"}, {"t": "أن يصنّف التلميذ السوائل التي تقاس بالمليلتر عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/24"}, {"t": "أن يقارن التلميذ بين السعة الأكبر والسعة الأصغر عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/26"}]}, {"text": "أن يتعرّف التلميذ على وحدة السعة اللتر بشكل صحيح", "level": "none", "from": "1448/4/30", "to": "1448/5/10", "objectives": [{"t": "أن يحدّد التلميذ وحدة اللتر لقياس سعة السوائل الكبيرة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/4/30"}, {"t": "أن يميّز التلميذ السوائل التي تقاس باللتر عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/3"}, {"t": "أن يقارن التلميذ بين اللتر والمليلتر عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/8"}, {"t": "أن يحدّد التلميذ وحدة القياس المناسبة للسعة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/10"}]}, {"text": "أن يتعرّف التلميذ على مسائل الطرح اللفظية بشكل صحيح", "level": "none", "from": "1448/5/14", "to": "1448/5/30", "objectives": [{"t": "أن يحدّد التلميذ معطيات مسألة الطرح اللفظية عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/14"}, {"t": "أن يكتب التلميذ جملة طرح مناسبة للمسألة اللفظية عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/18"}, {"t": "أن يحسب التلميذ ناتج مسألة طرح لفظية عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/24"}, {"t": "أن يستخدم التلميذ الآلة الحاسبة في حل مسألة طرح لفظية عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/5/30"}]}, {"text": "أن يتعرّف التلميذ على الفئة النقدية 50 ريالاً بشكل صحيح", "level": "none", "from": "1448/6/5", "to": "1448/6/22", "objectives": [{"t": "أن يميّز التلميذ الفئة النقدية 50 ريالاً عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/6/5"}, {"t": "أن يحدّد التلميذ السعر المناسب للسلعة بـ 50 ريالاً عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/6/8"}, {"t": "أن يحسب التلميذ قيمة مجموعة من الأوراق النقدية فئة 50 ريالاً عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/6/20"}, {"t": "أن يحدّد التلميذ كفاية النقود (50 ريالاً) لشراء سلعة عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/6/22"}]}, {"text": "أن يتعرّف التلميذ على الثلث والربع بشكل صحيح", "level": "none", "from": "1448/6/26", "to": "1448/7/13", "objectives": [{"t": "أن يميّز التلميذ كسر الثلث عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/6/26"}, {"t": "أن يميّز التلميذ كسر الربع عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/7/1"}, {"t": "أن يكتب التلميذ رمز الكسر المناسب للشكل (ثلث أو ربع) عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/7/7"}, {"t": "أن يقارن التلميذ بين الثلث والربع عندما يُطلب منه ذلك بنسبة نجاح 80%.", "d": "1448/7/13"}]}]}}};
+
+// يحدد مستوى الصف من نصه أياً كانت كتابته (الأول/أول/1، الثاني/ثاني/2 ...)
+function gradeLevelKey(grade) {
+  const g = String(grade || '').replace(/[\u0660-\u0669]/g, d => String(d.charCodeAt(0) - 0x0660));
+  if (/الأول|الاول|أول|اول/.test(g)) return 'g1';
+  if (/الثاني|ثاني/.test(g)) return 'g2';
+  if (/الثالث|ثالث/.test(g)) return 'g3';
+  const m = g.match(/(^|\D)([123])(\D|$)/);
+  return m ? 'g' + m[2] : null;
+}
+function defaultIEPForGrade(grade) {
+  const lk = gradeLevelKey(grade);
+  const keyByLevel = { g1: 'الأول المتوسط / ١', g2: 'الثاني المتوسط / ١', g3: 'الثالث المتوسط / ١' };
+  const base = JSON.parse(JSON.stringify(DEFAULT_IEP_BY_GRADE[grade] || DEFAULT_IEP_BY_GRADE[keyByLevel[lk]] || {}));
+  const plan = DUMAJ_PLANS_1448[lk];
+  if (plan) Object.keys(plan).forEach(k => { base[k] = JSON.parse(JSON.stringify(plan[k])); });
+  return Object.keys(base).length ? base : null;
+}
+
 function applyDefaultIEP(pin) {
   const s = STUDENTS[pin];
   if (!s) return;
-  // فقط إذا لم يكن IEP محفوظاً أو كان فارغاً
-  const grade = s.grade;
-  const defaultIEP = DEFAULT_IEP_BY_GRADE[grade];
+  const defaultIEP = defaultIEPForGrade(s.grade);
   if (!defaultIEP) return;
   if (!s.iep) s.iep = {};
   // تطبيق الأهداف الافتراضية لكل مادة فقط إذا كانت فارغة
@@ -3038,6 +3068,86 @@ function applyDefaultIEP(pin) {
       s.iep[key] = JSON.parse(JSON.stringify(defaultIEP[key]));
     }
   });
+}
+
+// دمج خطة المادة مع بيانات الطالب: نستبدل الأهداف بالخطة ونحتفظ بالتقييم إن كان الهدف نفسه
+function mergePlanSubject(oldSub, planSub) {
+  const out = JSON.parse(JSON.stringify(planSub));
+  const oldGoals = (oldSub && oldSub.goals) || [];
+  const norm = t => String(t || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/\s+/g, ' ').trim();
+  out.goals.forEach(g => {
+    const hit = oldGoals.find(o => norm(o.text) === norm(g.text));
+    if (hit && hit.level) g.level = hit.level;
+  });
+  if (oldSub && oldSub._collapsed) out._collapsed = oldSub._collapsed;
+  return out;
+}
+
+async function applyPlans1448ToAll() {
+  const pins = Object.keys(STUDENTS);
+  const groups = { g1: [], g2: [], other: [] };
+  pins.forEach(pin => {
+    const lk = gradeLevelKey(STUDENTS[pin].grade);
+    (DUMAJ_PLANS_1448[lk] ? groups[lk] : groups.other).push(pin);
+  });
+  const total = groups.g1.length + groups.g2.length;
+  if (!total) { showToast('⚠️ لا يوجد طلاب في الأول أو الثاني المتوسط'); return; }
+  const msg = 'سيتم اعتماد خطط 1448 لمادتي لغتي والرياضيات:\n\n' +
+    '• الأول المتوسط: ' + groups.g1.length + ' طالب\n' +
+    '• الثاني المتوسط: ' + groups.g2.length + ' طالب\n' +
+    (groups.other.length ? '• لن يتغير: ' + groups.other.length + ' طالب (صف آخر)\n' : '') +
+    '\nستُستبدل أهداف لغتي والرياضيات الحالية بأهداف الخطة (مع حفظ نسخة احتياطية من القديمة داخل ملف الطالب، والإبقاء على التقييم إذا كان الهدف نفسه). باقي المواد والبيانات لا تتغير.\n\nمتابعة؟';
+  if (!confirm(msg)) return;
+  const btn = document.getElementById('btn-apply-plans');
+  const label = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.style.opacity = '0.7'; }
+  let ok = 0, fail = [];
+  const todo = [...groups.g1, ...groups.g2];
+  for (let i = 0; i < todo.length; i++) {
+    const pin = todo[i];
+    if (btn) btn.innerHTML = '⏳ ' + (i + 1) + ' / ' + todo.length;
+    try {
+      const plan = DUMAJ_PLANS_1448[gradeLevelKey(STUDENTS[pin].grade)];
+      // نقرأ الملف الحالي من السيرفر حتى لا نفقد أي حقل (نقاط القوة، التقييمات...)
+      let data = null;
+      try {
+        const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/dumaj/data/student-${pin}.json?t=${Date.now()}`);
+        if (r.ok) data = await r.json();
+      } catch (e) {}
+      if (!data || typeof data !== 'object') {
+        const s = STUDENTS[pin];
+        data = { pin, name: s.name, id_full: s.id_full, grade: s.grade, phone: s.phone || '',
+          plan: s.plan || [], followup: s.followup || [], iep: s.iep || {},
+          program_start: s.program_start || '', program_end: s.program_end || '' };
+      }
+      const iep = (data.iep && typeof data.iep === 'object') ? data.iep : {};
+      if (!iep._backup_before_1448) {
+        iep._backup_before_1448 = { at: new Date().toISOString(),
+          arabic: (iep.arabic && iep.arabic.goals) || [], math: (iep.math && iep.math.goals) || [] };
+      }
+      Object.keys(plan).forEach(k => { iep[k] = mergePlanSubject(iep[k], plan[k]); });
+      iep._plans1448 = new Date().toISOString();
+      data.iep = iep;
+      const res = await fetch(`${SB_URL}/storage/v1/object/reports/dumaj/data/student-${pin}.json`, {
+        method: 'POST',
+        headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'x-upsert': 'true' },
+        body: new Blob([JSON.stringify(data)], { type: 'application/json' })
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      STUDENTS[pin].iep = iep;
+      ok++;
+    } catch (e) {
+      fail.push(STUDENTS[pin].name || pin);
+    }
+  }
+  if (btn) { btn.innerHTML = label; btn.disabled = false; btn.style.opacity = '1'; }
+  try { logAudit('اعتماد خطط 1448 (لغتي والرياضيات)', { ok, fail: fail.length }); } catch (e) {}
+  if (typeof editingPin !== 'undefined' && editingPin && STUDENTS[editingPin] && document.getElementById('iep-editor-wrap')) {
+    try { renderIEPEditor(editingPin); } catch (e) {}
+  }
+  renderStudentCards();
+  showToast(fail.length ? ('⚠️ تم اعتماد الخطط لـ ' + ok + ' طالب، وتعذّر ' + fail.length + ': ' + fail.join('، '))
+                        : ('✅ تم اعتماد خطط لغتي والرياضيات لـ ' + ok + ' طالب'));
 }
 
 function applyDefaultIEPAll() {
@@ -3110,6 +3220,7 @@ function renderIEPEditor(pin) {
       </div>
       <!-- أهداف المادة -->
       <div id="iep-goals-${key}" style="display:${collapsed ? 'none' : 'block'};padding:14px;">
+        ${iepPlanBoxHTML(data)}
         ${goals.map((g, i) => iepGoalRowHTML(key, i, g)).join('')}
         <button onclick="iepAddGoal('${key}')" style="width:100%;background:#f0fdf4;border:1.5px dashed #22c55e;color:#16a34a;border-radius:8px;padding:8px;font-family:'Cairo',sans-serif;font-size:0.82rem;font-weight:700;cursor:pointer;margin-top:6px;transition:all 0.2s;">+ إضافة هدف</button>
       </div>
@@ -3117,6 +3228,17 @@ function renderIEPEditor(pin) {
   });
 
   wrap.innerHTML = html;
+}
+
+function iepPlanBoxHTML(data) {
+  const p = data && data.plan;
+  if (!p || !p.longGoal) return '';
+  return `
+  <div style="background:#FBF6EA;border:1px solid #EAD9B0;border-radius:10px;padding:10px 12px;margin-bottom:10px;font-size:0.8rem;line-height:1.8;">
+    <div style="font-weight:800;color:#8a6516;margin-bottom:2px;">📌 ${escHtml(p.title || 'الخطة المعتمدة')}</div>
+    <div><b>الهدف بعيد المدى:</b> ${escHtml(p.longGoal)}</div>
+    <div style="color:#6b7280;font-size:0.74rem;">الفترة: ${escHtml(p.from || '')} — ${escHtml(p.to || '')} هـ${p.teacher ? ' · معلم المادة: ' + escHtml(p.teacher) : ''}</div>
+  </div>`;
 }
 
 function iepGoalRowHTML(subKey, idx, goal) {
@@ -3136,7 +3258,11 @@ function iepGoalRowHTML(subKey, idx, goal) {
       ${levelOpts}
     </select>
     <button onclick="iepRemoveGoal('${subKey}',${idx})" style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;font-size:0.78rem;flex-shrink:0;display:flex;align-items:center;justify-content:center;">✕</button>
-  </div>`;
+  </div>${(goal.objectives && goal.objectives.length) ? `
+  <details style="margin:-4px 30px 10px 0;font-size:0.76rem;color:#4b5563;">
+    <summary style="cursor:pointer;color:#6B4C9A;font-weight:700;">الأهداف السلوكية (${goal.objectives.length})${goal.from ? ' · ' + escHtml(goal.from) + ' — ' + escHtml(goal.to || '') + ' هـ' : ''}</summary>
+    <ol style="margin:6px 18px 0 0;padding:0;line-height:1.9;">${goal.objectives.map(o => `<li>${escHtml(o.t || '')}${o.d ? ` <span style="color:#9ca3af;">(${escHtml(o.d)} هـ)</span>` : ''}</li>`).join('')}</ol>
+  </details>` : ''}`;
 }
 
 function iepUpdateLevelStyle(sel) {
@@ -3216,9 +3342,11 @@ function collectIEPFromEditor(pin) {
     if (goalInputs.length === 0) return;
     const levelSelects = document.querySelectorAll(`[data-iep-level^="${cs.key}:"]`);
     const goals = [];
+    const prevGoals = s.iep[cs.key].goals || [];
     goalInputs.forEach((inp, i) => {
       const text = inp.value.trim();
-      if (text) goals.push({ text, level: levelSelects[i]?.value || 'none' });
+      const prev = prevGoals[i] && prevGoals[i].text === text ? prevGoals[i] : null;
+      if (text) goals.push(Object.assign({}, prev || {}, { text, level: levelSelects[i]?.value || 'none' }));
     });
     s.iep[cs.key].goals = goals;
   });
@@ -3686,12 +3814,13 @@ function savePlanAsPDF(pin) {
     return `
       <div style="margin-bottom:14px;">
         <div style="background:#6B4C9A;color:#fff;padding:7px 14px;border-radius:6px;font-size:0.88rem;font-weight:800;margin-bottom:8px;">${data.icon||'📚'} ${data.name}</div>
+        ${data.plan && data.plan.longGoal ? `<div style="font-size:0.8rem;line-height:1.8;margin:0 0 8px;padding:6px 10px;border-right:3px solid #D7A24A;background:#FBF6EA;"><b>الهدف بعيد المدى:</b> ${escHtml(data.plan.longGoal)} <span style="color:#777;">(${escHtml(data.plan.from||'')} — ${escHtml(data.plan.to||'')} هـ)</span></div>` : ''}
         <table style="width:100%;border-collapse:collapse;">
           <thead><tr><th style="background:#EAE1F7;padding:6px 10px;text-align:right;font-size:0.78rem;border:1px solid #DCD2EE;width:60%;">الهدف التربوي</th><th style="background:#EAE1F7;padding:6px 10px;text-align:center;font-size:0.78rem;border:1px solid #DCD2EE;">مستوى الأداء</th></tr></thead>
           <tbody>
             ${data.goals.map((g,i) => {
               const lv = LEVEL_MAP[g.level||'none'] || LEVEL_MAP.none;
-              return `<tr><td style="padding:7px 10px;border:1px solid #DCD2EE;font-size:0.82rem;">${i+1}. ${g.text||'—'}</td><td style="padding:7px 10px;border:1px solid #DCD2EE;text-align:center;background:${lv.bg};color:${lv.color};font-weight:800;font-size:0.8rem;">${lv.label}</td></tr>`;
+              return `<tr><td style="padding:7px 10px;border:1px solid #DCD2EE;font-size:0.82rem;">${i+1}. ${escHtml(g.text||'—')}${g.from ? `<div style="color:#888;font-size:0.72rem;">${escHtml(g.from)} — ${escHtml(g.to||'')} هـ</div>` : ''}</td><td style="padding:7px 10px;border:1px solid #DCD2EE;text-align:center;background:${lv.bg};color:${lv.color};font-weight:800;font-size:0.8rem;">${lv.label}</td></tr>`;
             }).join('')}
           </tbody>
         </table>

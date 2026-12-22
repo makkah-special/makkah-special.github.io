@@ -1748,6 +1748,13 @@ async function checkPin() {
     errMsg.classList.add('show');
     return;
   }
+  if (!/^\d{4}$/.test(enteredPin)) {
+    errMsg.textContent = '❌ أدخل رمزاً صحيحاً مكوناً من 4 أرقام';
+    errMsg.classList.add('show');
+    pinInput.classList.add('error');
+    setTimeout(() => pinInput.classList.remove('error'), 500);
+    return;
+  }
 
   if (loginBtn) { loginBtn.disabled = true; loginBtn.textContent = '⏳ جارٍ التحقق...'; }
   errMsg.classList.remove('show');
@@ -2669,7 +2676,7 @@ function renderProgressTab() {
   } else {
     allIEPSubjects.forEach(sub => {
       html += `<div class="iep-subject-block">
-        <div class="iep-subject-head"><span>${escHtml(sub.info.icon || '📚')}</span><span>${escHtml(sub.info.name)}</span></div>`;
+        <div class="iep-subject-head"><span>${escHtml(sub.info.icon || '📚')}</span><span>${escHtml(sub.info.name)}</span></div>${(sub.data && sub.data.plan && sub.data.plan.longGoal) ? `<div style="padding:8px 14px;font-size:.8rem;line-height:1.8;background:#FBF6EA;border-bottom:1px solid var(--border);"><b>الهدف بعيد المدى:</b> ${escHtml(sub.data.plan.longGoal)}</div>` : ''}`;
       sub.data.goals.forEach((g, i) => {
         const lv = IEP_LEVELS_Y.find(l => l.value === (g.level || 'none')) || IEP_LEVELS_Y[4];
         html += `
@@ -2880,11 +2887,11 @@ if ("serviceWorker" in navigator) {
   function key(){return 'sw_edit_'+(currentStudent&&currentStudent.pin||'x');}
   var state=null;
   function load(){var st=currentStudent,srv=st.strengths||{},meta=st.strengthsMeta||null;state=null;
-    if(!meta){var df=defaults(st.grade,st.pin);state={subs:df.subs,data:df.data,src:'افتراضي',savedAt:null,teacher:null};return;}
+    if(!meta){return;}
     var act=Array.isArray(srv._activeSubjects)&&srv._activeSubjects.length?srv._activeSubjects:['arabic','math'];
     var subs=[];act.forEach(function(k){var m=meta_(k);var v=srv[k]||{};if(!m)return;
       if((v.strengths&&v.strengths.length)||(v.needs&&v.needs.length))subs.push({key:k,name:m.name,icon:m.icon});});
-    if(!subs.length){var df2=defaults(st.grade,st.pin);state={subs:df2.subs,data:df2.data,src:'افتراضي',savedAt:null,teacher:null};return;}
+    if(!subs.length){return;}
     var dd={};subs.forEach(function(s){dd[s.key]={strengths:(srv[s.key].strengths||[]).filter(Boolean),needs:(srv[s.key].needs||[]).filter(Boolean)};});
     state={subs:subs,data:dd,src:'معتمد',savedAt:meta.date,teacher:meta.teacher};}
   function meta_(k){return meta(k);}
