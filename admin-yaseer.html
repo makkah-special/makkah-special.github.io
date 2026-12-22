@@ -1014,6 +1014,7 @@
       <button class="admin-tab-btn" onclick="openAdminTab('sigs',this);loadSignatures()">✍️ التوقيعات</button>
       <button class="admin-tab-btn" onclick="openAdminTab('schedule',this)">📅 توزيع الحصص</button>
       <button class="admin-tab-btn" onclick="openAdminTab('meetings',this);loadMeetingTab()">📹 الاستدعاءات</button>
+      <button class="admin-tab-btn" onclick="openAdminTab('levels',this);lvlRenderTab()">📚 خطط المستويات</button>
       <button class="admin-tab-btn" onclick="openAdminTab('settings',this);renderStudentPinList()">⚙️ الإعدادات</button>
     </div>
 
@@ -1121,6 +1122,9 @@
       </div>
     </div>
 
+    <div class="admin-tab-pane" id="admin-tab-levels">
+      <div id="lvl-wrap" style="padding:4px 0;"></div>
+    </div>
     <div class="admin-tab-pane" id="admin-tab-settings">
       <div style="max-width:560px;margin:0 auto;padding:8px 0">
         <!-- رمز المشرف -->
@@ -1199,6 +1203,7 @@
         <label class="form-label">الصف الدراسي</label>
         <input type="text" class="form-input" id="edit-grade">
       </div>
+      <div class="form-group"><label class="form-label">مستوى الخطة</label><select class="form-input" id="edit-level" onchange="if(editingPin) setStudentLevel(editingPin, this.value)"><option value="">— حدد المستوى —</option><option value="1">المستوى الأول</option><option value="2">المستوى الثاني</option><option value="3">المستوى الثالث</option></select></div>
       <div class="form-group">
         <label class="form-label">رقم السجل المدني / الإقامة</label>
         <input type="text" class="form-input" id="edit-id">
@@ -1898,18 +1903,63 @@ function renderStudentPinList() {
     container.appendChild(row);
   });
 }
-function saveStudentPin(btn) {
+async function saveStudentPin(btn) {
   const input = btn.previousElementSibling;
   const oldPin = input.dataset.oldpin;
   const newPin = input.value.trim();
   if (!newPin) { alert("الرمز لا يمكن أن يكون فارغاً"); return; }
   if (newPin === oldPin) { showPinMsg(btn, "لم يتغير الرمز", "#888"); return; }
   if (STUDENTS[newPin] && newPin !== oldPin) { showPinMsg(btn, "❌ الرمز مستخدم بالفعل", "#dc2626"); return; }
+  if (!/^\d{4}$/.test(newPin)) { showPinMsg(btn, "❌ الرمز 4 أرقام", "#dc2626"); return; }
+  showPinMsg(btn, "⏳ جاري النقل...", "#888");
+  try {
+    // ننقل ملف الطالب للرمز الجديد حتى يدخل ولي الأمر به
+    const base = `${SB_URL}/storage/v1/object`;
+    const hdr = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY };
+    const r = await fetch(`${base}/public/reports/yaseer/data/student-${oldPin}.json?t=${Date.now()}`);
+    const data = r.ok ? await r.json() : Object.assign({}, STUDENTS[oldPin]);
+    data.pin = newPin;
+    const w = await fetch(`${base}/reports/yaseer/data/student-${newPin}.json`, { method: 'POST',
+      headers: Object.assign({ 'Content-Type': 'application/json', 'x-upsert': 'true' }, hdr), body: JSON.stringify(data) });
+    if (!w.ok) throw new Error('save');
+    await cfgUpdate(c => { const e = c.students.find(x => String(x.pin) === String(oldPin)); if (e) e.pin = newPin; else cfgUpsertStudent(c, newPin, STUDENTS[oldPin]); });
+    await fetch(`${base}/reports/yaseer/data/student-${oldPin}.json`, { method: 'DELETE', headers: hdr });
+  } catch (e) { showPinMsg(btn, "❌ تعذّر الحفظ", "#dc2626"); return; }
   STUDENTS[newPin] = STUDENTS[oldPin];
   delete STUDENTS[oldPin];
   input.dataset.oldpin = newPin;
+  try { logAudit('تغيير رمز طالب', { from: oldPin, to: newPin }); } catch (e) {}
   showPinMsg(btn, "✅ تم التحديث", "#16a34a");
 }
+
+// ===== إعدادات البرنامج (رمز المشرف + قائمة الطلاب) — قراءة ثم تعديل ثم حفظ حتى لا يضيع شيء =====
+async function cfgUpdate(mutate) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/admin-yaseer-config.json?t=${Date.now()}`);
+  if (!r.ok) throw new Error('تعذّرت قراءة ملف الإعدادات');
+  const cfg = (await r.json()) || {};
+  if (!Array.isArray(cfg.students)) cfg.students = [];
+  mutate(cfg);
+  const res = await fetch(`${SB_URL}/storage/v1/object/reports/admin-yaseer-config.json`, {
+    method: 'POST',
+    headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'x-upsert': 'true' },
+    body: JSON.stringify(cfg)
+  });
+  if (!res.ok) throw new Error('تعذّر حفظ ملف الإعدادات');
+  return cfg;
+}
+function cfgUpsertStudent(cfg, pin, s) {
+  const e = cfg.students.find(x => String(x.pin) === String(pin));
+  const v = { pin: String(pin), name: s.name || '', id_full: s.id_full || '', grade: s.grade || '', phone: s.phone || '' };
+  if (e) Object.assign(e, v); else cfg.students.push(v);
+}
+function cfgRemoveStudent(cfg, pin) {
+  cfg.students = cfg.students.filter(x => String(x.pin) !== String(pin));
+}
+async function cfgSyncStudent(pin) {
+  try { await cfgUpdate(c => STUDENTS[pin] ? cfgUpsertStudent(c, pin, STUDENTS[pin]) : cfgRemoveStudent(c, pin)); }
+  catch (e) { console.warn('config sync failed', e); }
+}
+
 async function changeAdminPin() {
   const cur = document.getElementById("cur-admin-pin").value.trim();
   const nw  = document.getElementById("new-admin-pin").value.trim();
@@ -1917,11 +1967,7 @@ async function changeAdminPin() {
   if (cur !== ADMIN_PIN) { msg.textContent = "❌ الرمز الحالي غير صحيح"; msg.style.color="#dc2626"; return; }
   if (!nw) { msg.textContent = "❌ أدخل الرمز الجديد"; msg.style.color="#dc2626"; return; }
   try {
-    await fetch(`${SB_URL}/storage/v1/object/reports/admin-yaseer-config.json`, {
-      method: 'POST',
-      headers: { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'x-upsert': 'true' },
-      body: JSON.stringify({ pin: nw })
-    });
+    await cfgUpdate(c => { c.pin = nw; });
     ADMIN_PIN = nw;
     msg.textContent = "✅ تم تحديث رمز المشرف بنجاح";
     msg.style.color = "#16a34a";
@@ -2050,6 +2096,8 @@ async function loadStudentDataFromStorage(pin) {
       STUDENTS[pin].program_place  = sd('program_place');
       STUDENTS[pin].program_start  = sd('program_start');
       STUDENTS[pin].program_end    = sd('program_end');
+      STUDENTS[pin].level          = data.level || '';
+      STUDENTS[pin].diagnostic     = data.diagnostic || null;
       STUDENTS[pin].status         = data.status || 'active';
       STUDENTS[pin].archive_note   = sd('archive_note');
       STUDENTS[pin].archived_at    = sd('archived_at');
@@ -2106,6 +2154,7 @@ async function upsertToSupabase(pin, studentData) {
       body: await mergeStudentBlob('yaseer', pin, blob)
     });
     if (res.ok) {
+      cfgSyncStudent(pin);
       showToast('✅ تم حفظ بيانات ' + studentData.name);
       try { logAudit('تعديل بيانات طالب', { studentName: studentData.name, pin, grade: studentData.grade }); } catch(e) {}
     } else {
@@ -2947,6 +2996,7 @@ async function openEditModal(pin) {
   document.getElementById('modal-title').textContent = '✏️ تعديل: ' + s.name;
   document.getElementById('edit-name').value  = s.name  || '';
   document.getElementById('edit-grade').value = s.grade || '';
+  { const lv = document.getElementById('edit-level'); if (lv) lv.value = s.level || ''; }
   document.getElementById('edit-id').value    = s.id_full || '';
   document.getElementById('edit-phone').value = s.phone || '';
   renderPlanEditor(s.plan || []);
@@ -2984,6 +3034,138 @@ async function openEditModal(pin) {
   openEditTab('basic', document.querySelector('#edit-modal .admin-tab-btn'));
   document.getElementById('edit-modal').classList.add('open');
 }
+
+// ════════ خطط المستويات (مستوى أول / ثاني / ثالث) ════════
+const LVL_PROG = 'yaseer';
+const LVL_DIR = `reports/${LVL_PROG}/level-plans`;
+const LVL_NAMES = { '1': 'المستوى الأول', '2': 'المستوى الثاني', '3': 'المستوى الثالث' };
+const LVL_SUBJECTS = { arabic: '📖 لغتي', math: '🔢 الرياضيات', other: '📎 أخرى' };
+let LVL_INDEX = { '1': [], '2': [], '3': [] };
+const lvlHdr = () => ({ 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY });
+const lvlEsc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+async function lvlLoadIndex() {
+  try {
+    const r = await fetch(`${SB_URL}/storage/v1/object/public/${LVL_DIR}/index.json?t=${Date.now()}`);
+    const d = r.ok ? await r.json() : null;
+    LVL_INDEX = { '1': [], '2': [], '3': [] };
+    if (d && typeof d === 'object') ['1', '2', '3'].forEach(k => { if (Array.isArray(d[k])) LVL_INDEX[k] = d[k]; });
+  } catch (e) {}
+  return LVL_INDEX;
+}
+async function lvlSaveIndex() {
+  const res = await fetch(`${SB_URL}/storage/v1/object/${LVL_DIR}/index.json`, { method: 'POST',
+    headers: Object.assign({ 'Content-Type': 'application/json', 'x-upsert': 'true' }, lvlHdr()), body: JSON.stringify(LVL_INDEX) });
+  if (!res.ok) throw new Error('index');
+}
+async function lvlUpload(lvl) {
+  const fileEl = document.getElementById('lvl-file-' + lvl);
+  const subj = document.getElementById('lvl-subj-' + lvl).value;
+  const titleEl = document.getElementById('lvl-title-' + lvl);
+  const file = fileEl.files && fileEl.files[0];
+  if (!file) { showToast('⚠️ اختر ملف الخطة أولاً'); return; }
+  if (file.size > 20 * 1024 * 1024) { showToast('⚠️ حجم الملف أكبر من 20 ميجا'); return; }
+  const btn = document.getElementById('lvl-btn-' + lvl);
+  btn.disabled = true; btn.textContent = '⏳ جاري الرفع...';
+  try {
+    const ext = (file.name.split('.').pop() || 'pdf').toLowerCase().replace(/[^a-z0-9]/g, '') || 'pdf';
+    const name = `L${lvl}-${subj}-${Date.now()}.${ext}`;
+    const up = await fetch(`${SB_URL}/storage/v1/object/${LVL_DIR}/${name}`, { method: 'POST',
+      headers: Object.assign({ 'Content-Type': file.type || 'application/octet-stream', 'x-upsert': 'true' }, lvlHdr()), body: file });
+    if (!up.ok) throw new Error('upload');
+    await lvlLoadIndex();
+    LVL_INDEX[lvl].push({ id: String(Date.now()), subject: subj,
+      title: (titleEl.value.trim() || (LVL_SUBJECTS[subj] || '').replace(/^\S+\s/, '') + ' — ' + LVL_NAMES[lvl]),
+      file: name, original: file.name, type: file.type || '', uploadedAt: new Date().toISOString() });
+    await lvlSaveIndex();
+    fileEl.value = ''; titleEl.value = '';
+    try { logAudit('رفع خطة مستوى', { level: lvl, subject: subj, file: file.name }); } catch (e) {}
+    showToast('✅ تم رفع الخطة وظهرت لطلاب ' + LVL_NAMES[lvl]);
+  } catch (e) { showToast('❌ تعذّر رفع الملف، تحقق من الاتصال'); }
+  btn.disabled = false; btn.textContent = '⬆️ رفع';
+  lvlRenderTab();
+}
+async function lvlDelete(lvl, id) {
+  const it = (LVL_INDEX[lvl] || []).find(x => x.id === id);
+  if (!it || !confirm('حذف «' + it.title + '» من ' + LVL_NAMES[lvl] + '؟ سيختفي من صفحات الطلاب.')) return;
+  try {
+    await lvlLoadIndex();
+    LVL_INDEX[lvl] = LVL_INDEX[lvl].filter(x => x.id !== id);
+    await lvlSaveIndex();
+    fetch(`${SB_URL}/storage/v1/object/${LVL_DIR}/${it.file}`, { method: 'DELETE', headers: lvlHdr() }).catch(() => {});
+    showToast('🗑️ تم الحذف');
+  } catch (e) { showToast('❌ تعذّر الحذف'); }
+  lvlRenderTab();
+}
+async function setStudentLevel(pin, lvl) {
+  try {
+    const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/${LVL_PROG}/data/student-${pin}.json?t=${Date.now()}`);
+    const d = r.ok ? await r.json() : { pin, name: (STUDENTS[pin] || {}).name || '', grade: (STUDENTS[pin] || {}).grade || '' };
+    d.level = lvl || '';
+    const w = await fetch(`${SB_URL}/storage/v1/object/reports/${LVL_PROG}/data/student-${pin}.json`, { method: 'POST',
+      headers: Object.assign({ 'Content-Type': 'application/json', 'x-upsert': 'true' }, lvlHdr()), body: JSON.stringify(d) });
+    if (!w.ok) throw new Error();
+    if (STUDENTS[pin]) STUDENTS[pin].level = lvl || '';
+    showToast('✅ ' + ((STUDENTS[pin] || {}).name || pin) + ': ' + (LVL_NAMES[lvl] || 'بدون مستوى'));
+    lvlRenderCounts();
+  } catch (e) { showToast('❌ تعذّر حفظ المستوى'); }
+}
+function lvlRenderCounts() {
+  const c = { '1': 0, '2': 0, '3': 0, '': 0 };
+  Object.values(STUDENTS).forEach(s => { if (s.status === 'archived') return; c[s.level || ''] = (c[s.level || ''] || 0) + 1; });
+  ['1', '2', '3'].forEach(k => { const e = document.getElementById('lvl-count-' + k); if (e) e.textContent = c[k] + ' طالب'; });
+  const n = document.getElementById('lvl-count-none'); if (n) n.textContent = c[''] ? ('⚠️ ' + c[''] + ' طالب بدون مستوى') : '✅ كل الطلاب محدد مستواهم';
+}
+function lvlFileUrl(it) { return `${SB_URL}/storage/v1/object/public/${LVL_DIR}/${encodeURIComponent(it.file)}`; }
+async function lvlRenderTab() {
+  const wrap = document.getElementById('lvl-wrap'); if (!wrap) return;
+  await lvlLoadIndex();
+  const subjOpts = Object.entries(LVL_SUBJECTS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  const cards = ['1', '2', '3'].map(l => `
+    <div style="background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:16px 18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <div style="font-weight:900;color:#3F2E63;">📚 ${LVL_NAMES[l]}</div>
+        <span id="lvl-count-${l}" style="background:#EAE1F7;color:#6B4C9A;font-size:.75rem;font-weight:700;padding:3px 10px;border-radius:8px;">—</span>
+      </div>
+      ${(LVL_INDEX[l] || []).length ? LVL_INDEX[l].map(it => `
+        <div style="display:flex;align-items:center;gap:8px;background:#F7F5FC;border:1px solid #EAE1F7;border-radius:9px;padding:8px 10px;margin-bottom:6px;font-size:.82rem;">
+          <span>${(LVL_SUBJECTS[it.subject] || '📎').split(' ')[0]}</span>
+          <a href="${lvlFileUrl(it)}" target="_blank" style="flex:1;color:#3F2E63;font-weight:700;text-decoration:none;">${lvlEsc(it.title)}</a>
+          <span style="color:#9a8fb0;font-size:.7rem;">${lvlEsc(String(it.uploadedAt || '').slice(0, 10))}</span>
+          <button onclick="lvlDelete('${l}','${it.id}')" style="background:#fee2e2;color:#dc2626;border:none;border-radius:6px;width:26px;height:26px;cursor:pointer;">✕</button>
+        </div>`).join('') : '<div style="font-size:.8rem;color:#9a8fb0;margin-bottom:8px;">لم تُرفع خطط لهذا المستوى بعد</div>'}
+      <div style="display:grid;grid-template-columns:120px 1fr;gap:8px;margin-top:10px;">
+        <select id="lvl-subj-${l}" class="form-input" style="padding:8px;">${subjOpts}</select>
+        <input id="lvl-title-${l}" class="form-input" style="padding:8px;" placeholder="عنوان الخطة (اختياري)">
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+        <input type="file" id="lvl-file-${l}" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*" style="flex:1;font-size:.78rem;">
+        <button id="lvl-btn-${l}" onclick="lvlUpload('${l}')" style="background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;border:none;border-radius:9px;padding:8px 16px;font-family:Cairo,sans-serif;font-weight:800;cursor:pointer;">⬆️ رفع</button>
+      </div>
+    </div>`).join('');
+  const studs = Object.entries(STUDENTS).filter(([p, s]) => s.status !== 'archived')
+    .sort((a, b) => String(a[1].grade || '').localeCompare(String(b[1].grade || ''), 'ar') || String(a[1].name || '').localeCompare(String(b[1].name || ''), 'ar'));
+  const rows = studs.map(([p, s]) => `
+    <tr><td style="padding:7px 10px;border-bottom:1px solid #EAE1F7;font-weight:700;">${lvlEsc(s.name)}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid #EAE1F7;color:#6E5F82;font-size:.78rem;">${lvlEsc(s.grade)}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid #EAE1F7;font-size:.74rem;color:#3F2E63;">${s.diagnostic ? ['arabic','math'].filter(k => s.diagnostic[k]).map(k => (k === 'arabic' ? '📖 ' : '🔢 ') + lvlEsc(s.diagnostic[k].result || '—')).join('<br>') : '<span style="color:#b8aed0;">لم يُطبّق التشخيص</span>'}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid #EAE1F7;">
+        <select onchange="setStudentLevel('${p}', this.value)" class="form-input" style="padding:6px 8px;min-width:130px;">
+          <option value="">— حدد المستوى —</option>
+          ${['1', '2', '3'].map(k => `<option value="${k}" ${String(s.level || '') === k ? 'selected' : ''}>${LVL_NAMES[k]}</option>`).join('')}
+        </select></td></tr>`).join('');
+  wrap.innerHTML = `
+    <div style="font-size:.82rem;color:#6E5F82;margin-bottom:12px;">ارفع خطة كل مستوى مرة واحدة، وتظهر مباشرة في صفحة كل طالب محدد على هذا المستوى (تبويب «الخطة الفردية» عند ولي الأمر).</div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin-bottom:20px;">${cards}</div>
+    <div style="background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:16px 18px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div style="font-weight:900;color:#3F2E63;">👨‍🎓 مستوى كل طالب</div>
+        <span id="lvl-count-none" style="font-size:.78rem;font-weight:700;color:#92400e;"></span>
+      </div>
+      ${studs.length ? `<div style="overflow-x:auto;"><table style="width:100%;border-collapse:collapse;font-size:.85rem;">${rows}</table></div>` : '<div style="color:#9a8fb0;font-size:.85rem;">لا يوجد طلاب</div>'}
+    </div>`;
+  lvlRenderCounts();
+}
+
 
 function handleArchiveToggle() {
   if (!editingPin) return;
@@ -4167,7 +4349,7 @@ function deleteStudent() {
   delete STUDENTS[deletedPin];
   closeModal();
   renderStudentCards();
-  deleteFromSupabase(deletedPin).then(() => showToast('🗑️ تم حذف الطالب ' + sDel.name));
+  deleteFromSupabase(deletedPin).then(() => cfgSyncStudent(deletedPin)).then(() => showToast('🗑️ تم حذف الطالب ' + sDel.name));
 }
 
 // ===== ADD NEW STUDENT =====
