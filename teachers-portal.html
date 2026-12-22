@@ -2094,6 +2094,19 @@ function dgPrintFile(url) {
     document.body.appendChild(f);
   } catch (e) { window.open(url, '_blank'); }
 }
+function dgHasTest(k, n) { return !!(window.DIAG_TESTS && DIAG_TESTS[k + '-' + n]); }
+function dgPreview(k, n) { DIAGX.run({ test: DIAG_TESTS[k + '-' + n], subject: k, level: String(n), student: 'معاينة' }); }
+function dgStart(k) {
+  const st = DG_DRAFT[k]; const n = st.level;
+  if (!dgHasTest(k, n)) return;
+  DIAGX.run({ test: DIAG_TESTS[k + '-' + n], subject: k, level: String(n), student: (currentDetail.info.name || ''),
+    onDone: (scores, attempt) => {
+      st.scores = scores.map(v => v === '' ? '' : v); st._auto = true; st.attempt = attempt;
+      st.date = new Date().toISOString().slice(0, 10);
+      dgRenderSub(k);
+      showToast('✅ تمت تعبئة نموذج النتيجة من الاختبار الإلكتروني — راجع واضغط «حفظ النتيجة»');
+    } });
+}
 function renderDiagLibrary() {
   const box = document.getElementById('diag-lib');
   if (!box || !window.DIAG) return;
@@ -2103,21 +2116,23 @@ function renderDiagLibrary() {
       <div style="font-weight:900;color:var(--lav-700);margin-bottom:10px;">${S.icon} ${S.name}</div>
       ${Object.entries(S.levels).map(([n, L]) => `
         <div class="dg-lib-row"><b>${escHtml(L.label)} <span style="color:var(--muted);font-weight:600;font-size:.74rem;">· ${L.skills.length} مهارة</span></b>
-          <a class="btn-sm btn-sm-outline" href="${L.file}" target="_blank">👁️ عرض</a>
-          <button class="btn-sm btn-sm-primary" onclick="dgPrintFile('${L.file}')">🖨️ طباعة</button></div>`).join('')}
+          ${dgHasTest(key, n) ? `<span style="font-size:.72rem;color:#059669;font-weight:800;">إلكتروني ✓</span><button class="btn-sm btn-sm-primary" onclick="dgPreview('${key}','${n}')">▶️ معاينة</button>`
+            : `<span style="font-size:.72rem;color:#b45309;font-weight:700;">قيد التحويل</span><a class="btn-sm btn-sm-outline" href="${L.file}" target="_blank">📄 الورقي مؤقتاً</a>`}</div>`).join('')}
     </div>`;
   };
   box.innerHTML = `
     <div style="background:#FBF6EA;border:1px solid #EAD9B0;border-radius:10px;padding:10px 14px;font-size:.82rem;line-height:1.9;margin-bottom:14px;">
-      <b>طريقة العمل:</b> اطبع اختبار المستوى المتوقع للطالب وطبّقه ← افتح ملف الطالب من «طلابي» ← تبويب «🧪 تحديد المستوى» ← اكتب درجته في كل مهارة،
-      وتظهر النتيجة (متقن / غير متقن) تلقائياً حسب المحك ← احفظ، فتظهر النتيجة في صفحة الطالب.
-      <br>💡 إذا أتقن الطالب 80% من مهارات المستوى فأكثر، طبّق عليه المستوى الأعلى للوصول لمستواه الفعلي.
+      <b>طريقة العمل:</b> افتح ملف الطالب من «طلابي» ← تبويب «🧪 تحديد المستوى» ← اختر المستوى ← «▶️ تطبيق الاختبار إلكترونياً».
+      يحل الطالب على الجهاز وأنت بجانبه، وتصحَّح الإجابات تلقائياً، وما يحتاج حكمك (القراءة والإملاء) تضغط عليه بنفسك.
+      في النهاية تُملأ خانات نموذج النتيجة تلقائياً، فتراجعها وتحفظ، وتظهر النتيجة في صفحة الطالب.
+      <br>💡 المستوى الأول هو الأدنى. إذا أتقن الطالب 80% من مهارات المستوى فأكثر، طبّق عليه المستوى التالي للوصول لمستواه الفعلي.
     </div>
     <div class="dg-lib">${card('arabic')}${card('math')}</div>`;
 }
 function dgState() {
   const d = currentDetail.data.diagnostic || {};
-  return { arabic: Object.assign({}, d.arabic || {}), math: Object.assign({}, d.math || {}) };
+  const fx = o => { o = Object.assign({}, o || {}); if (o.result && window.DIAG) o.result = DIAG.fixLabel(o.result); return o; };
+  return { arabic: fx(d.arabic), math: fx(d.math) };
 }
 let DG_DRAFT = null;
 function renderDiagEditor() {
@@ -2160,7 +2175,7 @@ function dgRenderSub(k) {
           ${Object.entries(S.levels).map(([n, x]) => `<option value="${n}" ${lvl === n ? 'selected' : ''}>${x.label}</option>`).join('')}
         </select>
         <input type="date" value="${escHtml(st.date || new Date().toISOString().slice(0, 10))}" onchange="DG_DRAFT['${k}'].date=this.value" title="تاريخ التطبيق">
-        ${L ? `<button class="btn-sm btn-sm-outline" onclick="dgPrintFile('${L.file}')">🖨️ الاختبار</button>` : ''}
+        ${L ? (dgHasTest(k, lvl) ? `<button class="btn-sm btn-sm-primary" onclick="dgStart('${k}')">▶️ تطبيق الاختبار إلكترونياً</button>` : `<a class="btn-sm btn-sm-outline" href="${L.file}" target="_blank">📄 الورقي مؤقتاً</a>`) : ''}
       </span>
     </div>
     ${L ? `<div style="overflow-x:auto;"><table class="dg-tbl">
@@ -2232,7 +2247,8 @@ async function saveDiag() {
       result: st.result || DIAG.suggest(k, st.level, st.scores) || '',
       mastered: L.skills.filter((sk, i) => dgCls((st.scores || [])[i], sk) === 'ok').map(sk => sk[0]),
       needs: L.skills.filter((sk, i) => dgCls((st.scores || [])[i], sk) === 'no').map(sk => sk[0]),
-      ok: c.ok, n: c.n, file, teacher: currentTeacher.name, savedAt: new Date().toISOString()
+      ok: c.ok, n: c.n, file, teacher: currentTeacher.name, savedAt: new Date().toISOString(),
+      electronic: !!(st.attempt && st.attempt.electronic), attempt: st.attempt || null
     };
   }
   const prev = currentDetail.data.diagnostic || {};
@@ -2273,6 +2289,8 @@ function dgPrintResult() {
 }
 </script>
 <script src="assets/js/diagnostic-data.js"></script>
+<script src="assets/js/diag-tests.js"></script>
+<script src="assets/js/diag-runner.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script>
 (function(){

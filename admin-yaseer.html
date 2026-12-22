@@ -3147,7 +3147,7 @@ async function lvlRenderTab() {
   const rows = studs.map(([p, s]) => `
     <tr><td style="padding:7px 10px;border-bottom:1px solid #EAE1F7;font-weight:700;">${lvlEsc(s.name)}</td>
       <td style="padding:7px 10px;border-bottom:1px solid #EAE1F7;color:#6E5F82;font-size:.78rem;">${lvlEsc(s.grade)}</td>
-      <td style="padding:7px 10px;border-bottom:1px solid #EAE1F7;font-size:.74rem;color:#3F2E63;">${s.diagnostic ? ['arabic','math'].filter(k => s.diagnostic[k]).map(k => (k === 'arabic' ? '📖 ' : '🔢 ') + lvlEsc(s.diagnostic[k].result || '—')).join('<br>') : '<span style="color:#b8aed0;">لم يُطبّق التشخيص</span>'}</td>
+      <td style="padding:7px 10px;border-bottom:1px solid #EAE1F7;font-size:.74rem;color:#3F2E63;">${s.diagnostic ? ['arabic','math'].filter(k => s.diagnostic[k]).map(k => (k === 'arabic' ? '📖 ' : '🔢 ') + lvlEsc(String(s.diagnostic[k].result || '—').replace(/مستوى الصف/g, 'المستوى'))).join('<br>') : '<span style="color:#b8aed0;">لم يُطبّق التشخيص</span>'}</td>
       <td style="padding:7px 10px;border-bottom:1px solid #EAE1F7;">
         <select onchange="setStudentLevel('${p}', this.value)" class="form-input" style="padding:6px 8px;min-width:130px;">
           <option value="">— حدد المستوى —</option>
