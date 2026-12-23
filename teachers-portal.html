@@ -397,6 +397,14 @@ header.portal-header{
 .curr-week-num{ font-weight:800; color:var(--lav-700); white-space:nowrap; font-size:.78rem; }
 .curr-input{ width:100%; padding:7px 10px; border:1.5px solid var(--border); border-radius:8px; font-family:'Cairo',sans-serif; font-size:.82rem; outline:none; }
 .curr-input:focus{ border-color:var(--lav-500); }
+.curr-term{ padding:10px 14px; font-weight:800; font-size:.9rem; color:#3F2E63; background:#F3EEFB; border-top:1px solid var(--border); }
+.curr-term.t2{ background:#FDF2F8; color:#831843; }
+.curr-term span{ font-weight:600; font-size:.78rem; color:var(--muted); }
+.curr-date{ font-size:.74rem; white-space:nowrap; }
+.curr-dt{ font-weight:700; color:var(--ink,#2b2340); } .curr-dg{ color:var(--muted); font-size:.7rem; }
+.curr-tag{ display:inline-block; margin-top:3px; font-size:.68rem; font-weight:700; background:#FFF5DB; color:#7A5410; border-radius:6px; padding:1px 6px; }
+.curr-hol td{ background:#ECFDF5; color:#065F46; font-weight:700; font-size:.8rem; text-align:center; padding:7px; }
+.curr-hol td span{ font-weight:600; color:#047857; margin-right:6px; }
 
 /* عام */
 textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-size:.88rem; }
@@ -1927,10 +1935,21 @@ async function saveAnnouncementTP() {
 // ===================================================
 // توزيع المنهج الفصلي
 // ===================================================
-const CURRICULUM_WEEKS = 16;
-
-function emptyCurriculumWeeks() {
-  return Array.from({ length: CURRICULUM_WEEKS }, () => ({ topic: '', notes: '' }));
+// موزّع على فصلين دراسيين حسب التقويم الدراسي 1448هـ لتعليم جدة (assets/js/school-calendar.js)
+function emptyCurriculumWeeks() { return []; }
+function normCurrSubj(subj) { return window.SCHOOL_CAL ? SCHOOL_CAL.normCurr(subj) : subj; }
+// صفوف جدول الفصل: أسابيع الدراسة بتواريخها + صفوف الإجازات
+function currTermRows(subj, t, mode) {
+  const W = SCHOOL_CAL.weeks(t), arr = subj['weeks' + t] || [];
+  return W.map(w => {
+    if (!w.n) return `<tr class="curr-hol"><td colspan="${mode === 'print' ? 4 : 4}">🌴 ${escHtml(w.holiday)} <span>${SCHOOL_CAL.rangeText(w.from, w.to)}</span></td></tr>`;
+    const i = w.n - 1, v = arr[i] || {};
+    const date = `<div class="curr-dt">${SCHOOL_CAL.rangeText(w.from, w.to)}</div><div class="curr-dg">${SCHOOL_CAL.rangeTextG(w.from, w.to)}</div>${w.exams ? '<div class="curr-tag">📝 الاختبارات</div>' : ''}${w.holiday ? `<div class="curr-tag">🌴 ${escHtml(w.holiday)}</div>` : ''}`;
+    if (mode === 'print') return `<tr><td class="wk">الأسبوع ${w.n}</td><td class="dt">${date}</td><td>${escHtml(v.topic || '')}</td><td>${escHtml(v.notes || '')}</td></tr>`;
+    return `<tr><td class="curr-week-num">الأسبوع ${w.n}</td><td class="curr-date">${date}</td>
+      <td><input type="text" class="curr-input" data-subj="${mode}" data-term="${t}" data-week="${i}" data-field="topic" value="${escHtml(v.topic || '')}" placeholder="${w.exams ? 'مراجعة واختبارات...' : 'موضوع/درس هذا الأسبوع...'}"></td>
+      <td><input type="text" class="curr-input" data-subj="${mode}" data-term="${t}" data-week="${i}" data-field="notes" value="${escHtml(v.notes || '')}" placeholder="ملاحظات..."></td></tr>`;
+  }).join('');
 }
 
 function defaultCurriculum() {
@@ -1963,12 +1982,13 @@ async function renderCurriculumTab() {
   }
   myCurriculum.activeSubjects.forEach(key => {
     if (!myCurriculum.subjects[key]) {
-      myCurriculum.subjects[key] = { name: key, weeks: emptyCurriculumWeeks() };
+      myCurriculum.subjects[key] = { name: key };
     }
+    normCurrSubj(myCurriculum.subjects[key]);
   });
 
   let html = `<div style="font-size:.84rem;color:var(--muted);margin-bottom:16px;padding:10px 14px;background:var(--surface2);border-radius:10px;border-right:3px solid var(--gold);">
-    📝 وزّع محتوى المنهج على أسابيع الفصل الدراسي. يمكن لطاقم الإدارة (مشرف الإدارة العامة، مدير المدرسة، رئيس قسم ذوي الإعاقة) الاطلاع على هذا التوزيع بعد حفظه.
+    📅 وزّع محتوى المنهج على أسابيع <b>الفصلين الدراسيين</b> حسب <b>التقويم الدراسي 1448هـ لتعليم جدة</b> — التواريخ والإجازات وأسبوع الاختبارات مضافة تلقائياً. يمكن لطاقم الإدارة (مشرف الإدارة العامة، مدير المدرسة، رئيس قسم ذوي الإعاقة) الاطلاع على هذا التوزيع بعد حفظه.
   </div>`;
 
   myCurriculum.activeSubjects.forEach(key => {
@@ -1979,17 +1999,12 @@ async function renderCurriculumTab() {
         <button class="btn-sm btn-sm-danger" onclick="removeCurriculumSubject('${key}')">🗑️ إزالة المادة</button>
       </div>
       <div class="s-card-body" style="padding:0;overflow-x:auto;">
+        ${[1, 2].map(t => { const T = SCHOOL_CAL.TERMS[t - 1]; return `
+        <div class="curr-term t${t}">${t === 1 ? '🍂' : '🌱'} ${T.name} — ${SCHOOL_CAL.rangeText(T.start, T.end)} <span>(${SCHOOL_CAL.weeks(t).filter(w => w.n).length} أسبوعاً)</span></div>
         <table class="curr-table">
-          <thead><tr><th style="width:90px;">الأسبوع</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead>
-          <tbody>
-            ${subj.weeks.map((w, i) => `
-              <tr>
-                <td class="curr-week-num">الأسبوع ${i+1}</td>
-                <td><input type="text" class="curr-input" data-subj="${key}" data-week="${i}" data-field="topic" value="${escHtml(w.topic || '')}" placeholder="موضوع/درس هذا الأسبوع..."></td>
-                <td><input type="text" class="curr-input" data-subj="${key}" data-week="${i}" data-field="notes" value="${escHtml(w.notes || '')}" placeholder="ملاحظات..."></td>
-              </tr>`).join('')}
-          </tbody>
-        </table>
+          <thead><tr><th style="width:80px;">الأسبوع</th><th style="width:130px;">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead>
+          <tbody>${currTermRows(subj, t, key)}</tbody>
+        </table>`; }).join('')}
       </div>
     </div>`;
   });
@@ -2011,9 +2026,8 @@ function collectCurriculumInputs() {
     const subj  = inp.dataset.subj;
     const week  = +inp.dataset.week;
     const field = inp.dataset.field;
-    if (myCurriculum.subjects[subj] && myCurriculum.subjects[subj].weeks[week]) {
-      myCurriculum.subjects[subj].weeks[week][field] = inp.value;
-    }
+    const arr = myCurriculum.subjects[subj] && myCurriculum.subjects[subj]['weeks' + (inp.dataset.term || '1')];
+    if (arr && arr[week]) arr[week][field] = inp.value;
   });
 }
 
@@ -2023,7 +2037,7 @@ function addCurriculumSubject() {
   if (!name) return;
   collectCurriculumInputs();
   const key = 'custom_' + Date.now();
-  myCurriculum.subjects[key] = { name, weeks: emptyCurriculumWeeks() };
+  myCurriculum.subjects[key] = normCurrSubj({ name });
   myCurriculum.activeSubjects.push(key);
   input.value = '';
   renderCurriculumTab();
@@ -2055,12 +2069,11 @@ function printCurriculum() {
     const subj = myCurriculum.subjects[key];
     return `
       <h2>📘 ${escHtml(subj.name)}</h2>
+      ${[1, 2].map(t => `<h3>${SCHOOL_CAL.TERMS[t - 1].name} — ${SCHOOL_CAL.rangeText(SCHOOL_CAL.TERMS[t - 1].start, SCHOOL_CAL.TERMS[t - 1].end)}</h3>
       <table>
-        <thead><tr><th style="width:90px;">الأسبوع</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead>
-        <tbody>
-          ${subj.weeks.map((w,i) => `<tr><td class="wk">الأسبوع ${i+1}</td><td>${escHtml(w.topic||'')}</td><td>${escHtml(w.notes||'')}</td></tr>`).join('')}
-        </tbody>
-      </table>`;
+        <thead><tr><th style="width:70px;">الأسبوع</th><th style="width:120px;">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead>
+        <tbody>${currTermRows(normCurrSubj(subj), t, 'print')}</tbody>
+      </table>`).join('')}`;
   }).join('');
 
   win.document.write(`
@@ -2076,6 +2089,7 @@ function printCurriculum() {
   table{ width:100%; border-collapse:collapse; font-size:.85rem; margin-bottom:10px; }
   th{ background:#EAE1F7; color:#6B4C9A; padding:8px 10px; text-align:right; font-weight:800; border:1px solid #DCD2EE; }
   td{ padding:7px 10px; border:1px solid #DCD2EE; }
+  h3{font-size:.9rem;color:#3F2E63;margin:14px 0 6px;} .curr-hol td{background:#ECFDF5;color:#065F46;font-weight:700;text-align:center;} .curr-hol td span{font-weight:400;margin-right:6px} .dt{font-size:.75rem;white-space:nowrap} .curr-dg{color:#777;font-size:.68rem} .curr-tag{font-size:.68rem;color:#7A5410;font-weight:700}
   .wk{ font-weight:800; color:#6B4C9A; white-space:nowrap; }
   @media print{ @page{ size:A4; margin:14mm; } }
 </style>
@@ -2246,11 +2260,35 @@ function dgState() {
   return { arabic: fx(d.arabic), math: fx(d.math) };
 }
 let DG_DRAFT = null;
+// مستوى الطالب من نتيجة الاختبار: الأدنى = المستوى الأول، والأعلى = المستوى الثالث
+//  لغتي (اختبارات 1–6): أداء حتى «المستوى الثاني» ← الأول، «الثالث/الرابع» ← الثاني، «الخامس/السادس» ← الثالث
+//  الرياضيات (اختبارات 1–3): حتى «المستوى الأول» ← الأول، «الثاني» ← الثاني، «الثالث» ← الثالث
+//  مستوى الطالب العام = الأدنى بين المادتين
+function dgPlacement(diag) {
+  const idx = r => Math.max(0, DIAG.PERF_LEVELS.indexOf(DIAG.fixLabel(r || '')));
+  const res = {};
+  const a = diag && diag.arabic, m = diag && diag.math;
+  if (a && a.level && a.result) { const p = idx(a.result); res.arabic = p <= 2 ? 1 : (p <= 4 ? 2 : 3); }
+  if (m && m.level && m.result) { const p = idx(m.result); res.math = p <= 1 ? 1 : (p === 2 ? 2 : 3); }
+  const vals = [res.arabic, res.math].filter(Boolean);
+  res.overall = vals.length ? Math.min.apply(null, vals) : 0;
+  return res;
+}
+function dgPlacementBanner() {
+  if (!currentDetail || currentDetail.program !== 'yaseer') return '';
+  const pl = dgPlacement(currentDetail.data.diagnostic || {}); if (!pl.overall) return '';
+  const N = { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث' };
+  const cur = String(currentDetail.data.level || '');
+  return `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:linear-gradient(135deg,#F3EEFB,#FFF8E6);border:1.5px solid #CDBBEA;border-radius:14px;padding:12px 16px;margin-bottom:14px;">
+    <span style="font-size:1.6rem">📍</span>
+    <div style="flex:1;min-width:200px;line-height:1.8"><b style="color:var(--lav-700);font-size:1rem">مستوى الطالب: ${N[cur] || N[pl.overall]}</b>
+      <div style="font-size:.8rem;color:var(--muted)">حُدّد آلياً من نتيجة الاختبار — ${pl.arabic ? 'لغتي: ' + N[pl.arabic] : ''}${pl.arabic && pl.math ? ' · ' : ''}${pl.math ? 'الرياضيات: ' + N[pl.math] : ''}${pl.arabic && pl.math ? ' (يُعتمد الأدنى)' : ''}. يمكنك تغييره من «📚 خطط المستويات».</div></div></div>`;
+}
 function renderDiagEditor() {
   const box = document.getElementById('diag-content');
   if (!box || !window.DIAG || !currentDetail) return;
   DG_DRAFT = dgState();
-  box.innerHTML = ['arabic', 'math'].map(k => `<div class="dg-sub" id="dg-sub-${k}"></div>`).join('') +
+  box.innerHTML = dgPlacementBanner() + ['arabic', 'math'].map(k => `<div class="dg-sub" id="dg-sub-${k}"></div>`).join('') +
     `<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;">
        <button class="btn-sm btn-sm-outline" onclick="dgPrintResult()">🖨️ طباعة النتيجة</button>
        <button class="btn-sm btn-sm-primary" id="dg-save-btn" onclick="saveDiag()">💾 حفظ النتيجة</button></div>`;
@@ -2316,11 +2354,13 @@ async function dgDelete(k) {
   const hist = (prev.history || []).slice();
   for (let i = hist.length - 1; i >= 0; i--) { const h = hist[i]; if (h.subject === k && String(h.level) === String(d.level) && h.date === d.date) { hist.splice(i, 1); break; } }
   const diagnostic = Object.assign({}, prev, { [k]: null, history: hist });
+  const lvPatch = {};
+  if (currentDetail.program === 'yaseer') { const pl = dgPlacement(diagnostic); if (pl.overall) { lvPatch.level = String(pl.overall); lvPatch.levelAuto = Object.assign({ date: new Date().toISOString() }, pl); } }
   const sw = JSON.parse(JSON.stringify(currentDetail.data.strengths || {}));
   const allSkills = new Set();
   Object.values(DIAG[k].levels).forEach(L => L.skills.forEach(x => allSkills.add(x[0])));
   if (sw[k]) { sw[k] = { strengths: (sw[k].strengths || []).filter(t => !allSkills.has(t)), needs: (sw[k].needs || []).filter(t => !allSkills.has(t)) }; }
-  const merged = await saveStudentData(currentDetail.program, currentDetail.pin, { diagnostic, strengths: sw });
+  const merged = await saveStudentData(currentDetail.program, currentDetail.pin, Object.assign({ diagnostic, strengths: sw }, lvPatch));
   if (merged) { currentDetail.data = merged; showToast('🗑️ تم حذف النتيجة من ملف الطالب'); renderDiagEditor(); try { renderStrengthsEditor(); } catch (e) {} }
   else showToast('⚠️ تعذّر الحذف');
 }
@@ -2407,6 +2447,11 @@ async function saveDiag() {
   if (!Array.isArray(sw._activeSubjects) || !sw._activeSubjects.length) sw._activeSubjects = ['arabic', 'math'];
   ['arabic', 'math'].forEach(k => { if (out[k] && out[k].level && !sw._activeSubjects.includes(k)) sw._activeSubjects.push(k); });
   const patch = { diagnostic };
+  // يسير: تحديد مستوى الطالب (الأول/الثاني/الثالث) آلياً من نتيجة الاختبار
+  if (currentDetail.program === 'yaseer') {
+    const pl = dgPlacement(diagnostic);
+    if (pl.overall) { patch.level = String(pl.overall); patch.levelAuto = Object.assign({ date: new Date().toISOString(), teacher: currentTeacher.name }, pl); }
+  }
   if (out.arabic && out.arabic.level || out.math && out.math.level) {
     patch.strengths = sw;
     patch.strengthsMeta = { date: new Date().toISOString(), teacher: currentTeacher.name, source: 'diagnostic' };
@@ -2453,6 +2498,7 @@ function dgPrintResult() {
 <script src="assets/js/diag-tests.js"></script>
 <script src="assets/js/diag-runner.js"></script>
 <script src="assets/js/iep-lib.js"></script>
+<script src="assets/js/school-calendar.js"></script>
 <script src="assets/js/iep-builder.js"></script>
 <script src="assets/js/ann-admin.js"></script>
 <script src="assets/js/common-ui.js" defer></script>

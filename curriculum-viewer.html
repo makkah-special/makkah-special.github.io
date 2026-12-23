@@ -113,6 +113,7 @@ header.portal-header{
 }
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
+<script src="assets/js/school-calendar.js"></script>
 </head>
 <body>
 
@@ -166,6 +167,19 @@ header.portal-header{
 </div>
 
 <script>
+// عرض توزيع المنهج على فصلي التقويم الدراسي 1448هـ (تعليم جدة)
+function cvTerms(subj, print) {
+  const C = window.SCHOOL_CAL; C.normCurr(subj);
+  return [1, 2].map(t => { const T = C.TERMS[t - 1], arr = subj['weeks' + t] || [];
+    const rows = C.weeks(t).map(w => {
+      if (!w.n) return `<tr><td colspan="4" style="background:#ECFDF5;color:#065F46;font-weight:700;text-align:center;">🌴 ${escHtml(w.holiday)} — ${C.rangeText(w.from, w.to)}</td></tr>`;
+      const v = arr[w.n - 1] || {}, e = print ? '' : '—';
+      return `<tr><td class="${print ? 'wk' : 'curr-week-num'}">الأسبوع ${w.n}</td><td style="font-size:.75rem;white-space:nowrap">${C.rangeText(w.from, w.to)}<br><span style="color:#888">${C.rangeTextG(w.from, w.to)}</span>${w.exams ? '<br><b style="color:#7A5410">📝 الاختبارات</b>' : ''}${w.holiday ? `<br><b style="color:#7A5410">🌴 ${escHtml(w.holiday)}</b>` : ''}</td><td>${escHtml(v.topic || e)}</td><td>${escHtml(v.notes || e)}</td></tr>`;
+    }).join('');
+    return `<div style="font-weight:800;color:${t === 1 ? '#3F2E63' : '#831843'};background:${t === 1 ? '#F3EEFB' : '#FDF2F8'};padding:8px 12px;border-radius:8px;margin:10px 0 6px;">${t === 1 ? '🍂' : '🌱'} ${T.name} — ${C.rangeText(T.start, T.end)}</div>
+      <table class="${print ? '' : 'curr-table'}"><thead><tr><th style="width:80px">الأسبوع</th><th style="width:120px">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }).join('');
+}
 const SB_URL = "https://pyrxwqgapwjwhiskowhk.supabase.co";
 
 const TEACHERS = {
@@ -239,14 +253,7 @@ async function openTeacherCurriculum(uname) {
     if (!subj) return;
     html += `
       <h3 style="font-family:'Tajawal',sans-serif;color:var(--lav-700);font-size:1rem;margin:18px 0 8px;">📘 ${escHtml(subj.name)}</h3>
-      <div style="overflow-x:auto;">
-      <table class="curr-table">
-        <thead><tr><th>الأسبوع</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead>
-        <tbody>
-          ${subj.weeks.map((w,i) => `<tr><td class="curr-week-num">الأسبوع ${i+1}</td><td>${escHtml(w.topic||'—')}</td><td>${escHtml(w.notes||'—')}</td></tr>`).join('')}
-        </tbody>
-      </table>
-      </div>`;
+      <div style="overflow-x:auto;">${cvTerms(subj, false)}</div>`;
   });
 
   if (data.meta) {
@@ -274,12 +281,7 @@ function printTeacherCurriculum() {
     if (!subj) return '';
     return `
       <h2>📘 ${escHtml(subj.name)}</h2>
-      <table>
-        <thead><tr><th style="width:90px;">الأسبوع</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead>
-        <tbody>
-          ${subj.weeks.map((w,i) => `<tr><td class="wk">الأسبوع ${i+1}</td><td>${escHtml(w.topic||'')}</td><td>${escHtml(w.notes||'')}</td></tr>`).join('')}
-        </tbody>
-      </table>`;
+      ${cvTerms(subj, true)}`;
   }).join('');
 
   const win = window.open('', '_blank');
