@@ -1935,10 +1935,11 @@ function renderDumajMySchedule(grids, myKey, container) {
 
 function renderYaseerMySchedule(grid, myKey, container) {
   let hasAny = false;
-  let html = `<table class="my-sched-table"><thead><tr><th>الحصة</th>${SCHED_DAYS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>`;
-  YASEER_SCHED_PERIODS.forEach(p => {
-    html += `<tr><td class="my-sched-period-col">${p.label}<br><span style="font-weight:400;">${p.time}</span></td>`;
-    SCHED_DAYS.forEach(day => {
+  // الحصص أفقياً في الأعلى، والأيام عمودياً على يمين الجدول
+  let html = `<table class="my-sched-table"><thead><tr><th>اليوم</th>${YASEER_SCHED_PERIODS.map(p => `<th>الحصة ${p.label}<br><span dir="ltr" style="font-weight:400;font-size:.72rem;display:inline-block;">${p.time}</span></th>`).join('')}</tr></thead><tbody>`;
+  SCHED_DAYS.forEach(day => {
+    html += `<tr><td class="my-sched-period-col">${day}</td>`;
+    YASEER_SCHED_PERIODS.forEach(p => {
       const c0 = grid?.[day]?.[p.num];
       const cell = c0 && Array.isArray(c0.list) ? (c0.list.find(e => e.teacher === myKey) || null) : c0;
       if (cell && cell.teacher === myKey && cell.students && cell.students.length) {
@@ -2393,29 +2394,43 @@ function dgState() {
   return { arabic: fx(d.arabic), math: fx(d.math) };
 }
 let DG_DRAFT = null;
-// مستوى الطالب من نتيجة الاختبار: الأدنى = المستوى الأول، والأعلى = المستوى الثالث
-//  لغتي (اختبارات 1–6): أداء حتى «المستوى الثاني» ← الأول، «الثالث/الرابع» ← الثاني، «الخامس/السادس» ← الثالث
-//  الرياضيات (اختبارات 1–3): حتى «المستوى الأول» ← الأول، «الثاني» ← الثاني، «الثالث» ← الثالث
+// مستوى الطالب من نتيجة الاختبار: المستوى الأول هو الأدنى والمستوى الثالث هو الأعلى
+//  نتيجة الاختبار = آخر مستوى أتقنه الطالب (يُتقن المستوى إذا أتقن 80% من مهاراته)
+//  مستوى الطالب في البرنامج = أول مستوى لم يتقنه بعد:
+//    دون المستوى الأول ← الأول · أتقن الأول ← الثاني · أتقن الثاني فأعلى ← الثالث
 //  مستوى الطالب العام = الأدنى بين المادتين
 function dgPlacement(diag) {
   const idx = r => Math.max(0, DIAG.PERF_LEVELS.indexOf(DIAG.fixLabel(r || '')));
-  const res = {};
-  const a = diag && diag.arabic, m = diag && diag.math;
-  if (a && a.level && a.result) { const p = idx(a.result); res.arabic = p <= 2 ? 1 : (p <= 4 ? 2 : 3); }
-  if (m && m.level && m.result) { const p = idx(m.result); res.math = p <= 1 ? 1 : (p === 2 ? 2 : 3); }
+  const res = { mastered: {} };
+  ['arabic', 'math'].forEach(k => {
+    const x = diag && diag[k];
+    if (x && x.level && x.result) { const p = idx(x.result); res.mastered[k] = p; res[k] = Math.min(p + 1, 3); }
+  });
   const vals = [res.arabic, res.math].filter(Boolean);
   res.overall = vals.length ? Math.min.apply(null, vals) : 0;
   return res;
+}
+// إذا كان المستوى المحفوظ محدداً آلياً بالطريقة القديمة نصحّحه تلقائياً
+async function dgResyncLevel() {
+  if (!currentDetail || currentDetail.program !== 'yaseer') return;
+  const d = currentDetail.data, la = d.levelAuto; if (!la || !window.DIAG) return;
+  const pl = dgPlacement(d.diagnostic || {}); if (!pl.overall) return;
+  if (String(d.level) !== String(la.overall) || String(pl.overall) === String(d.level)) return;
+  const merged = await saveStudentData(currentDetail.program, currentDetail.pin, { level: String(pl.overall), levelAuto: Object.assign({}, la, pl, { date: new Date().toISOString(), fixed: 1 }) });
+  if (merged) { currentDetail.data = merged; if (typeof renderDiagEditor === 'function') renderDiagEditor(); }
 }
 function dgPlacementBanner() {
   if (!currentDetail || currentDetail.program !== 'yaseer') return '';
   const pl = dgPlacement(currentDetail.data.diagnostic || {}); if (!pl.overall) return '';
   const N = { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث' };
+  const SUB = { arabic: 'لغتي', math: 'الرياضيات' };
   const cur = String(currentDetail.data.level || '');
+  const why = ['arabic', 'math'].filter(k => pl[k]).map(k => SUB[k] + ': ' + (pl.mastered[k] ? 'أتقن ' + DIAG.PERF_LEVELS[pl.mastered[k]] : 'لم يتقن المستوى الأول') + ' ← ' + N[pl[k]]).join(' · ');
+  const manual = cur && N[cur] && cur !== String(pl.overall);
   return `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:linear-gradient(135deg,#F3EEFB,#FFF8E6);border:1.5px solid #CDBBEA;border-radius:14px;padding:12px 16px;margin-bottom:14px;">
     <span style="font-size:1.6rem">📍</span>
     <div style="flex:1;min-width:200px;line-height:1.8"><b style="color:var(--lav-700);font-size:1rem">مستوى الطالب: ${N[cur] || N[pl.overall]}</b>
-      <div style="font-size:.8rem;color:var(--muted)">حُدّد آلياً من نتيجة الاختبار — ${pl.arabic ? 'لغتي: ' + N[pl.arabic] : ''}${pl.arabic && pl.math ? ' · ' : ''}${pl.math ? 'الرياضيات: ' + N[pl.math] : ''}${pl.arabic && pl.math ? ' (يُعتمد الأدنى)' : ''}. يمكنك تغييره من «📚 خطط المستويات».</div></div></div>`;
+      <div style="font-size:.8rem;color:var(--muted)">حُدّد آلياً من نتيجة الاختبار — ${why}${pl.arabic && pl.math ? ' (يُعتمد الأدنى)' : ''}.${manual ? ' <b style="color:#B45309">المستوى الحالي مختار يدوياً، والمقترح من الاختبار: ' + N[pl.overall] + '.</b>' : ''} يمكنك تغييره من «📚 خطط المستويات».</div></div></div>`;
 }
 function renderDiagEditor() {
   const box = document.getElementById('diag-content');
@@ -2426,6 +2441,7 @@ function renderDiagEditor() {
        <button class="btn-sm btn-sm-outline" onclick="dgPrintResult()">🖨️ طباعة النتيجة</button>
        <button class="btn-sm btn-sm-primary" id="dg-save-btn" onclick="saveDiag()">💾 حفظ النتيجة</button></div>`;
   dgRenderSub('arabic'); dgRenderSub('math');
+  setTimeout(dgResyncLevel, 0);
 }
 function dgRenderSub(k) {
   const S = DIAG[k], st = DG_DRAFT[k];
@@ -2473,7 +2489,7 @@ function dgRenderSub(k) {
             ? `<button class="btn-sm btn-sm-primary" style="padding:12px 10px;font-size:.88rem;justify-content:center;" onclick="dgLevel('${k}','${n}');dgStart('${k}')">▶️ ${escHtml(x.label)}</button>`
             : `<a class="btn-sm btn-sm-outline" style="padding:12px 10px;justify-content:center;" href="${x.file}" target="_blank">📄 ${escHtml(x.label)} (ورقي)</a>`).join('')}
         </div>
-        ${Object.keys(S.levels).some(n => window.DIAGX && DIAGX.writing(k + '-' + n)) ? `<div style="margin-top:10px;font-size:.8rem;background:#EEF6FF;border:1px dashed #7AA7D9;border-radius:10px;padding:8px 12px;line-height:1.9;">🖨️ <b>أوراق الكتابة (الإملاء والنسخ)</b> للطباعة قبل الاختبار: ${Object.entries(S.levels).filter(([n]) => DIAGX.writing(k + '-' + n)).map(([n, x]) => `<a href="${DIAGX.writing(k + '-' + n)}" target="_blank" style="font-weight:800;color:#2563eb;margin-inline-start:6px;">${escHtml(x.label.replace('اختبار ', ''))}</a>`).join(' ·')}</div>` : ''}
+        ${Object.keys(S.levels).some(n => window.DIAGX && DIAGX.writing(k + '-' + n)) ? `<div style="margin-top:10px;font-size:.8rem;background:#EEF6FF;border:1px dashed #7AA7D9;border-radius:10px;padding:8px 12px;line-height:1.9;">🖨️ <b>جميع أوراق الكتابة (الإملاء والنسخ)</b> — وداخل الاختبار تجد ورقة كل سؤال لوحده: ${Object.entries(S.levels).filter(([n]) => DIAGX.writing(k + '-' + n)).map(([n, x]) => `<a href="${DIAGX.writing(k + '-' + n)}" target="_blank" style="font-weight:800;color:#2563eb;margin-inline-start:6px;">${escHtml(x.label.replace('اختبار ', ''))}</a>`).join(' ·')}</div>` : ''}
         <div style="font-size:.76rem;color:var(--muted);margin-top:10px;">بعد انتهاء الاختبار تُحفظ النتيجة في ملف هذا الطالب، وتتحدد جوانب القوة والاحتياج آلياً.</div>
       </div>`}`;
   if (L) dgRenderSum(k);

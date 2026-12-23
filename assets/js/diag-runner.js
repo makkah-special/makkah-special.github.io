@@ -142,13 +142,23 @@
     [/الثالثة|السابع|العاشرة|الأول \(/, '🥇', 'الترتيب'], [/بالأرقام|الأعداد/, '🔢', 'الأعداد'], [/صفة|الكبيرة|الصغيرة/, '🔍', 'لاحظ جيداً']
   ];
   // أوراق الكتابة (الإملاء والنسخ) من النماذج الورقية: يطبعها المعلم ويعطيها للطالب
-  var WRITING = { 'arabic-1': 'assets/diagnostic/writing/arabic-1.pdf', 'arabic-2': 'assets/diagnostic/writing/arabic-2.pdf', 'arabic-3': 'assets/diagnostic/writing/arabic-3.pdf' };
+  // أوراق الكتابة (الإملاء والنسخ) من النماذج الورقية: يطبعها المعلم ويعطيها للطالب
+  // لكل سؤال ورقته الخاصة (writing/q/{مادة-مستوى}-{رقم السؤال}.pdf)، وملف كامل لكل مستوى (writing/{مادة-مستوى}-all.pdf)
+  var WRITING = { 'arabic-1': 'assets/diagnostic/writing/arabic-1-all.pdf', 'arabic-2': 'assets/diagnostic/writing/arabic-2-all.pdf', 'arabic-3': 'assets/diagnostic/writing/arabic-3-all.pdf' };
+  var QSHEETS = { 'arabic-1': [1, 14, 15, 16, 17, 18, 19, 20], 'arabic-2': [5, 6, 7, 8, 9, 10], 'arabic-3': [3, 4] };
   var WRITE_RE = /تُملى|تملى|انسخ|يُملى|يملى/;
-  function writingBox(key) {
-    var f = WRITING[key]; if (!f) return '';
+  function sheetOf(key, idx) { return (QSHEETS[key] || []).indexOf(idx) >= 0 ? 'assets/diagnostic/writing/q/' + key + '-' + idx + '.pdf' : ''; }
+  function writingBox(key, idx) {
+    var f = sheetOf(key, idx); if (!f) return '';
     return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#EEF6FF;border:1.5px dashed #7AA7D9;border-radius:14px;padding:10px 14px;margin-bottom:12px">
-      <span style="font-size:1.8rem">🖨️</span><div style="flex:1;min-width:180px;font-size:.86rem;line-height:1.8"><b>ورقة الكتابة للطالب</b><br>اطبع الورقة وأعطها للطالب ليكتب عليها، ثم قيّم كتابته هنا.</div>
-      <a href="${f}" target="_blank" style="background:#2563eb;color:#fff;text-decoration:none;border-radius:10px;padding:9px 16px;font-weight:800;font-size:.9rem">🖨️ فتح وطباعة الورقة</a></div>`;
+      <span style="font-size:1.8rem">🖨️</span><div style="flex:1;min-width:180px;font-size:.86rem;line-height:1.8"><b>ورقة هذا السؤال</b><br>اطبع ورقة هذا السؤال فقط وأعطها للطالب ليكتب عليها، ثم قيّم كتابته هنا.</div>
+      <a href="${f}" target="_blank" style="background:#2563eb;color:#fff;text-decoration:none;border-radius:10px;padding:9px 16px;font-weight:800;font-size:.9rem">🖨️ طباعة ورقة السؤال</a></div>`;
+  }
+  function allBox(key) {
+    var f = WRITING[key]; if (!f) return '';
+    return `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#F5F3FF;border:1.5px dashed #A78BFA;border-radius:14px;padding:10px 14px;margin:12px 0">
+      <span style="font-size:1.6rem">📚</span><div style="flex:1;min-width:180px;font-size:.86rem;line-height:1.8"><b>جميع أوراق الكتابة لهذا المستوى</b><br>كل أوراق الإملاء والنسخ في ملف واحد (${(QSHEETS[key] || []).length} أوراق).</div>
+      <a href="${f}" target="_blank" style="background:#6D28D9;color:#fff;text-decoration:none;border-radius:10px;padding:9px 16px;font-weight:800;font-size:.9rem">🖨️ طباعة جميع الأوراق</a></div>`;
   }
   var CHEERS = ['أحسنت! 👏', 'رائع! ⭐', 'ممتاز! 🌟', 'استمر يا بطل! 💪', 'جميل جداً! 🎉', 'أنت مبدع! ✨', 'هيا للتالي! 🚀'];
   function theme() { var t = S.o.test, key = S.o.subject + '-' + S.o.level; return THEMES[key] || { mascot: '🌟', runner: '⭐', deco: ['⭐', '✨'], color: '#EFE8FA', name: '' }; }
@@ -196,7 +206,7 @@
     var skills = (window.DIAG && DIAG[S.o.subject].levels[S.o.level].skills) || [];
     var tp = topicOf(it.q);
     var h = decoHTML(th) + `<div class="card${S.fresh ? ' in' : ''}"><div class="hero"><span class="mascot">${th.mascot}</span><span class="topic" style="background:${th.color}">${tp[1]}</span><span class="bubble" style="background:${th.color}">${S.i === 0 ? 'أهلاً بك في ' + esc(th.name) + '! ' : ''}${tp[2]}</span></div><div class="skill">المهارة: ${esc((skills[it.skill] || [''])[0])}</div><div class="q">${it.q}</div>${it.vis ? `<div class="vis">${it.vis}</div>` : ''}`;
-    if (WRITE_RE.test(String(it.q || '').replace(/<[^>]+>/g, ''))) h += writingBox(S.o.subject + '-' + S.o.level);
+    h += writingBox(S.o.subject + '-' + S.o.level, S.i);
     if (it.type === 'choice') {
       h += `<div class="opts" ${it.row ? 'style="display:flex;gap:6px;overflow-x:auto;padding-bottom:6px"' : ''}>${it.options.map(function (op, k) {
         var sel = it.multi ? (a || []).indexOf(k) >= 0 : a === k;
@@ -273,7 +283,7 @@
     setTimeout(function () { for (var z = 0; z < 4; z++) setTimeout(function () { burst(innerWidth * (0.2 + Math.random() * 0.6), innerHeight * 0.3, ['🎉', '⭐', '🎊', '✨', th.runner], 10); }, z * 250); cheer('أحسنت! أنهيت الاختبار 🎉'); }, 150);
     body.innerHTML = decoHTML(th) + `<div class="card in"><div class="trophy">🏆</div><div style="text-align:center;font-weight:800;color:#6B4C9A;margin-bottom:10px">${th.mascot} شكراً لك يا بطل! جمعت ⭐ ${starCount()} نجمة</div><div class="q">✔ انتهى الاختبار — أتقن الطالب ${ok} من ${L.skills.length} مهارة</div>
       <div style="overflow-x:auto"><table><tr><th style="text-align:right">المهارة</th><th>الدرجة</th><th>المحك</th><th>درجة الطالب</th><th>النتيجة</th></tr>${rows}</table></div>
-      <div style="font-size:.82rem;color:#6E5F82;margin-top:10px">يمكن للمعلم مراجعة الدرجات وتعديلها في نموذج النتيجة قبل الحفظ.</div></div>
+      ${allBox(S.o.subject + '-' + S.o.level)}<div style="font-size:.82rem;color:#6E5F82;margin-top:10px">يمكن للمعلم مراجعة الدرجات وتعديلها في نموذج النتيجة قبل الحفظ.</div></div>
       <div class="nav"><button class="pv" id="dgx-back">→ مراجعة الإجابات</button>${S.o.onDone ? '<button class="nx" id="dgx-ok">✅ اعتماد النتيجة في النموذج</button>' : '<button class="nx" id="dgx-ok">إغلاق المعاينة</button>'}</div>`;
     body.querySelector('#dgx-back').onclick = function () { S.i = 0; draw(); };
     body.querySelector('#dgx-ok').onclick = function () {
