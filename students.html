@@ -1365,7 +1365,8 @@ async function renderLevelPlans(s, spin) {
         <div class="pdf-actions"><a href="${url}" target="_blank" class="btn-pdf btn-pdf-primary">🔗 فتح الخطة</a><a href="${url}" download class="btn-pdf btn-pdf-secondary">⬇️ تحميل</a></div>
       </div>`; }).join('') : `<div style="font-size:.85rem;color:#9ca3af;padding:6px 0 14px;">لم تُرفع خطط ${LVLN[lvl]} بعد</div>`);
   const old = document.getElementById('level-plans-section'); if (old) old.remove();
-  host.insertBefore(sec, host.firstChild);
+  const ep = document.getElementById('eiep-parent');
+  host.insertBefore(sec, ep ? ep.nextSibling : host.firstChild);
   if (items.length) { const nm = document.getElementById('no-plan-msg'); if (nm) nm.style.display = 'none'; }
 }
 
@@ -1398,6 +1399,10 @@ function loadStudent(pin) {
     </div>
   `;
 
+  if (window.EIEP && s.iepPlan) {
+    const ehtml = EIEP.parentHTML({ iepPlan: s.iepPlan, name: s.name, grade: s.grade });
+    if (ehtml) { document.getElementById('plan-pdfs').insertAdjacentHTML('afterbegin', ehtml); const nm = document.getElementById('no-plan-msg'); if (nm) nm.style.display = 'none'; }
+  }
   renderLevelPlans(s, pin);
   // لا يتم فحص Supabase تلقائيًا هنا حتى لا تظهر أخطاء 400 عند عدم وجود ملفات مرفوعة.
   // عند توفر رابط خطة مباشر داخل بيانات الطالب باسم plan_url سيتم عرضه فورًا.
@@ -1892,6 +1897,7 @@ async function loadStudentDataFromStorage(pin) {
       STUDENTS[pin].iep            = data.iep || STUDENTS[pin].iep || {};
       STUDENTS[pin].performance    = data.performance || STUDENTS[pin].performance || {};
       STUDENTS[pin].diagnostic     = data.diagnostic || STUDENTS[pin].diagnostic || null;
+      STUDENTS[pin].iepPlan        = data.iepPlan || STUDENTS[pin].iepPlan || null;
       STUDENTS[pin].performanceMeta = data.performanceMeta || STUDENTS[pin].performanceMeta || null;
       STUDENTS[pin].strengths      = data.strengths || STUDENTS[pin].strengths || {};
       STUDENTS[pin].strengthsMeta  = data.strengthsMeta || STUDENTS[pin].strengthsMeta || null;
@@ -3001,6 +3007,7 @@ if ("serviceWorker" in navigator) {
 })();
 </script>
 <script src="assets/js/diagnostic-data.js"></script>
+<script src="assets/js/iep-builder.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/parent-tools.js" defer></script>
 </body>

@@ -1,0 +1,401 @@
+/* ============================================================
+   الخطة التربوية الفردية الإلكترونية — برنامج يسير
+   تُبنى من جوانب الاحتياج (نتيجة اختبار تحديد المستوى) + مكتبة الخطط،
+   مع توزيع التواريخ آلياً، وقابلة للتعديل والإضافة والطباعة بنفس نموذج الخطة.
+   ============================================================ */
+(function () {
+  'use strict';
+  var SUBJ = {
+    arabic: { name: 'لغتي', full: 'اللغة العربية (لغتي)', icon: '📖' },
+    math: { name: 'الرياضيات', full: 'الرياضيات', icon: '🔢' }
+  };
+  var METHODS = ['التوجيه اللفظي', 'الحوار والنقاش', 'المحاكاة والنمذجة', 'القصص', 'التوجيه البدني', 'التمثيل', 'تحليل المهارة', 'التعلم باللعب', 'الخبرة المباشرة', 'أخرى'];
+  var AIDS = ['الوسائل السمعية', 'الوسائل البصرية', 'الوسائل الحسية', 'وسائل التقنية الحديثة (الحاسب الآلي - السبورة الذكية - جهاز العرض)'];
+  var REINF = ['لفظي', 'مادي', 'معنوي'];
+  var ASSESS = ['ملاحظة الأداء', 'المناقشة', 'تأدية التمارين', 'تصحيح الأخطاء', 'الاختبارات'];
+  var EVALS = ['تحقق', 'لم يتحقق', 'يعدل', 'يعاد'];
+  var FINALS = ['أتقن', 'لم يتقن'];
+  var LEVELS = { '1': 'المستوى الأول', '2': 'المستوى الثاني', '3': 'المستوى الثالث' };
+  var SIGN_DEF = { principal: 'إبراهيم علي آل صمع', supervisor: 'أحمد سعيد الزهراني' };
+
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+
+  // ---------- التواريخ ----------
+  function iso(d) { var z = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return z.toISOString().slice(0, 10); }
+  function parseISO(s) { var p = String(s || '').split('-'); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null; }
+  var HFMT = null;
+  try { HFMT = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }); } catch (e) {}
+  function hParts(s) {
+    var d = parseISO(s); if (!d || !HFMT) return null;
+    var o = {}; HFMT.formatToParts(d).forEach(function (p) { if (p.type !== 'literal') o[p.type] = p.value; });
+    return { d: +o.day, m: +o.month, y: +String(o.year).replace(/\D/g, '') };
+  }
+  function hijri(s) { var p = hParts(s); return p ? '\u2066' + p.d + '/' + p.m + '/' + p.y + '\u2069هـ' : '—'; }
+  function hijriPlain(s) { var p = hParts(s); return p ? p.y + '/' + p.m + '/' + p.d : ''; }
+  function schoolDays(a, b) {
+    var out = [], d = parseISO(a), e = parseISO(b); if (!d || !e) return out;
+    for (var i = 0; i < 400 && d <= e; i++) { var w = d.getDay(); if (w !== 5 && w !== 6) out.push(iso(d)); d.setDate(d.getDate() + 1); }
+    return out;
+  }
+  function defaultDates() {
+    var d = new Date(); d.setHours(0, 0, 0, 0);
+    while (d.getDay() !== 0) d.setDate(d.getDate() + 1);
+    var e = new Date(d); e.setDate(e.getDate() + 7 * 13 - 3);
+    return { start: iso(d), end: iso(e) };
+  }
+  function semesterLabel(start) {
+    var p = hParts(start); if (!p) return 'الفصل الدراسي الأول للعام 1448هـ';
+    var n = p.m <= 5 ? 'الأول' : (p.m <= 9 ? 'الثاني' : 'الثالث');
+    return 'الفصل الدراسي ' + n + ' للعام ' + p.y + 'هـ';
+  }
+
+  // ---------- مطابقة الاحتياج بأهداف المكتبة ----------
+  var ACT = [['read', /قراء|يقرأ|اقرأ/], ['write', /كتابة|يكتب|يرسم|إملاء|املاء/], ['copy', /نسخ|ينسخ/], ['order', /ترتيب|يرتب|يرتّب/],
+    ['meaning', /معاني|معنى|دلالة|ترادف|تضاد|مفرد/], ['comp', /أسئلة|اسئلة|يستنتج|استخلاص|فكرة|أفكار|المقروء|يعرض|الإجابة/],
+    ['place', /المنزلية/], ['compare', /مقارن|يقارن/], ['add', /جمع|يجمع/], ['sub', /طرح|يطرح/], ['mul', /ضرب/], ['div', /قسمة/],
+    ['frac', /كسور|كسر/], ['shape', /الأشكال|أشكال|المجسمات|هندس|المستوية/], ['round', /تقريب|يقرب/], ['time', /الساعة|الوقت/],
+    ['measure', /طول|قياس|السعة|الوزن/], ['pattern', /نمط|أنماط/], ['problem', /مسائل|المسألة/]];
+  var OBJ = [['text', /نص/], ['word', /كلمات|كلمة/], ['sent', /جمل|جملة/], ['letter', /حروف|الحرف|الهجائية/], ['hamza', /همز|مهموز/],
+    ['num', /الأعداد|أعداد|العدد/], ['r1000', /1000/], ['r10k', /عشرات الألوف/], ['r100', /\(\s*100\s*\)/], ['r20', /\(\s*20\s*\)/]];
+  function feats(t) {
+    var a = [], o = []; ACT.forEach(function (x) { if (x[1].test(t)) a.push(x[0]); }); OBJ.forEach(function (x) { if (x[1].test(t)) o.push(x[0]); });
+    return { a: a, o: o };
+  }
+  function score(need, goal) {
+    var f1 = feats(need), f2 = feats(goal);
+    var a = f1.a.filter(function (x) { return f2.a.indexOf(x) >= 0; }).length;
+    var o = f1.o.filter(function (x) { return f2.o.indexOf(x) >= 0; }).length;
+    // نطاق الأعداد يجب أن يتوافق إن ذُكر
+    var rn = ['r1000', 'r10k', 'r100', 'r20'];
+    var r1 = f1.o.filter(function (x) { return rn.indexOf(x) >= 0; }), r2 = f2.o.filter(function (x) { return rn.indexOf(x) >= 0; });
+    if (r1.length && r2.length && !r1.some(function (x) { return r2.indexOf(x) >= 0; })) return 0;
+    var GEN = ['read', 'write'];
+    var spec1 = f1.a.filter(function (x) { return GEN.indexOf(x) < 0; });
+    var specOv = spec1.filter(function (x) { return f2.a.indexOf(x) >= 0; }).length;
+    if (spec1.length) return specOv ? specOv * 3 + a + o : 0;      // للاحتياج مهارة محددة: يجب أن تتطابق
+    return (a && o) ? a * 2 + o : 0;                                 // قراءة/كتابة فقط: يلزم تطابق نوع المحتوى (نص، كلمات، أعداد...)
+  }
+  function libGoals(k) {
+    var L = window.EIEP_LIB || {}, out = [];
+    ['1', '2'].forEach(function (lv) { var b = L[k + '-' + lv]; if (b) b.goals.forEach(function (g, i) { out.push({ lv: lv, i: i, g: g }); }); });
+    return out;
+  }
+
+  // ---------- بناء الخطة ----------
+  var PROC_TPL = function (topic, indep) {
+    return 'عرض الأمثلة: يعرض المعلم أمثلة على (' + topic + ') من أوراق العمل.\n' +
+      '• النمذجة:\n- يقوم المعلم بأداء المهارة أمام التلميذ متحدثاً بخطواتها والتلميذ يسمعه ويشاهده.\n- مناقشة التلميذ عما تم وحثه على السؤال حال عدم الفهم.\n- يقوم التلميذ بتقليده وهو يقوم بنفس العمل مرة ثانية.\n' +
+      '• التمارين:\n- يقوم التلميذ بحل التدريبات المرفقة بمساعدة المعلم مع تقديم التغذية الراجعة المباشرة عند الحاجة.\n- يقوم المعلم بتعزيز التلميذ لفظياً خلال أدائه التمارين.' +
+      (indep ? '\n- يقوم التلميذ بحل عدد من التدريبات دون مساعدة المعلم.' : '');
+  };
+  function lessonObj(topic, beh, proc) {
+    return { topic: topic, beh: beh, proc: proc, from: '', to: '', methods: ['التوجيه اللفظي', 'المحاكاة والنمذجة'], aids: ['الوسائل البصرية'], reinf: ['لفظي', 'معنوي'], assess: ['ملاحظة الأداء', 'تأدية التمارين'], eval: '', final: '', finalNote: '', hw: '', notes: '' };
+  }
+  function shortTopic(t) { return String(t).replace(/^أن\s+\S+\s+(الطالب|التلميذ)\s+/, '').replace(/\s*(وذلك\s+)?(بنسبة|بإتقان|إتقان).*$/, '').slice(0, 70); }
+  function goalFromLib(item, need) {
+    var g = item.g, les = (g.lessons || []).map(function (l) { return lessonObj(l.topic || shortTopic(l.beh), l.beh, l.proc || PROC_TPL(shortTopic(l.beh), true)); });
+    if (!les.length) {
+      var t = shortTopic(g.text);
+      les = [lessonObj(t, g.text.replace(/بنسبة.*$/, '') + ' بمساعدة المعلم بنسبة لا تقل عن 80%', PROC_TPL(t, false)), lessonObj(t, g.text, PROC_TPL(t, true))];
+    }
+    return { text: g.text, from: '', to: '', src: 'lib', ref: item.lv + ':' + item.i, needs: need ? [need] : [], lessons: les };
+  }
+  function goalFromNeed(need) {
+    return { text: 'أن يتقن الطالب مهارة (' + need + ') بنسبة لا تقل عن 80%', from: '', to: '', src: 'need', needs: [need],
+      lessons: [lessonObj(need, 'أن يؤدي الطالب مهارة (' + need + ') بمساعدة المعلم بنسبة لا تقل عن 80%', PROC_TPL(need, false)),
+                lessonObj(need, 'أن يؤدي الطالب مهارة (' + need + ') باستقلالية بنسبة لا تقل عن 80%', PROC_TPL(need, true))] };
+  }
+  function build(k, needs, opt) {
+    var lg = libGoals(k), goals = [], used = {};
+    (needs || []).forEach(function (n) {
+      var best = 0, picks = [];
+      lg.forEach(function (it) { var s = score(n, it.g.text); if (s > best) { best = s; picks = [it]; } else if (s === best && s > 0) picks.push(it); });
+      if (best >= 3) {
+        var pref = (opt.level || '1') === '1' ? '1' : '2';
+        picks.sort(function (x, y) { return (x.lv === pref ? 0 : 1) - (y.lv === pref ? 0 : 1); });
+        var seen = [], chosen = [];
+        picks.forEach(function (it) { var na = feats(n).a; var sig = feats(it.g.text).a.filter(function (x) { return na.indexOf(x) >= 0; }).sort().join(','); if (seen.indexOf(sig) < 0 && chosen.length < 2) { seen.push(sig); chosen.push(it); } });
+        chosen.forEach(function (it) {
+          var key = it.lv + ':' + it.i;
+          if (used[key] != null) { var gg = goals[used[key]]; if (gg.needs.indexOf(n) < 0) gg.needs.push(n); return; }
+          used[key] = goals.length; goals.push(goalFromLib(it, n));
+        });
+      } else goals.push(goalFromNeed(n));
+    });
+    var lv = opt.level || '1', L = (window.EIEP_LIB || {})[k + '-' + (lv === '1' ? '1' : '2')] || {};
+    var plan = { level: lv, semester: semesterLabel(opt.start), start: opt.start, end: opt.end,
+      long: { text: L.long || ('أن يتقن الطالب مهارات ' + SUBJ[k].name + ' حتى صفه الحالي بنسبة لا تقل عن 80%') },
+      goals: goals, needs: (needs || []).slice(), sign: { teacher: opt.teacher || '', principal: SIGN_DEF.principal, supervisor: SIGN_DEF.supervisor },
+      builtAt: new Date().toISOString() };
+    distribute(plan); return plan;
+  }
+  function distribute(plan) {
+    var days = schoolDays(plan.start, plan.end), all = [];
+    plan.goals.forEach(function (g) { g.lessons.forEach(function (l) { all.push(l); }); });
+    if (!days.length || !all.length) return plan;
+    var n = all.length, per = Math.max(1, Math.floor(days.length / n)), extra = Math.max(0, days.length - per * n), idx = 0;
+    all.forEach(function (l, i) {
+      var span = per + (i < extra ? 1 : 0); var a = Math.min(idx, days.length - 1), b = Math.min(idx + span - 1, days.length - 1);
+      l.from = days[a]; l.to = days[b]; idx += span;
+    });
+    plan.goals.forEach(function (g) { if (g.lessons.length) { g.from = g.lessons[0].from; g.to = g.lessons[g.lessons.length - 1].to; } });
+    return plan;
+  }
+  function toIEP(k, plan, prev) {
+    var old = {}; ((prev && prev.goals) || []).forEach(function (g) { old[g.text] = g.level; });
+    return { name: SUBJ[k].full, icon: SUBJ[k].icon, core: true,
+      plan: { title: 'الخطة التربوية الفردية — ' + SUBJ[k].name + ' (' + (LEVELS[plan.level] || '') + ')', teacher: plan.sign.teacher, from: hijriPlain(plan.start), to: hijriPlain(plan.end), longGoal: plan.long.text, needs: plan.needs || [] },
+      goals: plan.goals.map(function (g) { return { text: g.text, level: old[g.text] || 'none', from: hijriPlain(g.from), to: hijriPlain(g.to), objectives: g.lessons.map(function (l) { return { t: l.beh, d: hijriPlain(l.from) }; }) }; }) };
+  }
+
+  // ---------- واجهة المعلم ----------
+  var ST = { k: 'arabic', D: {}, host: null, dirty: false, open: {} };
+  function getPath(o, p) { return p.split('.').reduce(function (a, k) { return a == null ? a : a[isNaN(k) ? k : +k]; }, o); }
+  function setPath(o, p, v) { var ks = p.split('.'), last = ks.pop(); var t = ks.reduce(function (a, k) { return a[isNaN(k) ? k : +k]; }, o); t[isNaN(last) ? last : +last] = v; }
+
+  function chk(path, arr, opts, name) {
+    return '<div class="ei-chk">' + opts.map(function (o) { var on = (arr || []).indexOf(o) >= 0; return '<label><input type="checkbox" data-arr="' + path + '" value="' + esc(o) + '"' + (on ? ' checked' : '') + '> ' + esc(o) + '</label>'; }).join('') + '</div>';
+  }
+  function rad(path, val, opts) {
+    return '<div class="ei-chk">' + opts.map(function (o) { return '<label><input type="radio" name="r-' + path + '" data-rad="' + path + '" value="' + esc(o) + '"' + (val === o ? ' checked' : '') + '> ' + esc(o) + '</label>'; }).join('') + '</div>';
+  }
+  function css() {
+    if (document.getElementById('ei-css')) return;
+    var s = document.createElement('style'); s.id = 'ei-css';
+    s.textContent = '.ei-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.ei-sub{border:1.5px solid var(--border,#e6ddf3);background:#fff;border-radius:999px;padding:7px 16px;font:800 .9rem inherit;font-family:inherit;cursor:pointer;color:#3F2E63}.ei-sub.on{background:#3F2E63;color:#fff;border-color:#3F2E63}' +
+      '.ei-box{border:1px solid #E6DDF3;border-radius:14px;padding:14px;margin-bottom:12px;background:#fff}.ei-box h4{margin:0 0 8px;color:#3F2E63;font-size:.98rem}' +
+      '.ei-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.ei-grid label,.ei-f label{display:block;font-size:.78rem;font-weight:700;color:#6E5F82;margin-bottom:3px}' +
+      '.ei-in{width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid #E2D8F0;border-radius:9px;font:inherit;font-size:.88rem;background:#fff}.ei-in:focus{outline:2px solid #B9A3DE;border-color:#B9A3DE}textarea.ei-in{resize:vertical;line-height:1.8}' +
+      '.ei-chips{display:flex;flex-wrap:wrap;gap:6px}.ei-chip{font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#FDECEC;color:#9B1C1C}.ei-chip.ok{background:#E7F6EC;color:#14532D}.ei-chip.src{background:#EEF2FF;color:#3730A3}' +
+      '.ei-goal{border:1.5px solid #CDBBEA;border-radius:14px;margin-bottom:14px;overflow:hidden}.ei-gh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:#F3EEFB;padding:10px 12px}.ei-gh b{color:#3F2E63}.ei-num{width:28px;height:28px;border-radius:8px;background:#3F2E63;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-weight:800}' +
+      '.ei-dates{font-size:.78rem;color:#7A5410;background:#FFF5DB;border-radius:8px;padding:2px 8px;font-weight:700}.ei-gb{padding:12px}.ei-les{border:1px dashed #D8CCEE;border-radius:12px;padding:12px;margin-top:10px;background:#FCFBFE}' +
+      '.ei-les>summary{cursor:pointer;list-style:none}.ei-les>summary::-webkit-details-marker{display:none}.ei-les>summary b::before{content:"▸ ";color:#B9A3DE}.ei-les[open]>summary b::before{content:"▾ "}.ei-lh{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:8px}.ei-lh b{color:#6B4C9A}.ei-ic{border:1px solid #E2D8F0;background:#fff;border-radius:8px;padding:4px 9px;cursor:pointer;font-family:inherit;min-height:32px}.ei-ic.del{color:#B42318}' +
+      '.ei-chk{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.84rem}.ei-chk label{display:flex;align-items:center;gap:5px;cursor:pointer}.ei-sec{font-size:.8rem;font-weight:800;color:#3F2E63;margin:10px 0 4px}' +
+      '.ei-row2{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}.ei-note{font-size:.82rem;color:#6E5F82;background:#FBF6EA;border:1px solid #EAD9B0;border-radius:10px;padding:8px 12px;line-height:1.8;margin-bottom:12px}' +
+      '.ei-dirty{font-size:.8rem;font-weight:800;color:#B45309}';
+    document.head.appendChild(s);
+  }
+
+  function CD() { try { return typeof currentDetail !== 'undefined' ? currentDetail : null; } catch (e) { return null; } }
+  function CT() { try { return typeof currentTeacher !== 'undefined' ? currentTeacher : null; } catch (e) { return null; } }
+  function needsOf(k) {
+    var c = CD(); var sw = (c && c.data && c.data.strengths) || {};
+    return ((sw[k] && sw[k].needs) || []).filter(Boolean);
+  }
+  function studentLevel() { var c = CD(); var l = c && c.data && c.data.level; return /^[123]$/.test(String(l)) ? String(l) : '1'; }
+
+  function render() {
+    var h = ST.host; if (!h) return; css();
+    var k = ST.k, P = ST.D[k], needs = needsOf(k), lv = studentLevel(), dd = defaultDates();
+    var bar = '<div class="ei-bar">' + Object.keys(SUBJ).map(function (s) { return '<button type="button" class="ei-sub' + (s === k ? ' on' : '') + '" data-sub="' + s + '">' + SUBJ[s].icon + ' ' + SUBJ[s].name + (ST.D[s] ? ' ✓' : '') + '</button>'; }).join('') +
+      '<span style="flex:1"></span>' + (P ? '<span class="ei-dirty" id="ei-dirty">' + (ST.dirty ? '● تعديلات غير محفوظة' : '') + '</span>' +
+      '<button type="button" class="btn-sm btn-sm-primary" data-act="save">💾 حفظ الخطة</button><button type="button" class="btn-sm btn-sm-outline" data-act="print">🖨️ معاينة وطباعة</button>' : '') + '</div>';
+    var needHTML = needs.length ? '<div class="ei-chips">' + needs.map(function (n) { return '<span class="ei-chip">' + esc(n) + '</span>'; }).join('') + '</div>'
+      : '<div class="ei-note" style="margin:0">لا توجد جوانب احتياج محفوظة لهذه المادة. طبّق اختبار تحديد المستوى أولاً من تبويب «🧪 تحديد المستوى»، أو أضف الاحتياجات يدوياً من «💪 القوة والاحتياج».</div>';
+    if (!P) {
+      h.innerHTML = bar + '<div class="ei-note">تُبنى الخطة آلياً من <b>جوانب الاحتياج</b> لدى الطالب: كل احتياج يُطابَق بالهدف المناسب من مكتبة خطط يسير (لغتي والرياضيات — المستوى الأول والثاني)، وإن لم يوجد هدف مطابق يُنشأ هدف خاص بالمهارة. ثم تُوزَّع الأهداف والخطط التعليمية على أيام الدراسة بين التاريخين. وكل شيء بعدها قابل للتعديل والإضافة.</div>' +
+        '<div class="ei-box"><h4>🎯 جوانب الاحتياج في ' + SUBJ[k].name + ' (' + needs.length + ')</h4>' + needHTML + '</div>' +
+        '<div class="ei-box"><h4>⚙️ إعدادات الخطة</h4><div class="ei-grid">' +
+        '<div><label>مستوى الطالب</label><select class="ei-in" id="ei-lv">' + Object.keys(LEVELS).map(function (x) { return '<option value="' + x + '"' + (x === lv ? ' selected' : '') + '>' + LEVELS[x] + '</option>'; }).join('') + '</select></div>' +
+        '<div><label>بداية الخطة</label><input type="date" class="ei-in" id="ei-st" value="' + dd.start + '"></div>' +
+        '<div><label>نهاية الخطة</label><input type="date" class="ei-in" id="ei-en" value="' + dd.end + '"></div></div>' +
+        '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-sm btn-sm-primary" data-act="build">🪄 بناء الخطة من جوانب الاحتياج</button>' +
+        '<button type="button" class="btn-sm btn-sm-outline" data-act="blank">📄 خطة فارغة أبنيها بنفسي</button></div></div>';
+      return;
+    }
+    var days = schoolDays(P.start, P.end).length, nles = 0; P.goals.forEach(function (g) { nles += g.lessons.length; });
+    var cov = needs.map(function (n) { var on = P.goals.some(function (g) { return (g.needs || []).indexOf(n) >= 0; }); return '<span class="ei-chip' + (on ? ' ok' : '') + '">' + (on ? '✓ ' : '') + esc(n) + '</span>'; }).join('');
+    var out = bar +
+      '<div class="ei-box"><h4>⚙️ بيانات الخطة</h4><div class="ei-grid">' +
+      '<div><label>مستوى الطالب</label><select class="ei-in" data-f="level">' + Object.keys(LEVELS).map(function (x) { return '<option value="' + x + '"' + (x === P.level ? ' selected' : '') + '>' + LEVELS[x] + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>الفصل الدراسي</label><input class="ei-in" data-f="semester" value="' + esc(P.semester) + '"></div>' +
+      '<div><label>بداية الخطة (' + hijri(P.start) + ')</label><input type="date" class="ei-in" data-f="start" value="' + P.start + '"></div>' +
+      '<div><label>نهاية الخطة (' + hijri(P.end) + ')</label><input type="date" class="ei-in" data-f="end" value="' + P.end + '"></div>' +
+      '<div><label>معلم البرنامج</label><input class="ei-in" data-f="sign.teacher" value="' + esc(P.sign.teacher) + '"></div>' +
+      '<div><label>مدير المدرسة</label><input class="ei-in" data-f="sign.principal" value="' + esc(P.sign.principal) + '"></div>' +
+      '<div><label>المشرف التربوي</label><input class="ei-in" data-f="sign.supervisor" value="' + esc(P.sign.supervisor) + '"></div></div>' +
+      '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" class="btn-sm btn-sm-outline" data-act="redist">🔁 إعادة توزيع التواريخ</button><button type="button" class="btn-sm btn-sm-outline" data-act="rebuild">🪄 إعادة البناء من الاحتياجات</button><button type="button" class="btn-sm btn-sm-outline" style="color:#B42318" data-act="delplan">🗑️ حذف الخطة</button>' +
+      '<span style="font-size:.8rem;color:#6E5F82">' + P.goals.length + ' أهداف قصيرة · ' + nles + ' خطة تعليمية · ' + days + ' يوم دراسي</span></div></div>' +
+      (needs.length ? '<div class="ei-box"><h4>🎯 تغطية جوانب الاحتياج</h4><div class="ei-chips">' + cov + '</div></div>' : '') +
+      '<div class="ei-box"><h4>🏁 الهدف بعيد المدى <span class="ei-dates">' + hijri(P.start) + ' ← ' + hijri(P.end) + '</span></h4><textarea class="ei-in" rows="2" data-f="long.text">' + esc(P.long.text) + '</textarea></div>';
+    P.goals.forEach(function (g, gi) {
+      out += '<div class="ei-goal"><div class="ei-gh"><span class="ei-num">' + (gi + 1) + '</span><b>الهدف قصير المدى</b><span class="ei-dates">' + hijri(g.from) + ' ← ' + hijri(g.to) + '</span>' +
+        (g.needs || []).map(function (n) { return '<span class="ei-chip src">احتياج: ' + esc(n) + '</span>'; }).join('') + (g.src === 'lib' ? '<span class="ei-chip ok">من مكتبة الخطط</span>' : '') +
+        '<span style="flex:1"></span><button type="button" class="ei-ic" data-act="gup" data-g="' + gi + '" aria-label="تحريك للأعلى">⬆</button><button type="button" class="ei-ic" data-act="gdn" data-g="' + gi + '" aria-label="تحريك للأسفل">⬇</button><button type="button" class="ei-ic del" data-act="gdel" data-g="' + gi + '">🗑️ حذف الهدف</button></div>' +
+        '<div class="ei-gb"><textarea class="ei-in" rows="2" data-f="goals.' + gi + '.text">' + esc(g.text) + '</textarea>';
+      g.lessons.forEach(function (l, li) {
+        var p = 'goals.' + gi + '.lessons.' + li;
+        var ok = gi + '-' + li;
+        out += '<details class="ei-les" data-open="' + ok + '"' + (ST.open[ok] ? ' open' : '') + '><summary class="ei-lh"><b>📘 الخطة التعليمية ' + (gi + 1) + '-' + (li + 1) + ' <span class="ei-dates">' + hijri(l.from) + ' ← ' + hijri(l.to) + '</span> <span style="font-weight:600;color:#5E5072;font-size:.82rem">' + esc((l.topic || l.beh || '').slice(0, 60)) + '</span></b><span><button type="button" class="ei-ic" data-act="lup" data-g="' + gi + '" data-l="' + li + '" aria-label="للأعلى">⬆</button> <button type="button" class="ei-ic" data-act="ldn" data-g="' + gi + '" data-l="' + li + '" aria-label="للأسفل">⬇</button> <button type="button" class="ei-ic del" data-act="ldel" data-g="' + gi + '" data-l="' + li + '">🗑️</button></span></summary>' +
+          '<div class="ei-row2"><div class="ei-f"><label>الموضوع</label><input class="ei-in" data-f="' + p + '.topic" value="' + esc(l.topic) + '"></div>' +
+          '<div class="ei-f ei-grid" style="gap:8px"><div><label>من</label><input type="date" class="ei-in" data-f="' + p + '.from" value="' + esc(l.from) + '"></div><div><label>إلى</label><input type="date" class="ei-in" data-f="' + p + '.to" value="' + esc(l.to) + '"></div></div></div>' +
+          '<div class="ei-f" style="margin-top:8px"><label>الهدف السلوكي (التدريسي)</label><textarea class="ei-in" rows="2" data-f="' + p + '.beh">' + esc(l.beh) + '</textarea></div>' +
+          '<div class="ei-f" style="margin-top:8px"><label>العرض (خطوات التدريس)</label><textarea class="ei-in" rows="7" data-f="' + p + '.proc">' + esc(l.proc) + '</textarea></div>' +
+          '<div class="ei-sec">طرق التدريس</div>' + chk(p + '.methods', l.methods, METHODS) +
+          '<div class="ei-row2"><div><div class="ei-sec">الوسائل التعليمية</div>' + chk(p + '.aids', l.aids, AIDS) + '</div><div><div class="ei-sec">أساليب التعزيز</div>' + chk(p + '.reinf', l.reinf, REINF) + '<div class="ei-sec">أساليب التقييم</div>' + chk(p + '.assess', l.assess, ASSESS) + '</div></div>' +
+          '<div class="ei-row2"><div><div class="ei-sec">التقييم</div>' + rad(p + '.eval', l.eval, EVALS) + '</div><div><div class="ei-sec">التقويم النهائي للهدف</div>' + rad(p + '.final', l.final, FINALS) + '<input class="ei-in" style="margin-top:6px" placeholder="ملاحظات التقويم" data-f="' + p + '.finalNote" value="' + esc(l.finalNote) + '"></div></div>' +
+          '<div class="ei-row2" style="margin-top:8px"><div class="ei-f"><label>الواجب المنزلي</label><textarea class="ei-in" rows="2" data-f="' + p + '.hw">' + esc(l.hw) + '</textarea></div><div class="ei-f"><label>الملاحظات</label><textarea class="ei-in" rows="2" data-f="' + p + '.notes">' + esc(l.notes) + '</textarea></div></div></details>';
+      });
+      out += '<button type="button" class="btn-sm btn-sm-outline" style="margin-top:10px" data-act="ladd" data-g="' + gi + '">➕ إضافة خطة تعليمية (هدف سلوكي)</button></div></div>';
+    });
+    var opts = libGoals(k).map(function (it) { return '<option value="' + it.lv + ':' + it.i + '">' + LEVELS[it.lv] + ' — ' + esc(it.g.text.slice(0, 90)) + '</option>'; }).join('');
+    out += '<div class="ei-box"><h4>➕ إضافة هدف قصير المدى</h4><div style="display:flex;gap:8px;flex-wrap:wrap"><select class="ei-in" id="ei-libsel" style="flex:1;min-width:220px">' + opts + '</select><button type="button" class="btn-sm btn-sm-primary" data-act="addlib">إضافة من مكتبة الخطط</button><button type="button" class="btn-sm btn-sm-outline" data-act="addnew">هدف جديد فارغ</button></div>' +
+      '<div style="font-size:.78rem;color:#6E5F82;margin-top:6px">بعد الإضافة اضغط «🔁 إعادة توزيع التواريخ» لتوزيع الخطة من جديد.</div></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn-sm btn-sm-primary" data-act="save">💾 حفظ الخطة</button><button type="button" class="btn-sm btn-sm-outline" data-act="print">🖨️ معاينة وطباعة</button></div>';
+    h.innerHTML = out;
+  }
+  function markDirty() { ST.dirty = true; var d = document.getElementById('ei-dirty'); if (d) d.textContent = '● تعديلات غير محفوظة'; }
+
+  function bind(h) {
+    h.addEventListener('toggle', function (e) { var d = e.target; if (d.dataset && d.dataset.open) ST.open[d.dataset.open] = d.open; }, true);
+    h.addEventListener('input', function (e) {
+      var t = e.target, P = ST.D[ST.k]; if (!P) return;
+      if (t.dataset.f) { setPath(P, t.dataset.f, t.value); markDirty(); }
+    });
+    h.addEventListener('change', function (e) {
+      var t = e.target, P = ST.D[ST.k]; if (!P) return;
+      if (t.dataset.arr) {
+        var arr = getPath(P, t.dataset.arr) || []; var i = arr.indexOf(t.value);
+        if (t.checked && i < 0) arr.push(t.value); if (!t.checked && i >= 0) arr.splice(i, 1); setPath(P, t.dataset.arr, arr); markDirty();
+      } else if (t.dataset.rad) { setPath(P, t.dataset.rad, t.value); markDirty(); }
+      else if (t.dataset.f && /(\.from|\.to|^start|^end|^level)$/.test(t.dataset.f)) {
+        setPath(P, t.dataset.f, t.value);
+        P.goals.forEach(function (g) { if (g.lessons.length) { g.from = g.lessons[0].from; g.to = g.lessons[g.lessons.length - 1].to; } });
+        markDirty(); render();
+      }
+    });
+    h.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-act],[data-sub]'); if (!b) return;
+      if (b.closest('summary')) e.preventDefault();
+      if (b.dataset.sub) { ST.k = b.dataset.sub; render(); return; }
+      var a = b.dataset.act, k = ST.k, P = ST.D[k], gi = +b.dataset.g, li = +b.dataset.l;
+      var teacherName = (CT() && CT().name) || '';
+      if (a === 'build' || a === 'blank') {
+        var st = document.getElementById('ei-st').value, en = document.getElementById('ei-en').value, lv = document.getElementById('ei-lv').value;
+        if (!st || !en || st > en) { tst('⚠️ تحقق من تاريخي بداية الخطة ونهايتها'); return; }
+        ST.D[k] = build(k, a === 'build' ? needsOf(k) : [], { level: lv, start: st, end: en, teacher: teacherName });
+        markDirty(); render(); tst(a === 'build' ? '🪄 تم بناء الخطة من جوانب الاحتياج — راجعها ثم اضغط حفظ' : '📄 تم إنشاء خطة فارغة'); return;
+      }
+      if (!P) return;
+      if (a === 'save') { save(); return; }
+      if (a === 'print') { printPlan(studentInfo(), P, k); return; }
+      if (a === 'redist') { distribute(P); markDirty(); render(); tst('🔁 أُعيد توزيع التواريخ على ' + schoolDays(P.start, P.end).length + ' يوماً دراسياً'); return; }
+      if (a === 'rebuild') { if (!confirm('إعادة بناء الخطة من جوانب الاحتياج الحالية؟ ستُستبدل الأهداف والخطط التعليمية الحالية.')) return; var keep = P.sign; ST.D[k] = build(k, needsOf(k), { level: P.level, start: P.start, end: P.end, teacher: keep.teacher }); ST.D[k].sign = keep; markDirty(); render(); return; }
+      if (a === 'delplan') { if (!confirm('حذف خطة ' + SUBJ[k].name + ' من ملف الطالب؟')) return; delete ST.D[k]; save(true); return; }
+      if (a === 'gdel') { if (!confirm('حذف هذا الهدف وخططه التعليمية؟')) return; P.goals.splice(gi, 1); }
+      if (a === 'gup' && gi > 0) P.goals.splice(gi - 1, 0, P.goals.splice(gi, 1)[0]);
+      if (a === 'gdn' && gi < P.goals.length - 1) P.goals.splice(gi + 1, 0, P.goals.splice(gi, 1)[0]);
+      if (a === 'ldel') { if (!confirm('حذف هذه الخطة التعليمية؟')) return; P.goals[gi].lessons.splice(li, 1); }
+      if (a === 'lup' && li > 0) { var L = P.goals[gi].lessons; L.splice(li - 1, 0, L.splice(li, 1)[0]); }
+      if (a === 'ldn') { var L2 = P.goals[gi].lessons; if (li < L2.length - 1) L2.splice(li + 1, 0, L2.splice(li, 1)[0]); }
+      if (a === 'ladd') { ST.open[gi + '-' + P.goals[gi].lessons.length] = true; }
+      if (a === 'ladd') { var g = P.goals[gi], t = shortTopic(g.text), last = g.lessons[g.lessons.length - 1]; var nl = lessonObj(t, g.text, PROC_TPL(t, true)); nl.from = last ? last.to : P.start; nl.to = nl.from; g.lessons.push(nl); }
+      if (a === 'addlib') { var v = document.getElementById('ei-libsel').value.split(':'), it = libGoals(k).find(function (x) { return x.lv === v[0] && String(x.i) === v[1]; }); if (it) P.goals.push(goalFromLib(it, null)); tst('➕ أُضيف الهدف — اضغط «إعادة توزيع التواريخ»'); }
+      if (a === 'addnew') { var ng = { text: 'أن ...', from: '', to: '', src: 'custom', needs: [], lessons: [lessonObj('', 'أن ...', PROC_TPL('المهارة', true))] }; P.goals.push(ng); }
+      P.goals.forEach(function (g) { if (g.lessons.length) { g.from = g.lessons[0].from; g.to = g.lessons[g.lessons.length - 1].to; } });
+      markDirty(); render();
+    });
+  }
+  function tst(m) { if (typeof showToast === 'function') showToast(m); }
+  function studentInfo() {
+    var c = CD() || {}, i = c.info || {}, d = c.data || {};
+    return { name: i.name || d.name || '', grade: i.grade || d.grade || '' };
+  }
+  async function save(silentDel) {
+    var d = currentDetail.data || {}, plans = clone(ST.D);
+    var iep = clone(d.iep || {});
+    Object.keys(SUBJ).forEach(function (k) { if (plans[k]) { plans[k].updatedAt = new Date().toISOString(); iep[k] = toIEP(k, plans[k], (d.iep || {})[k]); } });
+    var merged = await saveStudentData(currentDetail.program, currentDetail.pin, { iepPlan: plans, iep: iep });
+    if (merged) {
+      currentDetail.data = merged; ST.dirty = false; render();
+      tst(silentDel ? '🗑️ تم حذف الخطة' : '✅ حُفظت الخطة، وظهرت أهدافها في «تقييم الأهداف» وصفحة ولي الأمر');
+      try { if (typeof renderIEPEval === 'function') renderIEPEval(); } catch (e) {}
+    } else tst('⚠️ تعذّر الحفظ، حاول مرة أخرى');
+  }
+
+  function mountTeacher(hostId) {
+    var h = document.getElementById(hostId); if (!h) return;
+    ST.host = h; ST.dirty = false;
+    ST.D = clone((currentDetail.data && currentDetail.data.iepPlan) || {});
+    ST.k = ST.D.arabic || !ST.D.math ? 'arabic' : 'math';
+    if (!h.dataset.bound) { bind(h); h.dataset.bound = '1'; }
+    render();
+  }
+
+  // ---------- الطباعة بنفس نموذج الخطة ----------
+  function box(on) { return on ? '☑' : '☐'; }
+  function printHTML(stu, P, k) {
+    var base = (location.href.replace(/[^/]*$/, '')) + 'assets/plans/img/';
+    var subj = SUBJ[k].name, lvl = LEVELS[P.level] || '';
+    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>قسم ذوي الإعاقة<br>متوسطة مكة المكرمة<br>برنامج يسير التعليمي</td><td class="hc"><img src="' + base + 'moe.jpg" alt="وزارة التعليم"></td><td class="hl"><img src="' + base + 'vision.jpg" alt="رؤية 2030"><br><img src="' + base + 'school.jpg" alt="متوسطة مكة المكرمة"></td></tr></table>';
+    var cover = '<section class="pg cover">' + head + '<h1>الخطة التربوية الفردية</h1><h2>' + subj + '</h2><h3>( برنامج يسير التعليمي )</h3><p class="sem">' + esc(P.semester) + '</p><p class="lv">' + lvl + '</p>' +
+      (stu.name ? '<table class="stu"><tr><th>اسم الطالب</th><td>' + esc(stu.name) + '</td><th>الصف</th><td>' + esc(stu.grade) + '</td></tr></table>' : '') +
+      (k === 'arabic' ? '<img class="art" src="' + base + 'abt.png" alt="">' : '<div class="art num"><span style="color:#E8590C">١</span> <span style="color:#2F9E44">٢</span> <span style="color:#1C7ED6">٣</span></div>') + '</section>';
+    var prog = '<section class="pg">' + head + '<h2 class="pt">البرنامج التربوي الفردي لمادة ( <span>' + subj + '</span> )</h2><p class="sem2">' + esc(P.semester) + '</p><p class="lv">' + lvl + '</p>' +
+      '<table class="g lg"><tr><th rowspan="2" class="n">الرقم</th><th rowspan="2">الأهداف بعيدة المدى</th><th colspan="2">الفترة الزمنية لتحقيق الهدف</th></tr><tr><th class="d">من</th><th class="d">إلى</th></tr>' +
+      '<tr><td class="n">1</td><td>' + esc(P.long.text) + '</td><td class="d">' + hijri(P.start) + '</td><td class="d">' + hijri(P.end) + '</td></tr></table>' +
+      '<table class="g sg"><tr><th rowspan="2" class="n">الرقم</th><th rowspan="2">الأهداف قصيرة المدى</th><th colspan="2">الفترة الزمنية لتحقيق الهدف</th></tr><tr><th class="d">من</th><th class="d">إلى</th></tr>' +
+      P.goals.map(function (g, i) { return '<tr><td class="n">' + (i + 1) + '</td><td>' + esc(g.text) + '</td><td class="d">' + hijri(g.from) + '</td><td class="d">' + hijri(g.to) + '</td></tr>'; }).join('') + '</table></section>';
+    var les = '';
+    P.goals.forEach(function (g) {
+      g.lessons.forEach(function (l) {
+        les += '<section class="pg">' + head + '<h2 class="tt">الخطـــة التعـليـمـيــة</h2>' +
+          '<table class="l"><tr><th class="k">المادة</th><td class="sb">' + subj + '</td><th class="k2">الموضوع</th><td class="tp">' + esc(l.topic) + '</td></tr>' +
+          '<tr><th class="k">الهدف قصير المدى</th><td colspan="3">' + esc(g.text) + '</td></tr>' +
+          '<tr><th class="k">المدة</th><td colspan="3">من: <b>' + hijri(l.from) + '</b> &nbsp;&nbsp; إلى: <b>' + hijri(l.to) + '</b></td></tr></table>' +
+          '<table class="l gr"><tr><th>الأهداف السلوكية (التدريسية)</th><th style="width:38%">التقييم</th></tr><tr><td>' + esc(l.beh) + '</td><td class="cb">' + EVALS.map(function (x) { return box(l.eval === x) + ' ' + x; }).join(' &nbsp; ') + '</td></tr></table>' +
+          '<table class="l or"><tr><th>العرض</th><th style="width:19%">طرق التدريس</th></tr><tr><td class="proc">' + esc(l.proc).replace(/\n/g, '<br>') + '</td><td class="cbv">' + METHODS.map(function (x) { return box((l.methods || []).indexOf(x) >= 0) + ' ' + x; }).join('<br>') + '</td></tr></table>' +
+          '<table class="l yl"><tr><th>الوسائل التعليمية</th><th>أساليب التعزيز</th><th>أساليب التقييم</th><th>التقويم النهائي للأهداف</th></tr><tr>' +
+          '<td class="cbv">' + AIDS.map(function (x) { return box((l.aids || []).indexOf(x) >= 0) + ' ' + x; }).join('<br>') + '</td>' +
+          '<td class="cbv">' + REINF.map(function (x) { return box((l.reinf || []).indexOf(x) >= 0) + ' ' + x; }).join('<br>') + '</td>' +
+          '<td class="cbv">' + ASSESS.map(function (x) { return box((l.assess || []).indexOf(x) >= 0) + ' ' + x; }).join('<br>') + '</td>' +
+          '<td class="cbv">' + FINALS.map(function (x) { return box(l.final === x) + ' ' + x; }).join(' &nbsp; ') + '<br>ملاحظات: ' + esc(l.finalNote) + '</td></tr></table>' +
+          '<table class="l bl"><tr><th>الواجب المنزلي</th><th>الملاحظات</th></tr><tr><td class="tall">' + esc(l.hw) + '</td><td class="tall">' + esc(l.notes) + '</td></tr></table>' +
+          '<table class="l sig"><tr><th>معلم البرنامج</th><td>' + esc(P.sign.teacher) + '</td><th class="s">التوقيع</th><td class="sv"></td></tr><tr><th>مدير المدرسة</th><td>' + esc(P.sign.principal) + '</td><th class="s">التوقيع</th><td class="sv"></td></tr><tr><th>المشرف التربوي</th><td>' + esc(P.sign.supervisor) + '</td><th class="s">التوقيع</th><td class="sv"></td></tr></table></section>';
+      });
+    });
+    var cssP = '@page{size:A4;margin:10mm}*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,Arial,sans-serif;color:#111;direction:rtl;background:#ECE8F3}' +
+      '.tools{position:sticky;top:0;z-index:5;background:#2E2148;color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}.tools button{font:800 .95rem Cairo,Tahoma,sans-serif;border:0;border-radius:10px;padding:9px 18px;cursor:pointer;background:#E8C77A;color:#2E2148}' +
+      '.pg{width:190mm;min-height:270mm;margin:12px auto;background:#fff;padding:8mm;border:2px dashed #E8A55A;page-break-after:always;break-after:page;position:relative}' +
+      '.hd{width:100%;border-collapse:collapse;margin-bottom:6px}.hd td{vertical-align:middle;border:0}.hr{font-weight:800;font-size:12.5px;line-height:1.55;text-align:center;width:36%}.hc{text-align:center}.hc img{height:70px}.hl{text-align:center;width:28%}.hl img{height:46px;margin:2px}' +
+      '.cover h1{text-align:center;color:#E8590C;font-size:40px;margin:60px 0 6px}.cover h2{text-align:center;color:#1C7ED6;font-size:32px;margin:6px 0}.cover h3{text-align:center;font-size:24px;margin:6px 0}.sem{text-align:center;font-size:20px;font-weight:800}.lv{text-align:center;color:#D4A017;font-weight:900;font-size:18px;margin:6px 0 14px}' +
+      '.stu{margin:18px auto;border-collapse:collapse;font-size:15px}.stu th,.stu td{border:1.5px solid #333;padding:6px 14px}.stu th{background:#F3EEFB}.art{display:block;margin:40px auto 0;width:260px}.art.num{text-align:center;font-size:96px;font-weight:900;width:auto}' +
+      '.pt{text-align:center;font-size:24px;margin:10px 0 2px}.pt span{color:#1C7ED6}.sem2{text-align:center;font-weight:800;margin:2px 0}.tt{text-align:center;font-size:24px;letter-spacing:2px;margin:6px 0 8px}' +
+      'table.g,table.l{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}table.g th,table.g td,table.l th,table.l td{border:1.5px solid #222;padding:5px 7px;vertical-align:top;line-height:1.7}' +
+      '.lg th{background:#F4B183}.sg th{background:#9DC3E6}.g .n{width:40px;text-align:center;font-weight:800}.g td.n{background:#F8CBAD}.sg td.n{background:#BDD7EE}.g .d{width:88px;text-align:center;font-size:12px}.g td{font-weight:700}' +
+      '.l .k{background:#F2DCDB;width:16%}.l .k2{background:#F2DCDB;width:11%}.l .sb{color:#1C7ED6;font-weight:800;text-align:center;width:22%}.l .tp{color:#C00000;font-weight:800}' +
+      '.gr th{background:#C5E0B3}.or th{background:#F8CBAD}.yl th{background:#FFD966}.bl th{background:#B4C6E7}.sig th{background:#A9D08E;width:16%}.sig .s{background:#FFC000;width:9%}.sig .sv{width:18%}' +
+      '.cb{font-weight:700}.cbv{font-size:12px;font-weight:700;line-height:1.9}.proc{font-size:12.5px;line-height:1.9}.tall{height:60px}' +
+      '@media print{body{background:#fff}.tools{display:none}.pg{margin:0;border:0;width:auto;min-height:auto;padding:0}}';
+    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>الخطة التربوية الفردية — ' + esc(subj) + ' — ' + esc(stu.name) + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap"><style>' + cssP + '</style></head><body>' +
+      '<div class="tools"><span>الخطة التربوية الفردية — ' + esc(subj) + (stu.name ? ' — ' + esc(stu.name) : '') + '</span><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>' + cover + prog + les + '</body></html>';
+  }
+  function printPlan(stu, P, k) {
+    var w = window.open('', '_blank');
+    if (!w) { tst('⚠️ اسمح بالنوافذ المنبثقة لعرض الخطة'); return; }
+    w.document.open(); w.document.write(printHTML(stu, P, k)); w.document.close();
+  }
+
+  // ---------- عرض ولي الأمر (للاطلاع فقط) ----------
+  function parentHTML(data) {
+    var plans = (data && data.iepPlan) || {}, ks = Object.keys(SUBJ).filter(function (k) { return plans[k] && plans[k].goals && plans[k].goals.length; });
+    if (!ks.length) return '';
+    window.__EIEP_P = { plans: plans, stu: { name: data.name || '', grade: data.grade || '' } };
+    return '<div class="pdf-section" id="eiep-parent" style="margin-bottom:16px"><div class="pdf-section-title">📘 الخطة التربوية الفردية الإلكترونية</div>' +
+      ks.map(function (k) {
+        var P = plans[k];
+        return '<div style="border:1px solid #E6DDF3;border-radius:12px;padding:12px 14px;margin-top:10px;background:#fff">' +
+          '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><b style="color:#3F2E63">' + SUBJ[k].icon + ' ' + SUBJ[k].name + ' — ' + (LEVELS[P.level] || '') + '</b><span style="font-size:.78rem;color:#7A5410;background:#FFF5DB;border-radius:8px;padding:2px 8px;font-weight:700">' + hijri(P.start) + ' ← ' + hijri(P.end) + '</span></div>' +
+          '<div style="font-size:.86rem;margin:8px 0;line-height:1.9"><b>الهدف بعيد المدى:</b> ' + esc(P.long.text) + '</div>' +
+          '<ol style="margin:0;padding-inline-start:20px;font-size:.86rem;line-height:1.9">' + P.goals.map(function (g) { return '<li>' + esc(g.text) + ' <span style="color:#7A5410;font-size:.76rem">(' + hijri(g.from) + ' ← ' + hijri(g.to) + ')</span></li>'; }).join('') + '</ol>' +
+          '<button type="button" class="btn-pdf btn-pdf-primary" style="margin-top:10px;border:0;cursor:pointer;font-family:inherit" onclick="EIEP.printParent(\'' + k + '\')">📄 عرض الخطة كاملة / طباعة</button></div>';
+      }).join('') + '</div>';
+  }
+
+  window.EIEP = {
+    mountTeacher: mountTeacher, build: build, distribute: distribute, hijri: hijri, printPlan: printPlan, printHTML: printHTML, parentHTML: parentHTML,
+    printParent: function (k) { var x = window.__EIEP_P; if (x && x.plans[k]) printPlan(x.stu, x.plans[k], k); },
+    _score: score
+  };
+})();

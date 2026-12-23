@@ -601,11 +601,11 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
       <div class="student-detail-head" id="sd-head"></div>
 
       <div class="tabs" id="detail-tabs">
-        <button class="tab-btn active" onclick="openDetailTab('iep',this)">🎯 تقييم الأهداف</button>
-        <button class="tab-btn" id="diag-detail-btn" style="display:none;" onclick="openDetailTab('diag',this)">🧪 تحديد المستوى</button>
-        <button class="tab-btn" onclick="openDetailTab('performance',this)">📏 مستوى الأداء</button>
+        <button class="tab-btn active" id="diag-detail-btn" onclick="openDetailTab('diag',this)">🧪 تحديد المستوى</button>
         <button class="tab-btn" onclick="openDetailTab('strengths',this)">💪 القوة والاحتياج</button>
+        <button class="tab-btn" id="eiep-detail-btn" style="display:none;" onclick="openDetailTab('eiep',this)">📘 الخطة التربوية الفردية</button>
         <button class="tab-btn" onclick="openDetailTab('files',this)">📎 الخطط والتقارير</button>
+        <button class="tab-btn" onclick="openDetailTab('iep',this)">🎯 تقييم الأهداف</button>
         <button class="tab-btn" onclick="openDetailTab('reinforce',this)">🏆 لوحة التعزيز</button>
       </div>
 
@@ -617,6 +617,14 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
             <button class="btn-sm btn-sm-primary" onclick="saveIEPEval()">💾 حفظ التقييم</button>
           </div>
           <div class="s-card-body" id="iep-eval-content"></div>
+        </div>
+      </div>
+
+      <!-- الخطة التربوية الفردية الإلكترونية (يسير) -->
+      <div class="tab-pane" id="detail-tab-eiep">
+        <div class="s-card">
+          <div class="s-card-head"><span>📘 الخطة التربوية الفردية الإلكترونية</span></div>
+          <div class="s-card-body" id="eiep-host"></div>
         </div>
       </div>
 
@@ -1042,10 +1050,13 @@ async function openStudentDetail(program, pin) {
   { const l = document.getElementById('main-tab-lvl'); if (l) l.classList.remove('active'); }
   document.getElementById('student-detail').style.display = 'block';
 
-  document.querySelectorAll('#detail-tabs .tab-btn').forEach((b,i) => b.classList.toggle('active', i===0));
-  document.querySelectorAll('#student-detail .tab-pane').forEach((p,i) => p.classList.toggle('active', i===0));
+  { const fb = [...document.querySelectorAll('#detail-tabs .tab-btn')].find(b => b.style.display !== 'none');
+    const m = fb && (fb.getAttribute('onclick') || '').match(/openDetailTab\('(\w+)'/);
+    if (m) openDetailTab(m[1], fb); }
 
   { const b = document.getElementById('diag-detail-btn'); if (b) b.style.display = ''; }
+  { const eb = document.getElementById('eiep-detail-btn'); if (eb) eb.style.display = program === 'yaseer' ? '' : 'none';
+    if (program === 'yaseer' && window.EIEP) { try { EIEP.mountTeacher('eiep-host'); } catch (e) { console.error(e); } } }
   renderIEPEval();
   renderDiagEditor();
   renderPerformanceEditor();
@@ -2441,6 +2452,8 @@ function dgPrintResult() {
 <script src="assets/js/diagnostic-data.js"></script>
 <script src="assets/js/diag-tests.js"></script>
 <script src="assets/js/diag-runner.js"></script>
+<script src="assets/js/iep-lib.js"></script>
+<script src="assets/js/iep-builder.js"></script>
 <script src="assets/js/ann-admin.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/teacher-tools.js" defer></script>
