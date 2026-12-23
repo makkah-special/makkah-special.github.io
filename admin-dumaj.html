@@ -4969,6 +4969,7 @@ async function uploadFile(key, pin) {
       document.getElementById(`fname-${key}`).textContent = fileName;
       btn.textContent = '✅ تم الرفع';
       document.getElementById(`del-btn-${key}`).style.display = 'block';
+      if (window.MK_REPORTS) MK_REPORTS.setIndex('dumaj', pin, key, { ext: ext, name: file.name, date: new Date().toLocaleDateString('ar-SA-u-nu-latn'), by: 'مشرف البرنامج' });
     } else {
       const err = await res.text();
       showStatus(key, 'error', '❌ فشل الرفع — حاول مرة أخرى');
@@ -5003,6 +5004,7 @@ async function deleteFile(key, pin) {
         deleted = true;
         showStatus(key, 'error', '🗑️ تم حذف الملف بنجاح');
         document.getElementById(`del-btn-${key}`).style.display = 'none';
+        if (window.MK_REPORTS) MK_REPORTS.setIndex('dumaj', pin, key, null);
         document.getElementById(`fname-${key}`).textContent = `${key}-${pin}.pdf`;
         clearFile(key);
         break;
@@ -5655,5 +5657,6 @@ async function deleteMeetingFromAdmin(id) {
 <script src="assets/js/ann-admin.js"></script>
 <script src="assets/js/admin-status.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
+<script src="assets/js/report-types.js"></script>
 </body>
 </html>

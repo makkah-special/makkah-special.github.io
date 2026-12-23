@@ -2269,7 +2269,14 @@ const PERIODS = [
 const TEACHERS_TBL = [
   { key: 'saad',   name: 'سعد الزهراني',  color: '#3F2E63', accent: '#8B6ABF', light: '#e8f0fa' },
   { key: 'husain', name: 'حسين الكبيشي', color: '#129E7C', accent: '#15803d', light: '#e8f7f1' },
+  { key: 'rami',   name: 'رامي المالكي',  color: '#B45309', accent: '#D97706', light: '#FEF3C7' },
 ];
+// الخلية تدعم أكثر من معلم في نفس الحصة: { list: [{teacher, students:[{name, subject}]}] } (والصيغة القديمة {teacher, students} مدعومة)
+function ttList(cell) {
+  if (!cell) return [];
+  if (Array.isArray(cell.list)) return cell.list.filter(e => e && e.teacher);
+  return cell.teacher ? [{ teacher: cell.teacher, students: cell.students || [] }] : [];
+}
 const SUBJECTS_LIST = ['لغة عربية', 'رياضيات'];
 const TIMETABLE_KEY = 'yaseer_timetable_v4'; // للـ cache المحلي فقط
 const SB_TIMETABLE_KEY = 'yaseer_timetable_main'; // المفتاح في Supabase
@@ -2319,31 +2326,28 @@ function getEmptyTimetable() {
   return t;
 }
 
+// الجدول الافتراضي 1448هـ — توزيع طلاب يسير على ثلاثة معلمين (لكل مجموعة: حصتان لغتي + حصتان رياضيات أسبوعياً)
+const TT_VERSION = 3;
+const YASEER_GROUPS = {
+  saad:   [['أمجد مرزوق علي المحوري', 'محمد عمر محمد بلقاسم الحرازي'], ['إياد خليل الطاهر مصطفى', 'عبدالله قائد عبدالله الشهراني']],
+  husain: [['محمد علي غرم الله الشمراني', 'بسام خالد عبدالرحمن المالكي'], ['وسام عوض بن شنان السهيمي', 'حسن صالح حسن الزهراني']],
+  rami:   [['مراد علي طلميس المنتشري', 'فيصل حاتم حامد الغامدي'], ['عبدالرحمن توفيق علوان مقري', 'محمد فارس صالح الغامدي']]
+};
+const YASEER_SLOTS = { saad: [2, 4], husain: [3, 5], rami: [1, 3] };
 function getDefaultTimetable() {
   const t = getEmptyTimetable();
-  const fill = (day, period, teacher, students) => {
-    t[day][period] = { teacher, students };
+  const add = (day, period, teacher, names, subject) => {
+    const c = t[day][period]; if (!Array.isArray(c.list)) { t[day][period] = { list: [] }; }
+    t[day][period].list.push({ teacher, students: names.map(n => ({ name: n, subject })) });
   };
-  // أ. سعد الزهراني
-  fill('الأحد',    2, 'saad',   [{name:'أمجد المحوري',        subject:'لغة عربية'}]);
-  fill('الأحد',    3, 'saad',   [{name:'فارس القحطاني',       subject:'لغة عربية'}, {name:'عبدالمجيد الهلالي', subject:'لغة عربية'}]);
-  fill('الأحد',    4, 'saad',   [{name:'مسفر القحطاني',       subject:'رياضيات'}]);
-  fill('الاثنين',  3, 'saad',   [{name:'مسفر القحطاني',       subject:'رياضيات'}]);
-  fill('الثلاثاء', 3, 'saad',   [{name:'فارس القحطاني',       subject:'لغة عربية'}, {name:'عبدالمجيد الهلالي', subject:'لغة عربية'}]);
-  fill('الأربعاء', 3, 'saad',   [{name:'فارس القحطاني',       subject:'رياضيات'}]);
-  fill('الأربعاء', 4, 'saad',   [{name:'مسفر القحطاني',       subject:'رياضيات'}]);
-  fill('الخميس',   3, 'saad',   [{name:'مسفر القحطاني',       subject:'لغة عربية'}]);
-  fill('الخميس',   4, 'saad',   [{name:'طلال العصماني',       subject:'لغة عربية'}, {name:'عبدالله الزهراني',  subject:'لغة عربية'}]);
-  // أ. حسين الكبيشي
-  fill('الأحد',    5, 'husain', [{name:'محمد الشمراني',       subject:'لغة عربية'}, {name:'وسام السهيمي',      subject:'لغة عربية'}]);
-  fill('الاثنين',  2, 'husain', [{name:'حسن الزهراني',        subject:'لغة عربية'}]);
-  fill('الاثنين',  5, 'husain', [{name:'محمد الشمراني',       subject:'رياضيات'},   {name:'وسام السهيمي',      subject:'رياضيات'}]);
-  fill('الثلاثاء', 2, 'husain', [{name:'بسام المالكي',        subject:'لغة عربية'}]);
-  fill('الثلاثاء', 4, 'husain', [{name:'مراد المنتشري',       subject:'رياضيات'},   {name:'فيصل الغامدي',      subject:'رياضيات'}]);
-  fill('الثلاثاء', 5, 'husain', [{name:'عبدالرحمن مقري',     subject:'لغة عربية'}, {name:'محمد الغامدي',      subject:'لغة عربية'}]);
-  fill('الأربعاء', 2, 'husain', [{name:'بسام المالكي',        subject:'رياضيات'}]);
-  fill('الأربعاء', 5, 'husain', [{name:'محمد الغامدي',        subject:'رياضيات'}]);
-  fill('الخميس',   2, 'husain', [{name:'حسن الزهراني',        subject:'رياضيات'}]);
+  Object.keys(YASEER_GROUPS).forEach(k => {
+    const [p1, p2] = YASEER_SLOTS[k], [g1, g2] = YASEER_GROUPS[k];
+    add('الأحد', p1, k, g1, 'لغة عربية'); add('الثلاثاء', p1, k, g1, 'لغة عربية');
+    add('الاثنين', p1, k, g1, 'رياضيات');  add('الأربعاء', p1, k, g1, 'رياضيات');
+    add('الأحد', p2, k, g2, 'لغة عربية'); add('الثلاثاء', p2, k, g2, 'لغة عربية');
+    add('الاثنين', p2, k, g2, 'رياضيات');  add('الخميس', p1, k, g2, 'رياضيات');
+  });
+  t._v = TT_VERSION;
   return t;
 }
 
@@ -2355,23 +2359,15 @@ let isSummerMode = false; // حالة الوضع صيفي/شتوي
 async function renderSchedule() {
   // إعادة تحميل البيانات الافتراضية دائماً إذا كانت الأسماء قديمة
   const loaded = await loadTimetable();
-  if (loaded) {
-    // فحص إذا كانت الأسماء قديمة (مختصرة)
-    const allNames = Object.values(loaded).flatMap(day => Object.values(day)).flatMap(cell => cell.students || []).map(s => s.name);
-    const hasOldNames = allNames.some(n => ['أمجد المحوري','فارس القحطاني','مسفر القحطاني','محمد الشمراني','حسن الزهراني','بسام المالكي','مراد المنتشري','فيصل الغامدي','عبدالرحمن مقري','محمد الغامدي','وسام السهيمي','طلال العصماني','عبدالله الزهراني'].includes(n));
-    timetableData = hasOldNames ? getDefaultTimetable() : loaded;
-    if (hasOldNames) await saveTimetable(timetableData);
-  } else {
-    timetableData = getDefaultTimetable();
-  }
+  if (loaded && loaded._v === TT_VERSION) timetableData = loaded;
+  else { timetableData = getDefaultTimetable(); await saveTimetable(timetableData); }
   const isSummer = isSummerMode;
   const container = document.getElementById('schedule-container');
 
   // حساب الإجماليات
-  const totals = { saad: 0, husain: 0 };
+  const totals = {}; TEACHERS_TBL.forEach(t => totals[t.key] = 0);
   DAYS.forEach(d => PERIODS.forEach(p => {
-    const cell = timetableData[d]?.[p.num];
-    if (cell?.teacher && cell.students?.length > 0) totals[cell.teacher]++;
+    ttList(timetableData[d]?.[p.num]).forEach(e => { if (e.students?.length && totals[e.teacher] != null) totals[e.teacher]++; });
   }));
 
   container.innerHTML = `
@@ -2549,7 +2545,7 @@ async function renderSchedule() {
         <div style="font-weight:900;font-size:13pt;color:#fff;">جدول الحصص الأسبوعي — برنامج يسير التعليمي</div>
         <div style="font-size:8.5pt;color:rgba(255,255,255,0.7);margin-top:4px;">العام الدراسي 1448هـ — مدرسة مكة المكرمة المتوسطة</div>
       </div>
-      <div style="color:rgba(255,255,255,0.85);font-size:9pt;font-weight:700;text-align:left;">أ. سعد الزهراني &nbsp;|&nbsp; أ. حسين الكبيشي</div>
+      <div style="color:rgba(255,255,255,0.85);font-size:9pt;font-weight:700;text-align:left;">أ. سعد الزهراني &nbsp;|&nbsp; أ. حسين الكبيشي &nbsp;|&nbsp; أ. رامي المالكي</div>
     </div>
 
     <div class="sched-wrap">
@@ -2574,7 +2570,7 @@ async function renderSchedule() {
       <div class="sched-stats no-print">
         ${TEACHERS_TBL.map(t => `
           <div class="stat-card" style="background:${t.light};border-color:${t.color}22;">
-            <div class="stat-avatar" style="background:${t.color}18;">${t.key === 'saad' ? '👨‍🏫' : '👨‍💼'}</div>
+            <div class="stat-avatar" style="background:${t.color}18;">👨‍🏫</div>
             <div class="stat-info">
               <div class="stat-name" style="color:${t.color};">أ. ${t.name}</div>
               <div class="stat-count" style="color:${t.accent};">إجمالي الحصص الأسبوعية</div>
@@ -2613,19 +2609,17 @@ async function renderSchedule() {
               <tr class="${di % 2 === 0 ? 'sched-row-even' : 'sched-row-odd'}">
                 <td class="sched-td-day">${day}</td>
                 ${PERIODS.map(p => {
-                  const cell = timetableData[day]?.[p.num] || { teacher: '', students: [] };
-                  const t = TEACHERS_TBL.find(x => x.key === cell.teacher);
-                  const hasData = cell.teacher && cell.students?.length > 0;
+                  const ents = ttList(timetableData[day]?.[p.num]).filter(e => e.students?.length);
                   const rowBg = di % 2 === 0 ? '#fff' : '#FBFAFE';
                   return `
                     <td class="sched-td-cell ${di%2===0?'sched-row-even':'sched-row-odd'}"
                         onclick="openCellEditor('${day}',${p.num})"
                         onmouseleave="this.style.background='${rowBg}'">
                       <div class="sched-cell">
-                        ${hasData ? `
-                          <div class="cell-inner-${t.key}">
+                        ${ents.length ? ents.map(e => { const t = TEACHERS_TBL.find(x => x.key === e.teacher) || TEACHERS_TBL[0]; return `
+                          <div style="background:${t.light};border:1px solid ${t.color}33;border-radius:8px;padding:5px 6px;margin-bottom:4px;">
                             <div class="cell-teacher-label" style="color:${t.accent};">أ. ${t.name.split(' ')[0]}</div>
-                            ${cell.students.map(s => {
+                            ${e.students.map(s => {
                               const parts = s.name.trim().split(' ');
                               const shortName = parts.length >= 2 ? parts[0] + ' ' + parts[parts.length - 1] : s.name;
                               const stuEntry = Object.values(STUDENTS).find(x => x.name === s.name);
@@ -2639,7 +2633,7 @@ async function renderSchedule() {
                                   ${grade ? `<div style="font-size:0.6rem;font-weight:600;color:${t.accent};opacity:0.85;margin-top:1px;">${grade}</div>` : ''}
                                 </div>`;
                             }).join('')}
-                          </div>` : `<div class="cell-empty-icon">·</div>`}
+                          </div>`; }).join('') : `<div class="cell-empty-icon">·</div>`}
                       </div>
                     </td>`;
                 }).join('')}
@@ -2653,9 +2647,13 @@ async function renderSchedule() {
   `;
 }
 
-function openCellEditor(day, period) {
+function openCellEditor(day, period, selKey) {
   editingCell = { day, period };
-  const cell = timetableData[day]?.[period] || { teacher: '', students: [] };
+  const ents = ttList(timetableData[day]?.[period]);
+  if (selKey == null) selKey = (ents[0] && ents[0].teacher) || TEACHERS_TBL[0].key;
+  const mine = ents.find(e => e.teacher === selKey) || { teacher: selKey, students: [] };
+  const busy = {}; ents.filter(e => e.teacher !== selKey).forEach(e => (e.students || []).forEach(x => { busy[x.name] = e.teacher; }));
+  const cell = { teacher: selKey, students: mine.students || [] };
   const periodInfo = PERIODS.find(p => p.num === period);
   const allPins = Object.keys(STUDENTS).filter(pin => STUDENTS[pin].status !== 'archived');
 
@@ -2677,12 +2675,13 @@ function openCellEditor(day, period) {
           <span style="background:#3F2E63;color:#fff;border-radius:50%;width:18px;height:18px;display:inline-flex;align-items:center;justify-content:center;font-size:0.65rem;font-weight:900;">١</span>
           المعلم المسؤول عن هذه الحصة
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr) auto;gap:8px;">
           ${TEACHERS_TBL.map(t => {
             const isSelected = cell.teacher === t.key;
             return `
               <label style="display:flex;align-items:center;gap:8px;background:${isSelected ? t.light : '#FBFAFE'};border:2px solid ${isSelected ? t.color : '#DCD2EE'};border-radius:12px;padding:10px 14px;cursor:pointer;transition:all 0.15s;">
-                <input type="radio" name="cell-teacher" value="${t.key}" ${isSelected ? 'checked' : ''} style="accent-color:${t.color};width:14px;height:14px;" onchange="updateTeacherSelection()">
+                <input type="radio" name="cell-teacher" value="${t.key}" ${isSelected ? 'checked' : ''} style="accent-color:${t.color};width:14px;height:14px;" onchange="openCellEditor('${day}',${period},'${t.key}')">
+                <div style="font-size:0.62rem;color:${t.accent};font-weight:700;">${(ents.find(e => e.teacher === t.key)?.students || []).length ? '● لديه طلاب' : ''}</div>
                 <div>
                   <div style="font-size:0.82rem;font-weight:800;color:${t.color};">${t.name.split(' ')[0]}</div>
                   <div style="font-size:0.68rem;color:#aaa;">${t.name.split(' ')[1] || ''}</div>
@@ -2691,14 +2690,14 @@ function openCellEditor(day, period) {
           }).join('')}
           <label style="display:flex;align-items:center;gap:6px;background:${!cell.teacher ? '#f0f0f0' : '#FBFAFE'};border:2px solid ${!cell.teacher ? '#999' : '#DCD2EE'};border-radius:12px;padding:10px 12px;cursor:pointer;">
             <input type="radio" name="cell-teacher" value="" ${!cell.teacher ? 'checked' : ''} style="width:14px;height:14px;" onchange="updateTeacherSelection()">
-            <span style="font-size:0.78rem;color:#888;font-weight:600;">فارغة</span>
+            <span style="font-size:0.78rem;color:#888;font-weight:600;">تفريغ الحصة</span>
           </label>
         </div>
       </div>
 
       <!-- تحذير التعارض -->
       <div id="conflict-warning" style="display:none;background:#fff1f1;border:1.5px solid #fca5a5;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:0.78rem;color:#b91c1c;font-weight:700;display:flex;align-items:center;gap:6px;">
-        ⚠️ تعارض: المعلم الآخر لديه حصة في نفس الوقت!
+        ⚠️ بعض الطلاب مسجّلون مع معلم آخر في نفس الحصة (مظلّلون بالأحمر)
       </div>
 
       <!-- الطلاب -->
@@ -2714,13 +2713,14 @@ function openCellEditor(day, period) {
             const shortName = parts.length >= 2 ? parts[0] + ' ' + parts[parts.length - 1] : s.name;
             const entry = cell.students?.find(x => x.name === s.name);
             const checked = !!entry;
+            const other = busy[s.name] ? TEACHERS_TBL.find(x => x.key === busy[s.name]) : null;
             const subj = entry?.subject || 'لغة عربية';
             return `
               <div id="stu-wrap-${pin}" style="background:${checked ? '#f0f4fa' : '#FBFAFE'};border:1.5px solid ${checked ? '#3F2E63' : '#DCD2EE'};border-radius:10px;padding:7px 10px;transition:all 0.15s;min-width:90px;">
                 <label style="display:flex;align-items:center;gap:5px;cursor:pointer;margin-bottom:${checked ? '6px' : '0'};">
                   <input type="checkbox" data-pin="${pin}" ${checked ? 'checked' : ''} style="accent-color:#3F2E63;width:13px;height:13px;" onchange="toggleStudentInCell(this,'${pin}')">
-                  <span style="font-size:0.77rem;font-weight:700;color:#3F2E63;">${shortName}</span>
-                </label>
+                  <span style="font-size:0.77rem;font-weight:700;color:${other ? '#b91c1c' : '#3F2E63'};">${shortName}</span>
+                </label>${other ? `<div style="font-size:0.6rem;color:#b91c1c;font-weight:700;">مع أ. ${other.name.split(' ')[0]}</div>` : ''}
                 <div id="subj-row-${pin}" style="display:${checked ? 'flex' : 'none'};gap:4px;flex-wrap:wrap;">
                   ${SUBJECTS_LIST.map(subj2 => `
                     <label style="display:flex;align-items:center;gap:3px;cursor:pointer;">
@@ -2750,17 +2750,18 @@ function updateTeacherSelection() { checkConflict(); }
 
 function checkConflict() {
   const { day, period } = editingCell;
-  const selectedTeacher = document.querySelector('input[name="cell-teacher"]:checked')?.value;
-  if (!selectedTeacher) { document.getElementById('conflict-warning').style.display = 'none'; return; }
-  const otherKey = selectedTeacher === 'saad' ? 'husain' : 'saad';
-  const otherCell = timetableData[day]?.[period];
-  const hasConflict = otherCell?.teacher === otherKey && otherCell.students?.length > 0;
-  document.getElementById('conflict-warning').style.display = hasConflict ? 'block' : 'none';
+  const sel = document.querySelector('input[name="cell-teacher"]:checked')?.value;
+  const w = document.getElementById('conflict-warning'); if (!w) return;
+  if (!sel) { w.style.display = 'none'; return; }
+  const others = {}; ttList(timetableData[day]?.[period]).filter(e => e.teacher !== sel).forEach(e => (e.students || []).forEach(x => others[x.name] = 1));
+  const hit = [...document.querySelectorAll('input[data-pin]:checked')].some(cb => others[STUDENTS[cb.dataset.pin]?.name]);
+  w.style.display = hit ? 'block' : 'none';
 }
 
 function toggleStudentInCell(cb, pin) {
   const wrap = document.getElementById('stu-wrap-' + pin);
   const subjRow = document.getElementById('subj-row-' + pin);
+  setTimeout(checkConflict, 0);
   if (cb.checked) {
     wrap.style.borderColor = '#3F2E63';
     subjRow.style.display = 'flex';
@@ -2790,7 +2791,13 @@ async function saveCellEdit() {
     }
   });
   if (!timetableData[day]) timetableData[day] = {};
-  timetableData[day][period] = { teacher, students };
+  if (!teacher) timetableData[day][period] = { list: [] };
+  else {
+    const list = ttList(timetableData[day][period]).filter(e => e.teacher !== teacher);
+    if (students.length) list.push({ teacher, students });
+    timetableData[day][period] = { list };
+  }
+  timetableData._v = TT_VERSION;
   await saveTimetable(timetableData);
   closeCellEditor();
   renderSchedule();
@@ -4652,6 +4659,7 @@ async function uploadFile(key, pin) {
       document.getElementById(`fname-${key}`).textContent = fileName;
       btn.textContent = '✅ تم الرفع';
       document.getElementById(`del-btn-${key}`).style.display = 'block';
+      if (window.MK_REPORTS) MK_REPORTS.setIndex('yaseer', pin, key, { ext: ext, name: file.name, date: new Date().toLocaleDateString('ar-SA-u-nu-latn'), by: 'مشرف البرنامج' });
     } else {
       const err = await res.text();
       showStatus(key, 'error', '❌ فشل الرفع — حاول مرة أخرى');
@@ -4686,6 +4694,7 @@ async function deleteFile(key, pin) {
         deleted = true;
         showStatus(key, 'error', '🗑️ تم حذف الملف بنجاح');
         document.getElementById(`del-btn-${key}`).style.display = 'none';
+        if (window.MK_REPORTS) MK_REPORTS.setIndex('yaseer', pin, key, null);
         document.getElementById(`fname-${key}`).textContent = `${key}-${pin}.pdf`;
         clearFile(key);
         break;
@@ -5029,5 +5038,6 @@ async function deleteMeetingFromAdmin(id) {
 <script src="assets/js/ann-admin.js"></script>
 <script src="assets/js/admin-status.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
+<script src="assets/js/report-types.js"></script>
 </body>
 </html>

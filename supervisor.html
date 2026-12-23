@@ -182,6 +182,7 @@ header {
 .level-partial { background:#fef3c7; color:#92400e; }
 .level-none { background:#f3f4f6; color:#6b7280; }
 .level-introduced { background:#dbeafe; color:#1e40af; }
+.level-notyet { background:#fee2e2; color:#991b1b; }
 
 /* APPROVAL SECTION */
 .approval-box { background:#f0f7ff; border:2px solid #bfdbfe; border-radius:14px; padding:22px; margin-top:18px; }
@@ -1251,56 +1252,58 @@ function renderModalInfo(pin) {
 
 function renderModalPlan(pin) {
   const s = ALL_STUDENTS[pin];
-  const plan = s.plan || [];
-  const iep  = s.iep  || {};
-
+  const goals = studentGoals(s);
   let html = '';
-
-  if (plan.length) {
-    html += `<div class="plan-section">
-      <div class="plan-section-title">📋 أهداف الخطة التعليمية الفردية</div>
-      ${plan.map(g => `
-        <div class="goal-item">
-          <span class="goal-text">${g.goal || g.title || g}</span>
-          <span class="goal-level ${getLevelClass(g.level)}">${getLevelLabel(g.level)}</span>
-        </div>`).join('')}
-    </div>`;
+  if (goals.length) {
+    const subs = [...new Set(goals.map(g => g.subj))];
+    const cnt = l => goals.filter(g => g.level === l).length;
+    html += `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">${Object.keys(LV).map(l => `<span class="goal-level ${LV[l].cls}">${LV[l].label}: ${cnt(l)}</span>`).join('')}</div>`;
+    html += subs.map(k => {
+      const gs = goals.filter(g => g.subj === k), f = gs[0];
+      let lastT = -1;
+      return `<div class="plan-section">
+        <div class="plan-section-title">${f.icon} ${f.subjName}</div>
+        ${f.long ? `<div style="font-size:.8rem;color:var(--muted);margin-bottom:8px;line-height:1.8;">🏁 الهدف بعيد المدى: ${f.long}</div>` : ''}
+        ${gs.map((g, i) => {
+          let head = '';
+          if (g.term && g.term !== lastT) { lastT = g.term; head = `<div style="margin:10px 0 6px;padding:5px 12px;border-radius:8px;font-weight:800;font-size:.8rem;${g.term === 1 ? 'background:#E0F2FE;color:#075985' : 'background:#FCE7F3;color:#9D174D'}">${g.term === 1 ? '🍂 الفصل الدراسي الأول' : '🌱 الفصل الدراسي الثاني'}</div>`; }
+          return head + `<div class="goal-item">
+            <span class="goal-text">${i + 1}. ${g.text}${g.from ? `<br><small style="color:var(--muted)">${hijriShort(g.from)} ← ${hijriShort(g.to)}</small>` : ''}</span>
+            <span class="goal-level ${getLevelClass(g.level)}">${getLevelLabel(g.level)}</span>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }).join('');
   }
-
-  const iepKeys = Object.keys(iep).filter(k => k !== '_custom' && iep[k]?.goals?.length);
-  if (iepKeys.length) {
-    html += `<div class="plan-section">
-      <div class="plan-section-title">🎯 تقييم الأهداف التربوية</div>
-      ${iepKeys.map(k => {
-        const subj = iep[k];
-        return `<div style="margin-bottom:14px;">
-          <div style="font-weight:800;font-size:0.85rem;color:var(--primary);margin-bottom:8px;">${subj.icon||'📚'} ${subj.name||k}</div>
-          ${(subj.goals||[]).map(g => `
-            <div class="goal-item">
-              <span class="goal-text">${g.text}</span>
-              <span class="goal-level ${getLevelClass(g.level)}">${getLevelLabel(g.level)}</span>
-            </div>`).join('')}
-        </div>`;
-      }).join('')}
-    </div>`;
-  }
-
   if (!html) html = '<div class="empty-state"><div class="empty-icon">📋</div><p>لا توجد خطة مدخلة بعد</p></div>';
-
   document.getElementById('modal-tab-plan').innerHTML = html;
 }
 
-function getLevelClass(level) {
-  if (!level || level === 'none') return 'level-none';
-  if (level === 'mastered') return 'level-mastered';
-  if (level === 'partial') return 'level-partial';
-  if (level === 'introduced') return 'level-introduced';
-  return 'level-none';
-}
-
-function getLevelLabel(level) {
-  const map = { mastered:'✅ متقن', partial:'🔄 جزئي', introduced:'🔵 مُقدَّم', none:'—' };
-  return map[level] || '—';
+// مقياس التقييم الموحّد مع صفحة المعلم وصفحة الطالب («تقييم الأهداف»)
+const LV = {
+  mastered:   { label:'✅ متقن',        cls:'level-mastered' },
+  developing: { label:'🔄 في التطور',   cls:'level-partial' },
+  emerging:   { label:'🔵 بدايات',      cls:'level-introduced' },
+  not_yet:    { label:'⭕ لم يصل بعد',  cls:'level-notyet' },
+  none:       { label:'— غير مقيَّم',    cls:'level-none' }
+};
+function normLevel(l) { return l === 'partial' || l === 'inprogress' ? 'developing' : l === 'introduced' ? 'emerging' : l === 'notstarted' ? 'not_yet' : (LV[l] ? l : 'none'); }
+function getLevelClass(level) { return LV[normLevel(level)].cls; }
+function getLevelLabel(level) { return LV[normLevel(level)].label; }
+function hijriShort(iso) { try { const p = String(iso || '').split('-'); if (p.length !== 3) return ''; return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day:'numeric', month:'numeric', year:'numeric' }).format(new Date(+p[0], +p[1]-1, +p[2])); } catch(e) { return ''; } }
+function termOfISO(iso) { if (!iso) return 0; return iso <= '2027-01-16' ? 1 : 2; }
+// أهداف الطالب كما تظهر في صفحته: من الخطة التربوية الفردية الإلكترونية، ومستوى كل هدف من «تقييم الأهداف»
+function studentGoals(s) {
+  const out = [], plans = s.iepPlan || {}, iep = s.iep || {};
+  Object.keys(iep).filter(k => k !== '_custom').forEach(k => {
+    const P = plans[k], ev = iep[k] || {};
+    (ev.goals || []).forEach((g, i) => {
+      const pg = P && P.goals ? (P.goals.find(x => x.text === g.text) || P.goals[i]) : null;
+      out.push({ subj: k, subjName: ev.name || k, icon: ev.icon || '📚', text: g.text, level: normLevel(g.level), from: pg && pg.from, to: pg && pg.to, term: (pg && pg.term) || termOfISO(pg && pg.from), long: P && P.long && P.long.text });
+    });
+  });
+  if (!out.length) (s.plan || []).forEach(g => out.push({ subj: 'plan', subjName: 'الخطة الفردية', icon: '📋', text: g.goal || g.title || g, level: normLevel(g.level) }));
+  return out;
 }
 
 async function renderModalFiles(pin) {
@@ -1343,6 +1346,12 @@ async function renderModalFiles(pin) {
       </div>
       ${r.found ? `<div class="report-foot"><a href="${r.url}" target="_blank" class="btn-open-report">🔗 فتح الملف</a></div>` : ''}
     </div>`).join('');
+  // تقارير ووثائق أضافها المعلم من صفحته
+  const tr = (s.reports || []).filter(r => r.fileKey && r.ext);
+  if (tr.length) container.innerHTML += `<div style="font-weight:800;color:var(--primary);margin:14px 0 8px;">📎 تقارير ووثائق المعلم</div>` + tr.map(r => `
+    <div class="report-card"><div class="report-head"><div class="report-icon" style="background:#d1fae5">✅</div>
+      <div><div class="report-name">${r.icon || '📄'} ${r.title || 'تقرير'}</div><div class="report-status">${r.date || ''}${r.teacher ? ' — ' + r.teacher : ''}</div></div></div>
+      <div class="report-foot"><a href="${SUPABASE_URL}/storage/v1/object/public/reports/${s.program === 'dumaj' ? 'dumaj' : 'yaseer'}/${r.fileKey}.${r.ext}" target="_blank" class="btn-open-report">🔗 فتح الملف</a></div></div>`).join('');
 }
 
 function renderModalApprove(pin) {
@@ -1658,32 +1667,14 @@ function renderProgramChart(canvasId, students, color, bgColor) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
 
-  let mastered=0, partial=0, introduced=0, none=0, total=0;
-  students.forEach(s => {
-    const iep = s.iep || {};
-    Object.keys(iep).filter(k => k !== '_custom').forEach(k => {
-      (iep[k]?.goals || []).forEach(g => {
-        total++;
-        if (g.level === 'mastered') mastered++;
-        else if (g.level === 'partial') partial++;
-        else if (g.level === 'introduced') introduced++;
-        else none++;
-      });
-    });
-    (s.plan || []).forEach(g => {
-      total++;
-      if (g.level === 'mastered') mastered++;
-      else if (g.level === 'partial') partial++;
-      else none++;
-    });
-  });
-
+  const C = { mastered:0, developing:0, emerging:0, not_yet:0, none:0 }; let total = 0;
+  students.forEach(s => studentGoals(s).forEach(g => { C[g.level]++; total++; }));
   if (window['chart_' + canvasId]) window['chart_' + canvasId].destroy();
   window['chart_' + canvasId] = new Chart(canvas, {
     type: 'doughnut',
     data: {
-      labels: ['متقن ✅', 'جزئي 🔄', 'مُقدَّم 🔵', 'لم يبدأ'],
-      datasets: [{ data: [mastered, partial, introduced, none], backgroundColor: ['#10b981','#f59e0b','#3b82f6','#e5e7eb'], borderWidth: 2 }]
+      labels: ['متقن ✅', 'في التطور 🔄', 'بدايات 🔵', 'لم يصل بعد ⭕', 'غير مقيَّم'],
+      datasets: [{ data: [C.mastered, C.developing, C.emerging, C.not_yet, C.none], backgroundColor: ['#10b981','#f59e0b','#3b82f6','#ef4444','#e5e7eb'], borderWidth: 2 }]
     },
     options: {
       responsive:true, plugins:{
@@ -1697,7 +1688,7 @@ function renderProgramChart(canvasId, students, color, bgColor) {
   if (summaryEl && total > 0) {
     summaryEl.innerHTML = `
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:8px;">
-        ${[['✅ متقن','#d1fae5','#065f46',mastered],['🔄 جزئي','#fef3c7','#92400e',partial],['🔵 مُقدَّم','#dbeafe','#1e40af',introduced],['⬜ لم يبدأ','#f3f4f6','#6b7280',none]]
+        ${[['✅ متقن','#d1fae5','#065f46',C.mastered],['🔄 في التطور','#fef3c7','#92400e',C.developing],['🔵 بدايات','#dbeafe','#1e40af',C.emerging],['⭕ لم يصل بعد','#fee2e2','#991b1b',C.not_yet],['⬜ غير مقيَّم','#f3f4f6','#6b7280',C.none]]
           .map(([l,bg,c,v]) => `<div style="background:${bg};border-radius:10px;padding:12px;text-align:center;"><div style="font-size:1.5rem;font-weight:900;color:${c};">${v}</div><div style="font-size:0.75rem;font-weight:700;color:${c};">${l}</div><div style="font-size:0.7rem;color:${c};opacity:0.8;">${total>0?Math.round(v/total*100):0}%</div></div>`).join('')}
       </div>`;
   }
@@ -1997,4 +1988,4 @@ async function saveAnnouncement() {
 </body>
 </html>
 <script src="ann-system.js"></script>
-<script>if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js");});}</script>
+<script>if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>

@@ -250,6 +250,7 @@ body.embed-mode .portal{ padding-top:10px !important; }
       <option value="">— اختر اسمك —</option>
       <option value="حسين منصور الكبيشي">أ. حسين منصور الكبيشي</option>
       <option value="سعد سالم الزهراني">أ. سعد سالم الزهراني</option>
+      <option value="رامي المالكي">أ. رامي المالكي</option>
     </select>
     <input type="password" class="pin-input" id="pin-input" placeholder="• • • •" maxlength="6"
       onkeydown="if(event.key==='Enter')doLogin()" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
@@ -648,6 +649,13 @@ const TEACHERS = {
         skills:"التميز المهني",attachments:[]}
     ],
     witnesses:[]
+  },
+  "رامي المالكي": {
+    pin:"3333", role:"معلم تربية خاصة — برنامج يسير التعليمي", avatar:"رم",
+    profile:{name:"رامي المالكي",major:"تربية خاصة",degree:"بكالوريوس",exp:"",
+      email:"",phone:"",bio:"معلم تربية خاصة في برنامج يسير التعليمي.",
+      students:"",subjects:"اللغة العربية، الرياضيات",photo:null},
+    entries:[], witnesses:[]
   }
 };
 
@@ -1714,7 +1722,8 @@ document.addEventListener('keydown',function(e){if((e.ctrlKey||e.metaKey)&&e.key
 // ===================================================
 const DIRECT_TEACHER_KEYS = {
   'h-kubaishi': 'حسين منصور الكبيشي',
-  'saad-z': 'سعد سالم الزهراني'
+  'saad-z': 'سعد سالم الزهراني',
+  'r-malki': 'رامي المالكي'
 };
 
 (function autoLoginFromURL() {
@@ -1747,7 +1756,7 @@ const DIRECT_TEACHER_KEYS = {
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function() {
-    navigator.serviceWorker.register("/sw.js");
+    navigator.serviceWorker.register("/sw.js").catch(function(){});
   });
 }
 </script>

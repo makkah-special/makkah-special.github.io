@@ -1423,19 +1423,13 @@ function loadStudent(pin) {
   // تم إيقاف الفحص التلقائي للشبكة لتجنب ظهور أخطاء Supabase 400 للملفات غير المرفوعة.
 
 
-  // التقارير الثابتة لكل طالب
-  const fixedReports = [
-    { title: "التقرير النفسي الموحد", icon: "🧠", bg: "#EAE1F7", tag: "نفسي", tagClass: "tag-purple", date: "العام الدراسي 1448", fileKey: `psych-${studentPin}` },
-    { title: "التقرير الطبي",          icon: "🏥", bg: "#dbeafe", tag: "طبي",  tagClass: "tag-blue",   date: "العام الدراسي 1448", fileKey: `medical-${studentPin}` },
-    { title: "تقرير التقدم الدراسي",   icon: "📈", bg: "#ecfdf5", tag: "تقدم", tagClass: "tag-green",  date: "آخر تحديث", fileKey: `progress-${studentPin}` },
-    { title: "ملف إنجاز الطالب",       icon: "📁", bg: "#fff7ed", tag: "إنجاز", tagClass: "tag-yellow", date: "متجدد", fileKey: `portfolio-${studentPin}` },
-  ];
-
+  // التقارير الرسمية (موحّدة مع صفحات المعلم والمشرفين) + تقارير المعلم الأخرى
+  const RT = (window.MK_REPORTS && MK_REPORTS.TYPES) || [];
+  const fixedReports = RT.map(t => ({ title: t.label, icon: t.icon, bg: t.bg, tag: t.tag, tagClass: 'tag-purple', date: 'العام الدراسي 1448', typed: t.key }));
   const reportsWithFiles = (s.reports || []).map((r, i) => ({
-    ...r,
-    fileKey: r.fileKey || `report${i+1}-${studentPin}`
+    ...r, bg: r.bg || '#F3EEFB', tag: r.tag || 'من المعلم', tagClass: r.tagClass || 'tag-purple',
+    url: r.url || r.fileUrl || (window.MK_REPORTS ? MK_REPORTS.teacherFileUrl('yaseer', r) : '')
   }));
-
   const allReports = [...fixedReports, ...reportsWithFiles];
 
   // رسم التقارير أولاً
@@ -1455,8 +1449,16 @@ function loadStudent(pin) {
     </div>
   `).join('');
 
-  // تحديث أزرار التحميل بدون طلبات شبكة.
+  // روابط التقارير الرسمية: من فهرس الملفات في ملف الطالب، ثم فحص سريع للملفات القديمة
+  if (window.MK_REPORTS) MK_REPORTS.find('yaseer', studentPin, s.reportFiles, true).then(found => {
+    allReports.forEach((r, idx) => {
+      if (!r.typed) return;
+      const f = found[r.typed], el = document.getElementById(`dl-btn-${idx}`);
+      if (el && f) el.outerHTML = `<a href="${f.url}" download target="_blank" class="btn-download-report" title="تحميل ${r.title}">⬇️ تحميل</a>`;
+    });
+  });
   allReports.forEach((r, idx) => {
+    if (r.typed) { const b = document.getElementById(`dl-btn-${idx}`); if (b) { b.textContent = 'سيضاف لاحقًا'; b.style.opacity = '0.55'; } return; }
     const btn = document.getElementById(`dl-btn-${idx}`);
     const fileUrl = r.url || r.fileUrl || r.href || '';
     if (btn && fileUrl) {
@@ -1889,6 +1891,7 @@ async function loadStudentDataFromStorage(pin) {
       STUDENTS[pin].program_end    = PROG_END_1448;
       STUDENTS[pin].level          = data.level || STUDENTS[pin].level || '';
       STUDENTS[pin].reports        = data.reports || STUDENTS[pin].reports || [];
+      STUDENTS[pin].reportFiles    = data.reportFiles || STUDENTS[pin].reportFiles || {};
       STUDENTS[pin].iep            = data.iep || STUDENTS[pin].iep || {};
       STUDENTS[pin].performance    = data.performance || STUDENTS[pin].performance || {};
       STUDENTS[pin].diagnostic     = data.diagnostic || STUDENTS[pin].diagnostic || null;
@@ -2924,7 +2927,7 @@ function printCertificate(id) {
 <script>
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", function() {
-    navigator.serviceWorker.register("/sw.js");
+    navigator.serviceWorker.register("/sw.js").catch(function(){});
   });
 }
 </script>
@@ -3008,5 +3011,6 @@ if ("serviceWorker" in navigator) {
 <script src="assets/js/iep-builder.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/parent-tools.js" defer></script>
+<script src="assets/js/report-types.js"></script>
 </body>
 </html>

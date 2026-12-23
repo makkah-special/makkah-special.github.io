@@ -597,6 +597,7 @@ const DT=[
 const YT=[
   {key:'saad',  name:'سعد الزهراني',  color:'#3F2E63', accent:'#8B6ABF', light:'#e8f0fa', bg:'rgba(63,46,99,0.1)'},
   {key:'husain',name:'حسين الكبيشي', color:'#129E7C', accent:'#15803d', light:'#e8f7f1', bg:'rgba(18,158,124,0.1)'},
+  {key:'rami',  name:'رامي المالكي',  color:'#B45309', accent:'#D97706', light:'#FEF3C7', bg:'rgba(180,83,9,0.1)'},
 ];
 const DG=['أول متوسط','ثاني متوسط','ثالث متوسط'];
 
@@ -915,6 +916,11 @@ function renderTT(tbl,data,teachers,periods,mode){
       const cell=data[day]?.[pi+1]||{};
       const t=teachers.find(x=>x.key===cell.teacher);
       let inner='<div style="color:#e0e0e0;text-align:center;padding:14px 0;">·</div>';
+      if(mode==='yaseer' && Array.isArray(cell.list)){
+        const ents=cell.list.filter(e=>e&&e.students&&e.students.length);
+        if(ents.length) inner=ents.map(e=>{const tt=teachers.find(x=>x.key===e.teacher)||{color:'#3F2E63',name:e.teacher,light:'#f3eefb'};const nm=e.students.map(s=>s.name||s).map(n=>{const p=String(n).split(' ');return p.length>1?p[0]+' '+p[p.length-1]:n;}).join(' / ');return `<div class="tt-cell" style="background:${tt.light||tt.bg};border:1px solid ${tt.color}33;margin-bottom:3px;"><div class="tt-teacher" style="color:${tt.color};">أ. ${tt.name.split(' ').slice(-1)[0]}</div><div class="tt-subj" style="color:${tt.color};font-size:0.62rem;">${nm}</div></div>`;}).join('');
+        return `<td class="tt-td">${inner}</td>`;
+      }
 
       if(mode==='yaseer'){
         // يسير: خلية فيها معلم وطلاب
@@ -1054,7 +1060,7 @@ async function openIepPlan(pin, name, prog) {
     content.innerHTML = subjects.map(subj => {
       const s = iep[subj];
       if (!s || !s.goals || !s.goals.length) return '';
-      const levels = { mastered:'✅ متقن', inprogress:'🔄 قيد التنفيذ', notstarted:'⭕ لم يبدأ', none:'—' };
+      const levels = { mastered:'✅ متقن', developing:'🔄 في التطور', emerging:'🔵 بدايات', not_yet:'⭕ لم يصل بعد', na:'— غير مقيَّم', partial:'🔄 في التطور', introduced:'🔵 بدايات', inprogress:'🔄 في التطور', notstarted:'⭕ لم يصل بعد', none:'— غير مقيَّم' };
       const goalsHtml = s.goals.map(g => `
         <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 12px;background:#FBFAFE;border-radius:8px;margin-bottom:6px;border:1px solid #f0ede6;">
           <div style="font-size:0.83rem;color:#221335;flex:1;">${g.text}</div>
@@ -1084,4 +1090,4 @@ function closeIepView() {
 </body>
 </html>
 <script src="ann-system.js"></script>
-<script>if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js");});}</script>
+<script>if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>

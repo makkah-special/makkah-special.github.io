@@ -696,7 +696,11 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
       <!-- التقارير -->
       <div class="tab-pane" id="detail-tab-files">
         <div class="s-card">
-          <div class="s-card-head"><span>📊 التقارير والوثائق</span></div>
+          <div class="s-card-head"><span>📑 التقارير الرسمية</span><span style="font-size:.75rem;color:var(--muted);font-weight:600">نفس التقارير في صفحة مشرف البرنامج والمشرف العام — وتظهر لولي الأمر</span></div>
+          <div class="s-card-body" id="typed-reports"></div>
+        </div>
+        <div class="s-card">
+          <div class="s-card-head"><span>📎 تقارير ووثائق أخرى</span></div>
           <div class="s-card-body">
             <div id="reports-current"></div>
             <div class="upload-row">
@@ -775,6 +779,7 @@ const TEACHERS = {
 
   "h.kubaishi": { name:"حسين منصور الكبيشي",  pin:"1111", role:"معلم تربية خاصة — يسير",         program:"yaseer", avatar:"ك",  isSupervisor:false },
   "saad.z":     { name:"سعد سالم الزهراني",   pin:"2222", role:"مشرف برنامج يسير التعليمي",      program:"yaseer", avatar:"ز",  isSupervisor:true  },
+  "r.malki":    { name:"رامي المالكي",        pin:"3333", role:"معلم تربية خاصة — يسير",         program:"yaseer", avatar:"ر",  isSupervisor:false },
 };
 
 // ===================================================
@@ -947,11 +952,22 @@ async function openPortal() {
 // ===================================================
 // تحميل الإسنادات وتهيئة الإعدادات
 // ===================================================
+// توزيع طلاب يسير 1448هـ على ثلاثة معلمين (يُطبَّق مرة واحدة، ويبقى قابلاً للتعديل من «إسناد الطلاب»)
+const YASEER_DIST_1448 = {
+  '0962':'saad.z', '3955':'saad.z', '4073':'saad.z', '0788':'saad.z', '5362':'saad.z',
+  '5271':'h.kubaishi', '3154':'h.kubaishi', '3493':'h.kubaishi', '9055':'h.kubaishi',
+  '8726':'r.malki', '2261':'r.malki', '9446':'r.malki', '7895':'r.malki'
+};
 async function loadAssignments() {
   const data = await sbGetJSON('reports/teacher-assignments.json');
   ASSIGNMENTS = data || {};
   if (!ASSIGNMENTS.dumaj)  ASSIGNMENTS.dumaj  = {};
   if (!ASSIGNMENTS.yaseer) ASSIGNMENTS.yaseer = {};
+  if (!ASSIGNMENTS._meta || !ASSIGNMENTS._meta.yaseerDist1448) {
+    Object.assign(ASSIGNMENTS.yaseer, YASEER_DIST_1448);
+    ASSIGNMENTS._meta = Object.assign({}, ASSIGNMENTS._meta, { yaseerDist1448: new Date().toISOString() });
+    try { await saveAssignments(); } catch (e) {}
+  }
 }
 
 async function saveAssignments() {
@@ -1448,6 +1464,45 @@ function printTeacherStudentInfo() {
   w.document.close();
 }
 
+async function renderTypedReports() {
+  const box = document.getElementById('typed-reports'); if (!box || !window.MK_REPORTS || !currentDetail) return;
+  const prog = currentDetail.program, pin = currentDetail.pin;
+  box.innerHTML = '<div style="color:var(--muted);font-size:.85rem">⏳ جارٍ التحقق من التقارير...</div>';
+  const found = await MK_REPORTS.find(prog, pin, currentDetail.data.reportFiles);
+  if (!currentDetail || currentDetail.pin !== pin) return;
+  box.innerHTML = MK_REPORTS.TYPES.map(t => {
+    const f = found[t.key];
+    return `<div class="file-row">
+      <div class="file-left"><div class="file-icon" style="background:${t.bg}">${t.icon}</div>
+        <div><div class="file-name">${t.label}</div><div class="file-type">${f ? '✅ مرفوع' + (f.date ? ' — ' + escHtml(f.date) : '') + (f.by ? ' — ' + escHtml(f.by) : '') : '— لم يُرفع بعد'}</div></div></div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        ${f ? `<a href="${f.url}" target="_blank" class="btn-sm btn-sm-outline">👁️ عرض</a>` : ''}
+        <label class="btn-sm btn-sm-primary" style="cursor:pointer">📤 ${f ? 'استبدال' : 'رفع'}<input type="file" accept=".pdf,.doc,.docx,.jpg,.png" style="display:none" onchange="uploadTypedReport('${t.key}', this)"></label>
+        ${f ? `<button class="btn-sm btn-sm-danger" onclick="deleteTypedReport('${t.key}')">🗑️</button>` : ''}
+      </div></div>`;
+  }).join('');
+}
+async function uploadTypedReport(key, input) {
+  const file = input.files[0]; if (!file) return;
+  const prog = currentDetail.program, pin = currentDetail.pin, t = MK_REPORTS.TYPES.find(x => x.key === key);
+  showToast('⏳ جارٍ رفع ' + t.label + '...');
+  const ext = await MK_REPORTS.upload(prog, key, pin, file); input.value = '';
+  if (!ext) { showToast('⚠️ تعذر رفع الملف'); return; }
+  const d = await MK_REPORTS.setIndex(prog, pin, key, { ext, name: file.name, date: toHijriLike(new Date()), by: currentTeacher.name });
+  if (d) currentDetail.data = Object.assign(currentDetail.data, { reportFiles: d.reportFiles });
+  showToast('✅ تم رفع ' + t.label + ' — يظهر الآن للمشرفين ولولي الأمر');
+  renderTypedReports();
+}
+async function deleteTypedReport(key) {
+  const t = MK_REPORTS.TYPES.find(x => x.key === key);
+  if (!confirm('حذف ' + t.label + ' من ملف الطالب؟')) return;
+  const prog = currentDetail.program, pin = currentDetail.pin;
+  await MK_REPORTS.remove(prog, key, pin);
+  const d = await MK_REPORTS.setIndex(prog, pin, key, null);
+  if (d) currentDetail.data = Object.assign(currentDetail.data, { reportFiles: d.reportFiles });
+  showToast('🗑️ تم حذف ' + t.label); renderTypedReports();
+}
+
 async function renderFilesTab() {
   const program = currentDetail.program;
   const pin = currentDetail.pin;
@@ -1472,6 +1527,9 @@ async function renderFilesTab() {
        </div>`
     : `<div style="color:var(--muted);font-size:.85rem;">لا توجد خطة فردية مرفوعة لهذا الطالب حالياً.</div>`;
   }
+
+  // ===== التقارير الرسمية (نفسي، طبي، دوري...) =====
+  renderTypedReports();
 
   // ===== التقارير =====
   const reportsEl = document.getElementById('reports-current');
@@ -1748,6 +1806,7 @@ const SCHEDULE_KEY_MAP = {
   'a.zahrani':  { program:'dumaj',  key:'alzahrani' },
   'h.kubaishi': { program:'yaseer', key:'husain'    },
   'saad.z':     { program:'yaseer', key:'saad'      },
+  'r.malki':    { program:'yaseer', key:'rami'      },
 };
 
 // ===================================================
@@ -1762,6 +1821,7 @@ const PORTFOLIO_MAP = {
   'a.zahrani':  { file:'teachers-dumaj.html',  name:'علي محمد الزهراني', key:'a-zahrani' },
   'h.kubaishi': { file:'teachers-yaseer.html', name:'حسين منصور الكبيشي', key:'h-kubaishi' },
   'saad.z':     { file:'teachers-yaseer.html', name:'سعد سالم الزهراني', key:'saad-z' },
+  'r.malki':    { file:'teachers-yaseer.html', name:'رامي المالكي', key:'r-malki' },
 };
 
 function openPortfolioFull() {
@@ -1868,7 +1928,8 @@ function renderYaseerMySchedule(grid, myKey, container) {
   YASEER_SCHED_PERIODS.forEach(p => {
     html += `<tr><td class="my-sched-period-col">${p.label}<br><span style="font-weight:400;">${p.time}</span></td>`;
     SCHED_DAYS.forEach(day => {
-      const cell = grid?.[day]?.[p.num];
+      const c0 = grid?.[day]?.[p.num];
+      const cell = c0 && Array.isArray(c0.list) ? (c0.list.find(e => e.teacher === myKey) || null) : c0;
       if (cell && cell.teacher === myKey && cell.students && cell.students.length) {
         hasAny = true;
         const items = cell.students.map(s => `<div class="my-sched-subj">${escHtml(s.name)}</div><div class="my-sched-grade">${escHtml(s.subject)}</div>`).join('<hr style="border:none;border-top:1px dashed var(--border);margin:4px 0;">');
@@ -2559,6 +2620,7 @@ function dgPrintResult() {
 <script src="assets/js/diag-tests.js"></script>
 <script src="assets/js/diag-runner.js"></script>
 <script src="assets/js/iep-lib.js"></script>
+<script src="assets/js/report-types.js"></script>
 <script src="assets/js/school-calendar.js"></script>
 <script src="assets/js/worksheets.js"></script>
 <script src="assets/js/iep-builder.js"></script>
