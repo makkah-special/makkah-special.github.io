@@ -525,9 +525,57 @@
     });
   }
   function tst(m) { if (typeof showToast === 'function') showToast(m); }
+  // بيانات الطالب كما تظهر في صفحته (تُطبع صفحةً ثانية في الخطة)
+
+  // ---------- صفحة بيانات الطالب (صفحة واحدة منسّقة) ----------
+  var INFO_GROUPS = [
+    { t: 'البيانات الشخصية', i: '👤', c: '#5B3FA0', f: ['رقم السجل المدني', 'تاريخ الميلاد', 'العمر', 'الجنسية', 'العنوان', 'جوال ولي الأمر'] },
+    { t: 'البيانات التعليمية', i: '🎓', c: '#1C7ED6', f: ['الصف الدراسي', 'البرنامج', 'المستوى', 'المكان التربوي', 'العام الدراسي', 'تاريخ بدء البرنامج', 'تاريخ إنهاء البرنامج'] },
+    { t: 'التشخيص والحالة', i: '🩺', c: '#E8590C', f: ['التشخيص', 'درجة الذكاء', 'الوضع الصحي', 'الوضع النفسي', 'الوضع الاجتماعي'] },
+    { t: 'البيانات الأسرية', i: '🏠', c: '#2B8A3E', f: ['الترتيب بين إخوته', 'المستوى الاقتصادي', 'تعليم الأب', 'تعليم الأم'] }
+  ];
+  var INFO_CSS = '.ib{margin-top:4px}.ib-ttl{text-align:center;font-size:24px;font-weight:800;color:#222;margin:8px 0 12px}' +
+    'table.ibt tbody.c1 tr.sec td{background:#9DC3E6}table.ibt tbody.c1 th{background:#BDD7EE}table.ibt tbody.c2 tr.sec td{background:#C5E0B3}table.ibt tbody.c2 th{background:#E2EFD9}table.ibt tbody.c3 tr.sec td{background:#FFD966}table.ibt tbody.c3 th{background:#FFF2CC}table.ibt tbody.c4 tr.sec td{background:#B4C6E7}table.ibt tbody.c4 th{background:#D9E2F3}' +
+    'table.ibt{width:100%;border-collapse:collapse;table-layout:fixed;font-size:11pt}table.ibt th,table.ibt td{border:1.5px solid #222;padding:7px 9px;text-align:right;vertical-align:middle;line-height:1.6}' +
+    'table.ibt th{background:#F8CBAD;font-weight:800;color:#222;-webkit-print-color-adjust:exact;print-color-adjust:exact}table.ibt td{font-weight:600;width:33%}' +
+    'table.ibt tr.sec td{background:#F4B183;font-size:12pt;text-align:center;font-weight:800;color:#222;padding:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
+    '.ib-sg{display:flex;justify-content:space-between;margin-top:22px;font-weight:700;font-size:11pt}';
+  function infoBlock(rows, opt) {
+    opt = opt || {}; var m = {}; (rows || []).forEach(function (r) { m[r[0]] = r[1]; });
+    var used = {}, clean = function (v) { return esc(String(v).replace(/^[^\u0600-\u06FF0-9]+\s*/, '')); };
+    var groups = INFO_GROUPS.slice(); groups[0] = { t: 'البيانات الشخصية', f: ['اسم الطالب'].concat(INFO_GROUPS[0].f) };
+    var parts = groups.map(function (g) {
+      var rs = g.f.filter(function (k) { return m[k] != null && String(m[k]).trim() !== ''; }); rs.forEach(function (k) { used[k] = 1; }); return { t: g.t, rs: rs };
+    });
+    var extra = (rows || []).filter(function (r) { return !used[r[0]]; }).map(function (r) { return r[0]; });
+    if (extra.length) parts.push({ t: 'بيانات أخرى', rs: extra });
+    var body = parts.filter(function (x) { return x.rs.length; }).map(function (x, gi) {
+      var out = '<tbody class="c' + gi + '"><tr class="sec"><td colspan="4">' + esc(x.t) + '</td></tr>', rs = x.rs.slice();
+      if (rs[0] === 'اسم الطالب') { out += '<tr><th>اسم الطالب</th><td colspan="3">' + clean(m['اسم الطالب']) + '</td></tr>'; rs.shift(); }
+      for (var i = 0; i < rs.length; i += 2) {
+        var a = rs[i], b = rs[i + 1];
+        out += '<tr><th>' + esc(a) + '</th>' + (b ? '<td>' + clean(m[a]) + '</td><th>' + esc(b) + '</th><td>' + clean(m[b]) + '</td>' : '<td colspan="3">' + clean(m[a]) + '</td>') + '</tr>';
+      }
+      return out + '</tbody>';
+    }).join('');
+    return '<div class="ib"><div class="ib-ttl">بيانات الطالب</div><table class="ibt"><colgroup><col style="width:18%"><col style="width:32%"><col style="width:18%"><col style="width:32%"></colgroup>' + body + '</table>' +
+      (opt.teacher ? '<div class="ib-sg"><span>معلم البرنامج: ' + esc(opt.teacher) + '</span><span>التوقيع: ...................</span></div>' : '') + '</div>';
+  }
+  function infoRows(d, prog) {
+    d = d || {};
+    var H = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? hijri(v) : v; };
+    var lv = { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث' }[String(d.level || '')];
+    return [['اسم الطالب', d.name], ['رقم السجل المدني', d.id_full], ['الصف الدراسي', d.grade],
+      ['البرنامج', (prog || d.program) === 'dumaj' ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي'], ['المستوى', lv], ['جوال ولي الأمر', d.phone], ['العام الدراسي', '1448هـ'],
+      ['تاريخ الميلاد', d.birthdate], ['الجنسية', d.nationality], ['العمر', d.age], ['العنوان', d.address], ['درجة الذكاء', d.iq], ['التشخيص', d.diagnosis],
+      ['المكان التربوي', d.program_place], ['تاريخ بدء البرنامج', H(d.program_start || '2026-09-06')], ['تاريخ إنهاء البرنامج', H(d.program_end || '2027-07-01')],
+      ['الوضع الصحي', d.status_health], ['الوضع النفسي', d.status_psych], ['الوضع الاجتماعي', d.status_social], ['الترتيب بين إخوته', d.sibling_order],
+      ['المستوى الاقتصادي', d.economic_level], ['تعليم الأب', d.father_edu], ['تعليم الأم', d.mother_edu]]
+      .filter(function (r) { return r[1] != null && String(r[1]).trim() !== ''; });
+  }
   function studentInfo() {
-    var c = CD() || {}, i = c.info || {}, d = c.data || {};
-    return { name: i.name || d.name || '', grade: i.grade || d.grade || '' };
+    var c = CD() || {}, i = c.info || {}, d = c.data || {}, all = Object.assign({}, i, d);
+    return { name: i.name || d.name || '', grade: i.grade || d.grade || '', rows: infoRows(all, c.program) };
   }
   async function save(silentDel) {
     var d = currentDetail.data || {}, plans = clone(ST.D);
@@ -562,6 +610,7 @@
     var cover = '<section class="pg cover">' + H(pt) + '<h1>الخطة التربوية الفردية</h1><h2>' + subj + '</h2><h3>( برنامج يسير التعليمي )</h3><p class="sem">' + esc(P.semester) + '</p><p class="lv">' + lvl + '</p>' +
       (stu.name ? '<table class="stu"><tr><th>اسم الطالب</th><td>' + esc(stu.name) + '</td><th>الصف</th><td>' + esc(stu.grade) + '</td></tr></table>' : '') +
       (k === 'arabic' ? '<img class="art" src="' + base + 'abt.png" alt="">' : '<div class="art num"><span style="color:#E8590C">١</span> <span style="color:#2F9E44">٢</span> <span style="color:#1C7ED6">٣</span></div>') + '</section>';
+    var info = (stu.rows && stu.rows.length) ? '<section class="pg">' + H(pt) + infoBlock(stu.rows) + '</section>' : '';
     var prog = '<section class="pg">' + H(pt) + '<h2 class="pt">البرنامج التربوي الفردي لمادة ( <span>' + subj + '</span> )</h2><p class="sem2">' + esc(P.semester) + '</p><p class="lv">' + lvl + '</p>' +
       '<table class="g lg"><tr><th rowspan="2" class="n">الرقم</th><th rowspan="2">الأهداف بعيدة المدى</th><th colspan="2">الفترة الزمنية لتحقيق الهدف</th></tr><tr><th class="d">من</th><th class="d">إلى</th></tr>' +
       '<tr><td class="n">1</td><td>' + esc(P.long.text) + '</td><td class="d">' + hijri(P.start) + '</td><td class="d">' + hijri(P.end) + '</td></tr></table>' +
@@ -590,6 +639,7 @@
       '.pg{width:190mm;min-height:270mm;margin:12px auto;background:#fff;padding:8mm;border:2px dashed #E8A55A;page-break-after:always;break-after:page;position:relative}' +
       '.hd{width:100%;border-collapse:collapse;margin-bottom:6px}.hd td{vertical-align:middle;border:0}.hr{font-weight:800;font-size:12.5px;line-height:1.55;text-align:center;width:36%}.hc{text-align:center}.hc img{height:70px}.hl{text-align:left;width:28%;vertical-align:top!important}.tb{display:inline-block;padding:6px 14px;border-radius:999px;font-weight:900;font-size:12.5px;color:#fff;line-height:1.5;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}.tb.t1{background:#0284C7}.tb.t2{background:#DB2777}.tb.t0{background:#6B4C9A}' +
       '.cover h1{text-align:center;color:#E8590C;font-size:40px;margin:60px 0 6px}.cover h2{text-align:center;color:#1C7ED6;font-size:32px;margin:6px 0}.cover h3{text-align:center;font-size:24px;margin:6px 0}.sem{text-align:center;font-size:20px;font-weight:800}.lv{text-align:center;color:#D4A017;font-weight:900;font-size:18px;margin:6px 0 14px}' +
+      INFO_CSS +
       '.stu{margin:18px auto;border-collapse:collapse;font-size:15px}.stu th,.stu td{border:1.5px solid #333;padding:6px 14px}.stu th{background:#F3EEFB}.art{display:block;margin:40px auto 0;width:260px}.art.num{text-align:center;font-size:96px;font-weight:900;width:auto}' +
       '.pt{text-align:center;font-size:24px;margin:10px 0 2px}.pt span{color:#1C7ED6}.sem2{text-align:center;font-weight:800;margin:2px 0}.tt{text-align:center;font-size:24px;letter-spacing:2px;margin:6px 0 8px}' +
       'table.g,table.l{width:100%;border-collapse:collapse;margin:8px 0;font-size:13px}table.g th,table.g td,table.l th,table.l td{border:1.5px solid #222;padding:5px 7px;vertical-align:top;line-height:1.7}' +
@@ -599,7 +649,7 @@
       '.cb{font-weight:700}.cbv{font-size:12px;font-weight:700;line-height:1.9}.proc{font-size:12.5px;line-height:1.9}.tall{height:60px}' +
       '@media print{body{background:#fff}.tools{display:none}.pg{margin:0;border:0;width:auto;min-height:auto;padding:0}}';
     return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>الخطة التربوية الفردية — ' + esc(subj) + ' — ' + esc(stu.name) + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap"><style>' + cssP + '</style></head><body>' +
-      '<div class="tools"><span>الخطة التربوية الفردية — ' + esc(subj) + (stu.name ? ' — ' + esc(stu.name) : '') + '</span><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>' + cover + prog + les + '</body></html>';
+      '<div class="tools"><span>الخطة التربوية الفردية — ' + esc(subj) + (stu.name ? ' — ' + esc(stu.name) : '') + '</span><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>' + cover + info + prog + les + '</body></html>';
   }
   function printPlan(stu, P, k) {
     var w = window.open('', '_blank');
@@ -611,7 +661,7 @@
   function parentHTML(data) {
     var plans = (data && data.iepPlan) || {}, ks = Object.keys(SUBJ).filter(function (k) { return plans[k] && plans[k].goals && plans[k].goals.length; });
     if (!ks.length) return '';
-    window.__EIEP_P = { plans: plans, stu: { name: data.name || '', grade: data.grade || '' } };
+    window.__EIEP_P = { plans: plans, stu: { name: data.name || '', grade: data.grade || '', rows: infoRows(data.info || data, data.program) } };
     return '<div class="pdf-section" id="eiep-parent" style="margin-bottom:16px"><div class="pdf-section-title">📘 الخطة التربوية الفردية الإلكترونية</div>' +
       ks.map(function (k) {
         var P = plans[k];
@@ -688,7 +738,7 @@
     } catch (e) { return false; }
   }
 
-  window.EIEP = { renderParentWS: renderParentWS, mountWS: mountWS,
+  window.EIEP = { infoBlock: infoBlock, INFO_CSS: INFO_CSS, renderParentWS: renderParentWS, mountWS: mountWS,
     mountTeacher: mountTeacher, build: build, distribute: distribute, hijri: hijri, printPlan: printPlan, printHTML: printHTML, parentHTML: parentHTML,
     printParent: function (k) { var x = window.__EIEP_P; if (x && x.plans[k]) printPlan(x.stu, x.plans[k], k); },
     _score: score

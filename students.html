@@ -1395,7 +1395,7 @@ function loadStudent(pin) {
 
   window.__WS_PIN = pin;
   if (window.EIEP && s.iepPlan) {
-    const ehtml = EIEP.parentHTML({ iepPlan: s.iepPlan, name: s.name, grade: s.grade });
+    const ehtml = EIEP.parentHTML({ iepPlan: s.iepPlan, name: s.name, grade: s.grade, info: s, program: 'yaseer' });
     if (ehtml) { document.getElementById('plan-pdfs').insertAdjacentHTML('afterbegin', ehtml); const nm = document.getElementById('no-plan-msg'); if (nm) nm.style.display = 'none'; }
   }
   renderLevelPlans(s, pin);
