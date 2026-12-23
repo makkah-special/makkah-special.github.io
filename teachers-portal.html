@@ -775,7 +775,7 @@ const TEACHERS = {
   "a.ghamdi":   { name:"علي سعيد الغامدي",    pin:"3456", role:"معلم تربية خاصة — الدمج الفكري", program:"dumaj",  avatar:"غ",  isSupervisor:false },
   "a.malki":    { name:"علي محمد المالكي",    pin:"4567", role:"معلم تربية خاصة — الدمج الفكري", program:"dumaj",  avatar:"م",  isSupervisor:false },
   "h.ulyani":   { name:"حسن علي العلياني",    pin:"5678", role:"معلم تربية خاصة — الدمج الفكري", program:"dumaj",  avatar:"ع",  isSupervisor:false },
-  "a.zahrani":  { name:"علي محمد الزهراني",   pin:"2345", role:"مشرف برنامج الدمج الفكري",       program:"dumaj",  avatar:"ز",  isSupervisor:true  },
+  "a.zahrani":  { name:"علي محمد الزهراني",   pin:"2345", role:"(منقول — الحساب موقوف)",       program:"dumaj",  avatar:"ز",  isSupervisor:false, disabled:true  },
 
   "h.kubaishi": { name:"حسين منصور الكبيشي",  pin:"1111", role:"معلم تربية خاصة — يسير",         program:"yaseer", avatar:"ك",  isSupervisor:false },
   "saad.z":     { name:"سعد سالم الزهراني",   pin:"2222", role:"مشرف برنامج يسير التعليمي",      program:"yaseer", avatar:"ز",  isSupervisor:true  },
@@ -899,7 +899,9 @@ function doLogin() {
   const errEl    = document.getElementById('login-error');
   const t = TEACHERS[username];
 
+  if (t && t.disabled) { errEl.textContent = '⚠️ هذا الحساب موقوف (المعلم منقول). تواصل مع إدارة القسم.'; errEl.classList.add('show'); return; }
   if (!t || t.pin !== pin) {
+    if (errEl.dataset.def) errEl.textContent = errEl.dataset.def; else errEl.dataset.def = errEl.textContent;
     errEl.classList.add('show');
     document.getElementById('pin-input').classList.add('error');
     document.getElementById('username-input').classList.add('error');
@@ -924,7 +926,18 @@ function doLogout() {
   document.getElementById('pin-input').value = '';
 }
 
+// مشرف البرنامج المكلّف: يحدده مشرف البرنامج من «الإعدادات» في لوحته (actingSupervisor في ملف إعدادات البرنامج)
+async function applyActingSupervisor() {
+  try {
+    const cfg = await sbGetJSON(`reports/admin-${currentTeacher.program}-config.json`);
+    if (cfg && cfg.actingSupervisor && cfg.actingSupervisor === currentTeacher.username) {
+      currentTeacher.isSupervisor = true;
+      currentTeacher.role = 'مشرف برنامج ' + (currentTeacher.program === 'dumaj' ? 'الدمج الفكري' : 'يسير التعليمي') + ' (مكلّف)';
+    }
+  } catch (e) {}
+}
 async function openPortal() {
+  await applyActingSupervisor();
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('teacher-portal').style.display = 'block';
   window.scrollTo(0,0);
@@ -954,9 +967,9 @@ async function openPortal() {
 // ===================================================
 // توزيع طلاب يسير 1448هـ على ثلاثة معلمين (يُطبَّق مرة واحدة، ويبقى قابلاً للتعديل من «إسناد الطلاب»)
 const YASEER_DIST_1448 = {
-  '0962':'saad.z', '3955':'saad.z', '4073':'saad.z', '0788':'saad.z', '5362':'saad.z',
-  '5271':'h.kubaishi', '3154':'h.kubaishi', '3493':'h.kubaishi', '9055':'h.kubaishi',
-  '8726':'r.malki', '2261':'r.malki', '9446':'r.malki', '7895':'r.malki'
+  '5271':'saad.z', '9055':'saad.z', '0788':'saad.z', '5362':'saad.z',
+  '3154':'h.kubaishi', '3493':'h.kubaishi', '0962':'h.kubaishi', '4073':'h.kubaishi', '2261':'h.kubaishi',
+  '3955':'r.malki', '8726':'r.malki', '9446':'r.malki', '7895':'r.malki'
 };
 async function loadAssignments() {
   const data = await sbGetJSON('reports/teacher-assignments.json');
@@ -1755,7 +1768,7 @@ async function renderAssignTable() {
   const filtered = list.filter(s => !q || (s.name||'').toLowerCase().includes(q) || (s.pin||'').includes(q));
 
   const teacherOptions = Object.entries(TEACHERS)
-    .filter(([uname, t]) => t.program === program && (!t.isSupervisor || uname === currentTeacher.username))
+    .filter(([uname, t]) => t.program === program && !t.disabled && (!t.isSupervisor || uname === currentTeacher.username))
     .map(([uname, t]) => ({ uname, name: t.name }));
 
   const tbody = document.getElementById('assign-tbody');

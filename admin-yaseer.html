@@ -2066,12 +2066,33 @@ const SB_HEADERS = {
   'Prefer': 'return=minimal'
 };
 
+// تصحيح صفوف طلاب يسير 1448هـ (الرقم الأول الفصل والثاني الصف: ٥/٢ = الصف الثاني متوسط / ٥) — مرة واحدة
+const YASEER_GRADES_1448 = {
+  '0962':'الصف الثاني متوسط / ٥', '5271':'الصف الثاني متوسط / ٢', '3955':'الصف الثاني متوسط / ٤', '3154':'الصف الثاني متوسط / ٢',
+  '3493':'الصف الثاني متوسط / ٤', '9055':'الصف الثاني متوسط / ٥', '4073':'الصف الثالث متوسط / ٢', '0788':'الصف الثالث متوسط / ٢',
+  '8726':'الصف الثالث متوسط / ٤', '2261':'الصف الثالث متوسط / ٤', '9446':'الصف الثالث متوسط / ٥', '7895':'الصف الثالث متوسط / ٨', '5362':'انتساب'
+};
+async function fixYaseerGrades(cfg) {
+  if (!cfg || !Array.isArray(cfg.students) || (cfg._meta && cfg._meta.grades1448)) return;
+  const H = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY, 'Content-Type': 'application/json', 'x-upsert': 'true' };
+  for (const pin of Object.keys(YASEER_GRADES_1448)) {
+    try {
+      const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/yaseer/data/student-${pin}.json?t=${Date.now()}`);
+      if (!r.ok) continue; const d = await r.json(); if (!d) continue;
+      d.grade = YASEER_GRADES_1448[pin];
+      await fetch(`${SB_URL}/storage/v1/object/reports/yaseer/data/student-${pin}.json`, { method: 'POST', headers: H, body: JSON.stringify(d) });
+    } catch (e) {}
+  }
+  try { await cfgUpdate(c => { c.students.forEach(s => { if (YASEER_GRADES_1448[s.pin]) s.grade = YASEER_GRADES_1448[s.pin]; }); c._meta = Object.assign({}, c._meta, { grades1448: new Date().toISOString() }); }); } catch (e) {}
+  cfg.students.forEach(s => { if (YASEER_GRADES_1448[s.pin]) s.grade = YASEER_GRADES_1448[s.pin]; });
+}
 async function syncFromSupabase() {
   // جلب قائمة الطلاب من config ثم تحميل بياناتهم
   try {
     const cfgRes = await fetch(`${SB_URL}/storage/v1/object/public/reports/admin-yaseer-config.json?t=${Date.now()}`);
     if (cfgRes.ok) {
       const cfg = await cfgRes.json();
+      await fixYaseerGrades(cfg);
       if (cfg && cfg.students && Array.isArray(cfg.students)) {
         cfg.students.forEach(s => {
           if (!STUDENTS[s.pin]) {
@@ -2327,18 +2348,20 @@ function getEmptyTimetable() {
 }
 
 // الجدول الافتراضي 1448هـ — توزيع طلاب يسير على ثلاثة معلمين (لكل مجموعة: حصتان لغتي + حصتان رياضيات أسبوعياً)
-const TT_VERSION = 3;
+const TT_VERSION = 4;
+// المجموعات حسب إسناد المعلمين المعتمد (بالرمز) — الاسم يُؤخذ من قائمة الطلاب
 const YASEER_GROUPS = {
-  saad:   [['أمجد مرزوق علي المحوري', 'محمد عمر محمد بلقاسم الحرازي'], ['إياد خليل الطاهر مصطفى', 'عبدالله قائد عبدالله الشهراني']],
-  husain: [['محمد علي غرم الله الشمراني', 'بسام خالد عبدالرحمن المالكي'], ['وسام عوض بن شنان السهيمي', 'حسن صالح حسن الزهراني']],
-  rami:   [['مراد علي طلميس المنتشري', 'فيصل حاتم حامد الغامدي'], ['عبدالرحمن توفيق علوان مقري', 'محمد فارس صالح الغامدي']]
+  saad:   [['5271', '9055'], ['0788']],
+  husain: [['3154', '3493', '0962'], ['4073', '2261']],
+  rami:   [['3955'], ['8726', '9446', '7895']]
 };
+const YASEER_FALLBACK_NAMES = { '5271':'محمد علي غرم الله الشمراني', '9055':'حسن صالح حسن الزهراني', '0788':'أمجد مرزوق علي المحوري', '3154':'بسام خالد عبدالرحمن المالكي', '3493':'وسام عوض بن شنان السهيمي', '0962':'إياد خليل الطاهر مصطفى', '4073':'محمد عمر محمد بلقاسم الحرازي', '2261':'فيصل حاتم حامد الغامدي', '3955':'عبدالله قائد عبدالله الشهراني', '8726':'مراد علي طلميس المنتشري', '9446':'عبدالرحمن توفيق علوان مقري', '7895':'محمد فارس صالح الغامدي' };
 const YASEER_SLOTS = { saad: [2, 4], husain: [3, 5], rami: [1, 3] };
 function getDefaultTimetable() {
   const t = getEmptyTimetable();
   const add = (day, period, teacher, names, subject) => {
     const c = t[day][period]; if (!Array.isArray(c.list)) { t[day][period] = { list: [] }; }
-    t[day][period].list.push({ teacher, students: names.map(n => ({ name: n, subject })) });
+    t[day][period].list.push({ teacher, students: names.map(pin => ({ name: (STUDENTS[pin] && STUDENTS[pin].name) || YASEER_FALLBACK_NAMES[pin] || pin, subject })) });
   };
   Object.keys(YASEER_GROUPS).forEach(k => {
     const [p1, p2] = YASEER_SLOTS[k], [g1, g2] = YASEER_GROUPS[k];

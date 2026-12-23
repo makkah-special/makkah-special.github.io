@@ -969,7 +969,7 @@
       <button class="admin-tab-btn" onclick="openAdminTab('schedule',this)">📅 جدول الحصص</button>
       <button class="admin-tab-btn" onclick="openAdminTab('meetings',this);loadMeetingTab()">📹 الاستدعاءات</button>
       <button class="admin-tab-btn" onclick="openAdminTab('status',this);AdminStatus.render('dumaj','status-wrap')">📋 حالة الطلاب</button>
-      <button class="admin-tab-btn" onclick="openAdminTab('settings',this);renderStudentPinList();loadGradeTeachers()">⚙️ الإعدادات</button>
+      <button class="admin-tab-btn" onclick="openAdminTab('settings',this);renderStudentPinList();loadGradeTeachers();loadActingSupervisor()">⚙️ الإعدادات</button>
     </div>
     <div id="dumaj-sup-ann-container"></div>
     <div class="admin-tab-pane active" id="admin-tab-list">
@@ -1076,6 +1076,21 @@
     </div>
     <div class="admin-tab-pane" id="admin-tab-settings">
       <div style="max-width:560px;margin:0 auto;padding:8px 0">
+        <!-- مشرف البرنامج المكلّف -->
+        <div style="background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:20px 22px;margin-bottom:18px">
+          <div style="font-weight:900;font-size:1rem;margin-bottom:4px">👤 مشرف البرنامج المكلّف</div>
+          <div style="font-size:0.78rem;color:#666;margin-bottom:12px;line-height:1.8">بعد انتقال مشرف البرنامج أ. علي محمد الزهراني، اختر المعلم الذي يقوم بدوره. يحصل في بوابة المعلمين على صلاحيات المشرف («إسناد الطلاب» والإشعارات)، ويمكن تغييره أو إلغاؤه في أي وقت حتى يُعيَّن مشرف رسمي.</div>
+          <select id="acting-sup" style="width:100%;border:1.5px solid #ddd;border-radius:8px;padding:9px 12px;font-family:Cairo,sans-serif;font-size:0.9rem">
+            <option value="">— لا يوجد (لم يُكلَّف أحد) —</option>
+            <option value="m.suhayymi">محمد أحمد السهيمي</option>
+            <option value="z.qarni">زين العابدين القرني</option>
+            <option value="a.ghamdi">علي سعيد الغامدي</option>
+            <option value="a.malki">علي محمد المالكي</option>
+            <option value="h.ulyani">حسن علي العلياني</option>
+          </select>
+          <button onclick="saveActingSupervisor()" style="margin-top:10px;background:linear-gradient(135deg,#2E2148,#8B6ABF);color:#fff;border:0;border-radius:10px;padding:10px 18px;font-family:Cairo,sans-serif;font-weight:800;cursor:pointer">💾 حفظ المكلّف</button>
+          <div id="acting-sup-msg" style="font-size:0.8rem;font-weight:700;margin-top:8px"></div>
+        </div>
         <!-- رمز المشرف -->
         <div style="background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:20px 22px;margin-bottom:18px">
           <div style="font-weight:900;font-size:1rem;margin-bottom:4px">🔐 رمز دخول المشرف</div>
@@ -1899,6 +1914,37 @@ async function saveStudentPin(btn) {
 }
 
 // ===== إعدادات البرنامج (رمز المشرف + قائمة الطلاب) — قراءة ثم تعديل ثم حفظ حتى لا يضيع شيء =====
+async function saveActingSupervisor() {
+  const sel = document.getElementById('acting-sup'), msg = document.getElementById('acting-sup-msg');
+  try {
+    await cfgUpdate(c => { c.actingSupervisor = sel.value; c.actingSupervisorName = sel.value ? sel.options[sel.selectedIndex].text : ''; });
+    msg.style.color = '#16a34a'; msg.textContent = sel.value ? '✅ كُلّف ' + sel.options[sel.selectedIndex].text + ' بمهام مشرف البرنامج — تظهر صلاحياته عند دخوله بوابة المعلمين' : '✅ أُلغي التكليف';
+    try { logAudit('تكليف مشرف البرنامج', { user: sel.value }); } catch (e) {}
+  } catch (e) { msg.style.color = '#dc2626'; msg.textContent = '❌ تعذّر الحفظ'; }
+}
+async function loadActingSupervisor() {
+  try { const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/admin-dumaj-config.json?t=${Date.now()}`); const c = r.ok ? await r.json() : null; const sel = document.getElementById('acting-sup'); if (sel && c) sel.value = c.actingSupervisor || ''; } catch (e) {}
+}
+// إضافة الطالب معتز سمير حسن حسين (8517) لبرنامج الدمج الفكري إن لم يكن موجوداً — تُنفَّذ مرة واحدة
+async function ensureTransferredStudents(cfg) {
+  const ADD = [{ pin: '8517', name: 'معتز سمير حسن حسين', grade: 'الصف الأول متوسط / ٣' }];
+  if (!cfg || !Array.isArray(cfg.students)) return;
+  const missing = ADD.filter(a => !cfg.students.some(s => String(s.pin) === a.pin));
+  if (!missing.length) return;
+  const H = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }, J = Object.assign({ 'Content-Type': 'application/json', 'x-upsert': 'true' }, H);
+  for (const a of missing) {
+    let data = null;
+    try { const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/dumaj/data/student-${a.pin}.json?t=${Date.now()}`); if (r.ok) data = await r.json(); } catch (e) {}
+    if (!data) {
+      let old = null; try { const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/yaseer/data/student-${a.pin}.json?t=${Date.now()}`); if (r.ok) old = await r.json(); } catch (e) {}
+      data = Object.assign({ pin: a.pin, name: a.name, grade: a.grade, id_full: '', phone: '', plan: [], reports: [], followup: [] }, old || {}, { program: 'dumaj', transferredFrom: 'yaseer', transferredAt: new Date().toISOString() });
+      await fetch(`${SB_URL}/storage/v1/object/reports/dumaj/data/student-${a.pin}.json`, { method: 'POST', headers: J, body: JSON.stringify(data) });
+    }
+    STUDENTS[a.pin] = STUDENTS[a.pin] || { name: data.name || a.name, id_full: data.id_full || '', grade: data.grade || a.grade, phone: data.phone || '', plan: [], reports: [], followup: [] };
+  }
+  try { await cfgUpdate(c => { missing.forEach(a => { if (!c.students.some(s => String(s.pin) === a.pin)) c.students.push({ pin: a.pin, name: a.name, id_full: '', grade: a.grade, phone: '' }); }); }); } catch (e) {}
+  try { showToast('✅ أُضيف ' + missing.map(m => m.name).join('، ') + ' لطلاب الدمج الفكري — أكمل سجله المدني وجواله من «تعديل»'); } catch (e) {}
+}
 async function cfgUpdate(mutate) {
   const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/admin-dumaj-config.json?t=${Date.now()}`);
   if (!r.ok) throw new Error('تعذّرت قراءة ملف الإعدادات');
@@ -2049,6 +2095,7 @@ async function syncFromSupabase() {
     if (cfgRes.ok) {
       const cfg = await cfgRes.json();
       if (cfg && cfg.students && Array.isArray(cfg.students)) {
+        await ensureTransferredStudents(cfg);
         // أضف الطلاب الغير موجودين في STUDENTS
         cfg.students.forEach(s => {
           if (!STUDENTS[s.pin]) {
@@ -4236,7 +4283,7 @@ const DUMAJ_CELL_TYPES = [
 const DUMAJ_GRADES = ['أول متوسط','ثاني متوسط','ثالث متوسط'];
 const DUMAJ_TEACHERS = [
   { key:'suhaimy',   name:'محمد أحمد السهيمي',       color:'#3F2E63', light:'#e8f0fa' },
-  { key:'alzahrani', name:'علي محمد الزهراني',        color:'#129E7C', light:'#e6f5ee' },
+  { key:'alzahrani', name:'علي محمد الزهراني (منقول)', color:'#9CA3AF', light:'#F3F4F6' },
   { key:'alghamdi',  name:'علي سعيد الغامدي',         color:'#8B6ABF', light:'#f3eeff' },
   { key:'almalki',   name:'علي محمد المالكي',         color:'#b45309', light:'#fef3c7' },
   { key:'alyani',    name:'حسن علي العلياني',         color:'#be185d', light:'#fce7f3' },
