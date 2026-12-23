@@ -50,19 +50,28 @@
     if (!tabs || !detail || document.getElementById('detail-tab-daily')) return;
     var btn = document.createElement('button');
     btn.className = 'tab-btn'; btn.type = 'button';
-    btn.textContent = '😊 يومي ولقاءات';
+    btn.textContent = '😊 يومي في المدرسة';
     btn.setAttribute('onclick', "openDetailTab('daily',this)");
-    var ref = document.getElementById('diag-detail-btn');
-    tabs.insertBefore(btn, ref ? ref.nextSibling : (tabs.children[1] || null));
+    // «يومي في المدرسة» أُلغي — لا يُضاف زره، ويبقى العنصر مخفياً فقط لعدم كسر بقية الأدوات
+    btn = null;
     var pane = document.createElement('div');
-    pane.className = 'tab-pane'; pane.id = 'detail-tab-daily';
+    pane.className = 'tab-pane'; pane.id = 'detail-tab-daily'; pane.style.display = 'none';
     pane.innerHTML =
       '<div class="s-card"><div class="s-card-head"><span>😊 يومي في المدرسة</span>' +
       '<button class="btn-sm btn-sm-primary" type="button" id="tt-save-daily">💾 حفظ يوم الطالب</button></div>' +
       '<div class="s-card-body"><div id="tt-daily-date" style="color:#6E5F82;font-size:.88rem;margin-bottom:12px"></div><div id="tt-daily"></div>' +
       '<input class="tt-in" id="tt-note" maxlength="120" placeholder="ملاحظة قصيرة لولي الأمر (اختياري)">' +
-      '<div id="tt-daily-hist" class="tt-hist"></div></div></div>' +
-      '<div class="s-card" style="margin-top:16px"><div class="s-card-head"><span>📅 موعد لقاء مع ولي الأمر</span>' +
+      '<div id="tt-daily-hist" class="tt-hist"></div></div></div>';
+    detail.appendChild(pane);
+    // تبويب مستقل لمواعيد اللقاء مع ولي الأمر — بعد «لوحة التعزيز»
+    var mbtn = document.createElement('button');
+    mbtn.className = 'tab-btn'; mbtn.type = 'button'; mbtn.textContent = '📅 لقاء ولي الأمر';
+    mbtn.setAttribute('onclick', "openDetailTab('meet',this)");
+    tabs.appendChild(mbtn);
+    var mpane = document.createElement('div');
+    mpane.className = 'tab-pane'; mpane.id = 'detail-tab-meet';
+    mpane.innerHTML =
+      '<div class="s-card"><div class="s-card-head"><span>📅 موعد لقاء مع ولي الأمر</span>' +
       '<button class="btn-sm btn-sm-primary" type="button" id="tt-add-meet">➕ إضافة الموعد</button></div>' +
       '<div class="s-card-body"><div class="tt-grid">' +
       '<div><label>نوع اللقاء</label><select class="tt-in" id="tt-m-title"><option>لقاء مناقشة الخطة الفردية</option><option>لقاء متابعة تقدم الطالب</option><option>اجتماع فريق الخطة</option><option>تسليم التقرير الفصلي</option><option>لقاء آخر</option></select></div>' +
@@ -72,7 +81,8 @@
       '<div><label>المدة</label><select class="tt-in" id="tt-m-dur"><option value="30">٣٠ دقيقة</option><option value="45" selected>٤٥ دقيقة</option><option value="60">ساعة</option></select></div>' +
       '<div><label>ملاحظة لولي الأمر</label><input class="tt-in" id="tt-m-desc" maxlength="160" placeholder="مثال: نرجو إحضار ملف الطالب"></div>' +
       '</div><div id="tt-meet-list" style="margin-top:12px"></div></div></div>';
-    detail.appendChild(pane);
+    detail.appendChild(mpane);
+    mpane.addEventListener('click', function (e) { var del = e.target.closest('[data-del-meet]'); if (del) removeMeeting(del.getAttribute('data-del-meet')); });
     document.getElementById('tt-save-daily').addEventListener('click', saveDaily);
     document.getElementById('tt-add-meet').addEventListener('click', addMeeting);
     pane.addEventListener('click', function (e) {

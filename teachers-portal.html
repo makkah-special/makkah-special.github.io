@@ -615,10 +615,11 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
 
       <div class="tabs" id="detail-tabs">
         <button class="tab-btn active" id="info-detail-btn" onclick="openDetailTab('info',this)">👤 البيانات</button>
+        <button class="tab-btn" onclick="openDetailTab('files',this)">📊 التقارير</button>
         <button class="tab-btn" id="diag-detail-btn" onclick="openDetailTab('diag',this)">🧪 تحديد المستوى</button>
         <button class="tab-btn" onclick="openDetailTab('strengths',this)">💪 القوة والاحتياج</button>
         <button class="tab-btn" id="eiep-detail-btn" style="display:none;" onclick="openDetailTab('eiep',this)">📘 الخطة التربوية الفردية</button>
-        <button class="tab-btn" onclick="openDetailTab('files',this)">📊 التقارير</button>
+        <button class="tab-btn" id="ws-detail-btn" style="display:none;" onclick="openDetailTab('ws',this)">📝 أوراق العمل</button>
         <button class="tab-btn" onclick="openDetailTab('iep',this)">🎯 تقييم الأهداف</button>
         <button class="tab-btn" onclick="openDetailTab('reinforce',this)">🏆 لوحة التعزيز</button>
       </div>
@@ -646,6 +647,13 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
       </div>
 
       <!-- الخطة التربوية الفردية الإلكترونية (يسير) -->
+      <div class="tab-pane" id="detail-tab-ws">
+        <div class="s-card">
+          <div class="s-card-head"><span>📝 أوراق العمل الأسبوعية والواجبات</span></div>
+          <div class="s-card-body" id="ws-host"></div>
+        </div>
+      </div>
+
       <div class="tab-pane" id="detail-tab-eiep">
         <div class="s-card">
           <div class="s-card-head"><span>📘 الخطة التربوية الفردية الإلكترونية</span></div>
@@ -1071,7 +1079,8 @@ async function openStudentDetail(program, pin) {
 
   { const b = document.getElementById('diag-detail-btn'); if (b) b.style.display = ''; }
   { const eb = document.getElementById('eiep-detail-btn'); if (eb) eb.style.display = program === 'yaseer' ? '' : 'none';
-    if (program === 'yaseer' && window.EIEP) { try { EIEP.mountTeacher('eiep-host'); } catch (e) { console.error(e); } } }
+    const wb = document.getElementById('ws-detail-btn'); if (wb) wb.style.display = program === 'yaseer' ? '' : 'none';
+    if (program === 'yaseer' && window.EIEP) { try { EIEP.mountTeacher('eiep-host'); EIEP.mountWS('ws-host'); } catch (e) { console.error(e); } } }
   renderIEPEval();
   renderDiagEditor();
   renderPerformanceEditor();
