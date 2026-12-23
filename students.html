@@ -1108,6 +1108,7 @@
       <button class="tab-btn" onclick="openTab('daily',this)">😊 يومي في المدرسة</button>
       <button class="tab-btn" onclick="openTab('reports',this)">📊 التقارير</button>
       <button class="tab-btn" onclick="openTab('plan',this)">📋 الخطة الفردية</button>
+      <button class="tab-btn" onclick="openTab('ws',this)">📝 أوراق العمل</button>
       <button class="tab-btn" onclick="openTab('progress',this)">📏 المتابعة</button>
       <button class="tab-btn" onclick="openTab('home',this)">🏠 أنشطة منزلية</button>
       <button class="tab-btn" onclick="openTab('meetings',this)">📅 المواعيد</button>
@@ -1145,6 +1146,14 @@
       <div class="s-card">
         <div class="s-card-head">📋 الخطة التعليمية الفردية — العام الدراسي 1448هـ</div>
         <div style="padding:20px;" id="plan-pdfs"></div>
+      </div>
+    </div>
+
+    <!-- أوراق العمل للتدريب في البيت -->
+    <div class="tab-pane" id="tab-ws">
+      <div class="s-card">
+        <div class="s-card-head">📝 أوراق العمل — للتدريب في البيت مع ولي الأمر</div>
+        <div id="ws-content"></div>
       </div>
     </div>
 
@@ -1399,6 +1408,7 @@ function loadStudent(pin) {
     </div>
   `;
 
+  window.__WS_PIN = pin;
   if (window.EIEP && s.iepPlan) {
     const ehtml = EIEP.parentHTML({ iepPlan: s.iepPlan, name: s.name, grade: s.grade });
     if (ehtml) { document.getElementById('plan-pdfs').insertAdjacentHTML('afterbegin', ehtml); const nm = document.getElementById('no-plan-msg'); if (nm) nm.style.display = 'none'; }
@@ -1586,6 +1596,7 @@ function openTab(id, btn) {
   document.getElementById('tab-' + id).classList.add('active');
   btn.classList.add('active');
   if (id === 'progress') renderProgressTab();
+  if (id === 'ws' && window.EIEP && EIEP.renderParentWS) EIEP.renderParentWS('ws-content', currentStudent, window.__WS_PIN);
   if (id === 'reinforce') renderReinforceTab();
   if (id === 'home') renderHomeTab();
   if (id === 'meetings') renderMeetingsTab();
@@ -1898,6 +1909,7 @@ async function loadStudentDataFromStorage(pin) {
       STUDENTS[pin].performance    = data.performance || STUDENTS[pin].performance || {};
       STUDENTS[pin].diagnostic     = data.diagnostic || STUDENTS[pin].diagnostic || null;
       STUDENTS[pin].iepPlan        = data.iepPlan || STUDENTS[pin].iepPlan || null;
+      STUDENTS[pin].wsResults      = data.wsResults || STUDENTS[pin].wsResults || {};
       STUDENTS[pin].performanceMeta = data.performanceMeta || STUDENTS[pin].performanceMeta || null;
       STUDENTS[pin].strengths      = data.strengths || STUDENTS[pin].strengths || {};
       STUDENTS[pin].strengthsMeta  = data.strengthsMeta || STUDENTS[pin].strengthsMeta || null;
@@ -3008,6 +3020,7 @@ if ("serviceWorker" in navigator) {
 </script>
 <script src="assets/js/diagnostic-data.js"></script>
 <script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/worksheets.js"></script>
 <script src="assets/js/iep-builder.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/parent-tools.js" defer></script>

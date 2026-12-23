@@ -1937,6 +1937,8 @@ async function saveAnnouncementTP() {
 // ===================================================
 // موزّع على فصلين دراسيين حسب التقويم الدراسي 1448هـ لتعليم جدة (assets/js/school-calendar.js)
 function emptyCurriculumWeeks() { return []; }
+let CURR_TERM = 0; // 0 = الفصلان، 1 = الأول، 2 = الثاني
+function setCurrTerm(t) { collectCurriculumInputs(); CURR_TERM = t; renderCurriculumTab(); }
 function normCurrSubj(subj) { return window.SCHOOL_CAL ? SCHOOL_CAL.normCurr(subj) : subj; }
 // صفوف جدول الفصل: أسابيع الدراسة بتواريخها + صفوف الإجازات
 function currTermRows(subj, t, mode) {
@@ -1991,6 +1993,10 @@ async function renderCurriculumTab() {
     📅 وزّع محتوى المنهج على أسابيع <b>الفصلين الدراسيين</b> حسب <b>التقويم الدراسي 1448هـ لتعليم جدة</b> — التواريخ والإجازات وأسبوع الاختبارات مضافة تلقائياً. يمكن لطاقم الإدارة (مشرف الإدارة العامة، مدير المدرسة، رئيس قسم ذوي الإعاقة) الاطلاع على هذا التوزيع بعد حفظه.
   </div>`;
 
+  html += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">
+    <b style="font-size:.85rem;color:var(--lav-700)">عرض وطباعة:</b>
+    ${[[0, '📅 الفصلان'], [1, '🍂 الفصل الدراسي الأول'], [2, '🌱 الفصل الدراسي الثاني']].map(([t, n]) => `<button class="btn-sm ${CURR_TERM === t ? 'btn-sm-primary' : 'btn-sm-outline'}" onclick="setCurrTerm(${t})">${n}</button>`).join('')}
+  </div>`;
   myCurriculum.activeSubjects.forEach(key => {
     const subj = myCurriculum.subjects[key];
     html += `<div class="s-card">
@@ -1999,7 +2005,7 @@ async function renderCurriculumTab() {
         <button class="btn-sm btn-sm-danger" onclick="removeCurriculumSubject('${key}')">🗑️ إزالة المادة</button>
       </div>
       <div class="s-card-body" style="padding:0;overflow-x:auto;">
-        ${[1, 2].map(t => { const T = SCHOOL_CAL.TERMS[t - 1]; return `
+        ${[1, 2].filter(t => !CURR_TERM || t === CURR_TERM).map(t => { const T = SCHOOL_CAL.TERMS[t - 1]; return `
         <div class="curr-term t${t}">${t === 1 ? '🍂' : '🌱'} ${T.name} — ${SCHOOL_CAL.rangeText(T.start, T.end)} <span>(${SCHOOL_CAL.weeks(t).filter(w => w.n).length} أسبوعاً)</span></div>
         <table class="curr-table">
           <thead><tr><th style="width:80px;">الأسبوع</th><th style="width:130px;">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead>
@@ -2069,7 +2075,7 @@ function printCurriculum() {
     const subj = myCurriculum.subjects[key];
     return `
       <h2>📘 ${escHtml(subj.name)}</h2>
-      ${[1, 2].map(t => `<h3>${SCHOOL_CAL.TERMS[t - 1].name} — ${SCHOOL_CAL.rangeText(SCHOOL_CAL.TERMS[t - 1].start, SCHOOL_CAL.TERMS[t - 1].end)}</h3>
+      ${[1, 2].filter(t => !CURR_TERM || t === CURR_TERM).map(t => `<h3>${SCHOOL_CAL.TERMS[t - 1].name} — ${SCHOOL_CAL.rangeText(SCHOOL_CAL.TERMS[t - 1].start, SCHOOL_CAL.TERMS[t - 1].end)}</h3>
       <table>
         <thead><tr><th style="width:70px;">الأسبوع</th><th style="width:120px;">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead>
         <tbody>${currTermRows(normCurrSubj(subj), t, 'print')}</tbody>
@@ -2499,6 +2505,7 @@ function dgPrintResult() {
 <script src="assets/js/diag-runner.js"></script>
 <script src="assets/js/iep-lib.js"></script>
 <script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/worksheets.js"></script>
 <script src="assets/js/iep-builder.js"></script>
 <script src="assets/js/ann-admin.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
