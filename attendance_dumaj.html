@@ -479,8 +479,6 @@ tbody tr:last-child { border-bottom:none; }
     <select id="semesterSelect">
       <option value="الفصل الأول 1448" selected>الفصل الأول 1448</option>
       <option value="الفصل الثاني 1448">الفصل الثاني 1448</option>
-      <option value="الفصل الأول 1447">الفصل الأول 1447</option>
-      <option value="الفصل الثاني 1447">الفصل الثاني 1447</option>
     </select>
   </div>
   <div class="toolbar-group" style="margin-right:auto;">
@@ -655,47 +653,31 @@ function renderAll() {
   updateHijriDisplay();
 }
 
-// جدول الأسابيع الدراسية — الفصل الثاني 1447هـ
-const WEEK_STARTS_1447 = [
-  { num: 1,  date: "2026-01-18" },  // 1447/07/29هـ
-  { num: 2,  date: "2026-01-25" },  // 1447/08/06هـ
-  { num: 3,  date: "2026-02-01" },  // 1447/08/13هـ
-  { num: 4,  date: "2026-02-08" },  // 1447/08/20هـ
-  { num: 5,  date: "2026-02-15" },  // 1447/08/27هـ
-  { num: 6,  date: "2026-02-23" },  // 1447/09/06هـ
-  { num: 7,  date: "2026-03-02" },  // 1447/09/13هـ
-  // إجازة عيد الفطر
-  { num: 8,  date: "2026-03-29" },  // 1447/10/10هـ
-  { num: 9,  date: "2026-04-05" },  // 1447/10/17هـ
-  { num: 10, date: "2026-04-12" },  // 1447/10/24هـ
-  { num: 11, date: "2026-04-19" },  // 1447/11/02هـ
-  { num: 12, date: "2026-04-26" },  // 1447/11/09هـ
-  { num: 13, date: "2026-05-03" },  // 1447/11/16هـ
-  { num: 14, date: "2026-05-10" },  // 1447/11/23هـ
-  // إجازة عيد الأضحى
-  { num: 15, date: "2026-06-02" },  // 1447/12/16هـ
-  { num: 16, date: "2026-06-09" },  // 1447/12/23هـ
-];
 
-function getWeekNumber(dateStr) {
-  // ابحث عن الأسبوع الذي يقع فيه التاريخ (بين بدايته ونهايته)
-  for (let i = 0; i < WEEK_STARTS_1447.length; i++) {
-    const wkStart = WEEK_STARTS_1447[i].date;
-    const wkEnd   = WEEK_STARTS_1447[i+1]
-      ? WEEK_STARTS_1447[i+1].date
-      : "2026-07-01";
-    if (dateStr >= wkStart && dateStr < wkEnd) {
-      return WEEK_STARTS_1447[i].num;
-    }
+// رقم الأسبوع من تقويم العام الدراسي 1448هـ (assets/js/school-calendar.js)
+function calLocalISO(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function calWeekInfo(key) {
+  if (!window.SCHOOL_CAL) return null;
+  for (const n of [1, 2]) {
+    const w = SCHOOL_CAL.weeks(n).find(x => key >= x.from && key <= x.to || (x.days && x.days.indexOf(key) >= 0));
+    if (w) return { term: n, n: w.n, holiday: w.holiday, exams: w.exams };
   }
   return null;
+}
+function calWeekLabel(key) {
+  const w = calWeekInfo(key);
+  if (!w) return (key > '2027-01-07' && key < '2027-01-17') ? 'إجازة بين الفصلين' : 'إجازة / خارج العام الدراسي';
+  const t = w.term === 1 ? 'الفصل الأول' : 'الفصل الثاني';
+  if (!w.n) return (w.holiday || 'إجازة') + ' — ' + t;
+  const sel = document.getElementById('semesterSelect');
+  const v = 'الفصل ' + (w.term === 1 ? 'الأول' : 'الثاني') + ' 1448';
+  if (sel && [...sel.options].some(o => o.value === v)) sel.value = v;
+  return 'الأسبوع ' + w.n + ' — ' + t + (w.exams ? ' (اختبارات)' : '');
 }
 
 function updateWeekHeader() {
   const days = getWeekDays();
-  const currentKey = weekKey(currentWeekStart);
-  const wkNum = getWeekNumber(currentKey);
-  const wkLabel = wkNum ? `الأسبوع ${wkNum}` : 'إجازة / خارج الفصل';
+  const wkLabel = calWeekLabel(calLocalISO(currentWeekStart));
   document.getElementById('weekLabel').textContent = wkLabel;
   document.getElementById('weekDates').textContent =
     `${days[0].dateStr} — ${days[4].dateStr}`;
@@ -1233,5 +1215,6 @@ function markDay(di, val) {
 
 </script>
 <script src="assets/js/common-ui.js" defer></script>
+<script src="assets/js/school-calendar.js"></script>
 </body>
 </html>

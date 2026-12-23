@@ -1247,7 +1247,10 @@ function renderModalInfo(pin) {
   document.getElementById('modal-tab-info').innerHTML = `
     <table class="info-table">
       ${rows.filter(([k]) => k).map(([k,v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}
-    </table>`;
+    </table>
+    <div style="margin-top:16px;font-weight:800;color:var(--primary);font-size:.92rem;margin-bottom:8px;">🧾 النماذج والموافقات (توقيع ولي الأمر)</div>
+    <div id="modal-consents"></div>`;
+  if (window.CONSENTS) CONSENTS.renderStatus('modal-consents', s.program === 'dumaj' ? 'dumaj' : 'yaseer', pin, SUPABASE_URL);
 }
 
 function renderModalPlan(pin) {
@@ -1985,6 +1988,7 @@ async function saveAnnouncement() {
 <a href="index.html" id="home-fixed-btn" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:linear-gradient(135deg,#2E2148,#3F2E63);color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;text-decoration:none;box-shadow:0 4px 16px rgba(46,33,72,0.45);transition:all 0.2s;" title="العودة للرئيسية" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🏠</a>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/ann-admin.js"></script>
+<script src="assets/js/consents.js"></script>
 </body>
 </html>
 <script src="ann-system.js"></script>

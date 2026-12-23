@@ -1079,7 +1079,7 @@
         <!-- مشرف البرنامج المكلّف -->
         <div style="background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:20px 22px;margin-bottom:18px">
           <div style="font-weight:900;font-size:1rem;margin-bottom:4px">👤 مشرف البرنامج المكلّف</div>
-          <div style="font-size:0.78rem;color:#666;margin-bottom:12px;line-height:1.8">بعد انتقال مشرف البرنامج أ. علي محمد الزهراني، اختر المعلم الذي يقوم بدوره. يحصل في بوابة المعلمين على صلاحيات المشرف («إسناد الطلاب» والإشعارات)، ويمكن تغييره أو إلغاؤه في أي وقت حتى يُعيَّن مشرف رسمي.</div>
+          <div style="font-size:0.78rem;color:#666;margin-bottom:12px;line-height:1.8">اختر المعلم الذي يقوم بدور مشرف البرنامج. يحصل في بوابة المعلمين على صلاحيات المشرف («إسناد الطلاب» والإشعارات)، ويمكن تغييره أو إلغاؤه في أي وقت حتى يُعيَّن مشرف رسمي.</div>
           <select id="acting-sup" style="width:100%;border:1.5px solid #ddd;border-radius:8px;padding:9px 12px;font-family:Cairo,sans-serif;font-size:0.9rem">
             <option value="">— لا يوجد (لم يُكلَّف أحد) —</option>
             <option value="m.suhayymi">محمد أحمد السهيمي</option>
@@ -1600,8 +1600,8 @@ function loadStudent(pin) {
     <div class="iqrar-box">
       <h3>📄 نص الإقرار</h3>
       <p>
-        أنا ولي أمر الطالب / <strong>${s.name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التعليمية الفردية المُعدَّة لابني
-        للفصل الدراسي الثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
+        أنا ولي أمر الطالب / <strong>${s.name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التربوية الفردية المُعدَّة لابني
+        للفصلين الدراسيين الأول والثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
         وأتعهد بالتعاون مع فريق برنامج الدمج الفكري لتحقيق أفضل النتائج لابني.
       </p>
     </div>
@@ -1825,8 +1825,8 @@ function saveIqrarPDF() {
       </div>
 
       <div class="iqrar-text">
-        أنا ولي أمر الطالب / <strong>${sPDF.name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التعليمية الفردية المُعدَّة لابني
-        للفصل الدراسي الثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
+        أنا ولي أمر الطالب / <strong>${sPDF.name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التربوية الفردية المُعدَّة لابني
+        للفصلين الدراسيين الأول والثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
         وأتعهد بالتعاون مع فريق برنامج الدمج الفكري لتحقيق أفضل النتائج لابني.
       </div>
 
@@ -4283,7 +4283,6 @@ const DUMAJ_CELL_TYPES = [
 const DUMAJ_GRADES = ['أول متوسط','ثاني متوسط','ثالث متوسط'];
 const DUMAJ_TEACHERS = [
   { key:'suhaimy',   name:'محمد أحمد السهيمي',       color:'#3F2E63', light:'#e8f0fa' },
-  { key:'alzahrani', name:'علي محمد الزهراني (منقول)', color:'#9CA3AF', light:'#F3F4F6' },
   { key:'alghamdi',  name:'علي سعيد الغامدي',         color:'#8B6ABF', light:'#f3eeff' },
   { key:'almalki',   name:'علي محمد المالكي',         color:'#b45309', light:'#fef3c7' },
   { key:'alyani',    name:'حسن علي العلياني',         color:'#be185d', light:'#fce7f3' },
@@ -4498,7 +4497,7 @@ async function renderDumajSchedule() {
                 ${getDumajPeriods().map(p => {
                   const cell = gridData[day]?.[p.num] || { type:'empty', teacher:'', subject:'' };
                   const cellType = cell.type || (cell.teacher ? 'lesson' : 'empty');
-                  const t = DUMAJ_TEACHERS.find(x => x.key === cell.teacher);
+                  const t = DUMAJ_TEACHERS.find(x => x.key === cell.teacher) || (cell.teacher ? { name: 'غير مسند', color: '#9CA3AF', light: '#F3F4F6' } : null);
                   const rowBg = di%2===0 ? '#fff' : '#fffaf8';
 
                   let cellContent = '';
@@ -5240,8 +5239,8 @@ function downloadPDF(idx) {
         <div class="sub">قسم ذوي الإعاقة — برنامج يسير التعليمي</div>
       </div>
       <div class="iqrar-text">
-        أنا ولي أمر الطالب / <strong>${s.student_name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التعليمية الفردية المُعدَّة لابني
-        للفصل الدراسي الثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
+        أنا ولي أمر الطالب / <strong>${s.student_name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التربوية الفردية المُعدَّة لابني
+        للفصلين الدراسيين الأول والثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
         وأتعهد بالتعاون مع فريق التربية الخاصة لتحقيق أفضل النتائج لابني.
       </div>
       <div class="fields">

@@ -633,6 +633,10 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
           </div>
           <div class="s-card-body" style="padding:0;"><table class="sd-info-tbl" id="sd-info-tbl"></table></div>
         </div>
+        <div class="s-card" style="margin-top:14px;">
+          <div class="s-card-head"><span>🧾 النماذج والموافقات (توقيع ولي الأمر)</span></div>
+          <div class="s-card-body" id="sd-consents"></div>
+        </div>
       </div>
 
       <!-- تقييم الأهداف -->
@@ -775,7 +779,6 @@ const TEACHERS = {
   "a.ghamdi":   { name:"علي سعيد الغامدي",    pin:"3456", role:"معلم تربية خاصة — الدمج الفكري", program:"dumaj",  avatar:"غ",  isSupervisor:false },
   "a.malki":    { name:"علي محمد المالكي",    pin:"4567", role:"معلم تربية خاصة — الدمج الفكري", program:"dumaj",  avatar:"م",  isSupervisor:false },
   "h.ulyani":   { name:"حسن علي العلياني",    pin:"5678", role:"معلم تربية خاصة — الدمج الفكري", program:"dumaj",  avatar:"ع",  isSupervisor:false },
-  "a.zahrani":  { name:"علي محمد الزهراني",   pin:"2345", role:"(منقول — الحساب موقوف)",       program:"dumaj",  avatar:"ز",  isSupervisor:false, disabled:true  },
 
   "h.kubaishi": { name:"حسين منصور الكبيشي",  pin:"1111", role:"معلم تربية خاصة — يسير",         program:"yaseer", avatar:"ك",  isSupervisor:false },
   "saad.z":     { name:"سعد سالم الزهراني",   pin:"2222", role:"مشرف برنامج يسير التعليمي",      program:"yaseer", avatar:"ز",  isSupervisor:true  },
@@ -1460,6 +1463,7 @@ function sdInfoRows() {
 }
 function renderTeacherStudentInfo() {
   const t = document.getElementById('sd-info-tbl'); if (!t || !currentDetail) return;
+  if (window.CONSENTS) CONSENTS.renderStatus('sd-consents', currentDetail.program, currentDetail.pin, SB_URL);
   t.innerHTML = sdInfoRows().map(([k, v]) => `<tr><th>${escHtml(k)}</th><td>${k === 'جوال ولي الأمر' ? `<a href="tel:${escHtml(v)}" style="color:var(--lav-700);font-weight:700">${escHtml(v)}</a>` : escHtml(v)}</td></tr>`).join('');
 }
 function printTeacherStudentInfo() {
@@ -1814,7 +1818,6 @@ const SCHEDULE_KEY_MAP = {
   'a.ghamdi':   { program:'dumaj',  key:'alghamdi'  },
   'a.malki':    { program:'dumaj',  key:'almalki'   },
   'h.ulyani':   { program:'dumaj',  key:'alyani'    },
-  'a.zahrani':  { program:'dumaj',  key:'alzahrani' },
   'h.kubaishi': { program:'yaseer', key:'husain'    },
   'saad.z':     { program:'yaseer', key:'saad'      },
   'r.malki':    { program:'yaseer', key:'rami'      },
@@ -1829,7 +1832,6 @@ const PORTFOLIO_MAP = {
   'a.ghamdi':   { file:'teachers-dumaj.html',  name:'علي سعيد الغامدي', key:'a-ghamdi' },
   'a.malki':    { file:'teachers-dumaj.html',  name:'علي محمد المالكي', key:'a-malki' },
   'h.ulyani':   { file:'teachers-dumaj.html',  name:'حسن علي العلياني', key:'h-ulyani' },
-  'a.zahrani':  { file:'teachers-dumaj.html',  name:'علي محمد الزهراني', key:'a-zahrani' },
   'h.kubaishi': { file:'teachers-yaseer.html', name:'حسين منصور الكبيشي', key:'h-kubaishi' },
   'saad.z':     { file:'teachers-yaseer.html', name:'سعد سالم الزهراني', key:'saad-z' },
   'r.malki':    { file:'teachers-yaseer.html', name:'رامي المالكي', key:'r-malki' },
@@ -2654,5 +2656,6 @@ function dgPrintResult() {
 <script src="assets/js/ann-admin.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/teacher-tools.js" defer></script>
+<script src="assets/js/consents.js"></script>
 </body>
 </html>

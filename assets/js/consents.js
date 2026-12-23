@@ -90,5 +90,25 @@
     var first = FORMS.filter(function (f) { return !d.forms[f.id]; })[0]; S.open = first ? first.id : null;
     render(); bind();
   }
-  window.CONSENTS = { FORMS: FORMS, mount: mount, load: function (prog, pin, url) { S.prog = prog; S.pin = pin; S.url = url; return load(); } };
+  // عرض حالة النماذج للمعلم والمشرف (قراءة فقط)
+  async function loadFor(prog, pin, url) {
+    try { var r = await fetch(url + '/storage/v1/object/public/reports/' + prog + '/consents/consent-' + pin + '.json?t=' + Date.now()); if (r.ok) { var d = await r.json(); return d && d.forms ? d : { forms: {} }; } } catch (e) {}
+    return { forms: {} };
+  }
+  function statusHTML(d) {
+    var F = (d && d.forms) || {}, n = FORMS.filter(function (f) { return F[f.id]; }).length;
+    return '<style>.cfs{width:100%;border-collapse:collapse;font-size:.85rem}.cfs td{border-bottom:1px solid #EFEAF7;padding:7px 6px;vertical-align:middle}.cfs img{height:34px;background:#fff;border:1px solid #EFEAF7;border-radius:6px}' +
+      '.cfs .b{font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:20px;white-space:nowrap}.cfs .ok{background:#DCFCE7;color:#166534}.cfs .no{background:#FEE2E2;color:#991B1B}.cfs .w{background:#FEF3C7;color:#92400E}</style>' +
+      '<div style="font-size:.82rem;font-weight:700;color:#6E5F82;margin-bottom:6px">وقّع ولي الأمر ' + n + ' من ' + FORMS.length + ' نماذج</div><table class="cfs">' + FORMS.map(function (f) {
+        var r = F[f.id];
+        return '<tr><td style="width:26px">' + f.icon + '</td><td style="font-weight:700;color:#3F2E63">' + esc(f.t) + '</td><td>' + (r ? (r.agree ? '<span class="b ok">✅ موافق</span>' : '<span class="b no">✖ غير موافق</span>') : '<span class="b w">⏳ لم يوقّع</span>') + '</td>' +
+          '<td style="color:#6E5F82;white-space:nowrap">' + (r ? esc(fmt(r.at)) : '') + '</td><td>' + (r && r.sign ? '<img src="' + esc(r.sign) + '" alt="التوقيع">' : '') + '</td></tr>';
+      }).join('') + '</table>';
+  }
+  async function renderStatus(host, prog, pin, url) {
+    var h = typeof host === 'string' ? document.getElementById(host) : host; if (!h) return;
+    h.innerHTML = '<div style="color:#6E5F82;font-size:.85rem">⏳ جارٍ تحميل النماذج...</div>';
+    var d = await loadFor(prog, pin, url); h.innerHTML = statusHTML(d);
+  }
+  window.CONSENTS = { FORMS: FORMS, mount: mount, loadFor: loadFor, statusHTML: statusHTML, renderStatus: renderStatus };
 })();
