@@ -1255,8 +1255,9 @@ const BASE_URL = "https://makkah-special.github.io/";
 
 // STUDENTS محذوف من الكود — التحقق يتم عبر Supabase
 // تقويم جدة 1448: بداية الدراسة 30/8/2026 (17 ربيع الأول)، البرنامج يبدأ بعد الأسبوع الأول، والنهاية 1/7/2027 (26 محرم 1449)
-const PROG_START_1448 = '2026-09-06';
+const PROG_START_1448 = '2026-08-30';
 const PROG_END_1448 = '2027-07-01';
+const progDate = v => (window.EIEP && EIEP.hijri) ? EIEP.hijri(v) : v;
 const STUDENTS = {};
 
 // =====================================================
@@ -1489,8 +1490,8 @@ function loadStudent(pin) {
     ${s.iq ? `<tr><th>درجة الذكاء</th><td>${s.iq}</td></tr>` : ''}
     ${s.diagnosis ? `<tr><th>التشخيص</th><td>${s.diagnosis}</td></tr>` : ''}
     ${s.program_place ? `<tr><th>المكان التربوي</th><td>${s.program_place}</td></tr>` : ''}
-    <tr><th>تاريخ بدء البرنامج</th><td>${PROG_START_1448}</td></tr>
-    <tr><th>تاريخ إنهاء البرنامج</th><td>${PROG_END_1448}</td></tr>
+    <tr><th>تاريخ بدء البرنامج</th><td>${progDate(PROG_START_1448)}</td></tr>
+    <tr><th>تاريخ إنهاء البرنامج</th><td>${progDate(PROG_END_1448)}</td></tr>
     ${s.status_health ? `<tr><th>الوضع الصحي</th><td>${s.status_health}</td></tr>` : ''}
     ${s.status_psych ? `<tr><th>الوضع النفسي</th><td>${s.status_psych}</td></tr>` : ''}
     ${s.status_social ? `<tr><th>الوضع الاجتماعي</th><td>${s.status_social}</td></tr>` : ''}
@@ -2998,7 +2999,7 @@ if ("serviceWorker" in navigator) {
     var inner='<table class="sw"><tr><th>المادة</th><th>💪 جوانب القوة</th><th>🎯 جوانب تحتاج دعماً</th></tr>'+body+'</table><div class="sig"><span>المعلم</span><span>مشرف البرنامج</span><span>ولي الأمر</span></div>';
     openPrint(shell('جوانب القوة والاحتياج','برنامج يسير — العام الدراسي 1448',st,inner,false));};
   window.printStudentData=function(){var s=currentStudent;if(!s)return;
-    var r=[['اسم الطالب',s.name],['رقم السجل المدني',s.id_full],['الصف الدراسي',s.grade],['تاريخ الميلاد',s.birthdate],['الجنسية',s.nationality],['العمر',s.age],['العنوان',s.address],['رقم الجوال',s.phone],['نسبة الذكاء',s.iq],['التشخيص',s.diagnosis],['مكان البرنامج',s.program_place],['بداية البرنامج',PROG_START_1448],['نهاية البرنامج',PROG_END_1448],['الحالة الصحية',s.status_health],['الحالة النفسية',s.status_psych],['الحالة الاجتماعية',s.status_social],['ترتيب الطالب بين إخوته',s.sibling_order],['المستوى الاقتصادي',s.economic_level],['تعليم الأب',s.father_edu],['تعليم الأم',s.mother_edu]].filter(function(x){return x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='';});
+    var r=[['اسم الطالب',s.name],['رقم السجل المدني',s.id_full],['الصف الدراسي',s.grade],['تاريخ الميلاد',s.birthdate],['الجنسية',s.nationality],['العمر',s.age],['العنوان',s.address],['رقم الجوال',s.phone],['نسبة الذكاء',s.iq],['التشخيص',s.diagnosis],['مكان البرنامج',s.program_place],['بداية البرنامج',progDate(PROG_START_1448)],['نهاية البرنامج',progDate(PROG_END_1448)],['الحالة الصحية',s.status_health],['الحالة النفسية',s.status_psych],['الحالة الاجتماعية',s.status_social],['ترتيب الطالب بين إخوته',s.sibling_order],['المستوى الاقتصادي',s.economic_level],['تعليم الأب',s.father_edu],['تعليم الأم',s.mother_edu]].filter(function(x){return x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='';});
     var h='';for(var q=0;q<r.length;q+=2){var a=r[q],b=r[q+1];h+='<tr><th>'+a[0]+'</th><td>'+esc(a[1])+'</td>'+(b?'<th>'+b[0]+'</th><td>'+esc(b[1])+'</td>':'<td colspan="2"></td>')+'</tr>';}var inner='<table>'+h+'</table><div class="sig"><span>مشرف البرنامج</span><span>توقيع ولي الأمر</span></div>';
     openPrint(shell('بيانات الطالب','برنامج يسير — العام الدراسي 1448',s,inner,false));};
   function watch(){var t=document.getElementById('info-tbl');if(!t||!window.MutationObserver)return;new MutationObserver(function(){render();}).observe(t,{childList:true});render();}
