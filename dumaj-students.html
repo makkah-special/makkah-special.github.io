@@ -2681,11 +2681,9 @@ function renderMeetingsTab() {
 }
 
 function renderFormsTab() {
-  const defaults = [
-    { icon:'📄', title:'إقرار الاطلاع على الخطة', desc:'يمكن توقيعه من تبويب الإقرار داخل ملف الطالب الإلكتروني.', date:'متاح إلكترونياً' },
-    { icon:'🧾', title:'نماذج وموافقات الطالب', desc:'تظهر هنا نماذج الموافقات أو الملفات التي يتم رفعها مستقبلاً من الإدارة أو المعلم.', date:'قريباً' }
-  ];
-  renderSimpleCards('forms-content', currentStudent.forms, '🧾', 'لا توجد نماذج مرفوعة حالياً', 'سيتم عرض النماذج والموافقات الخاصة بالطالب عند توفرها.', defaults);
+  if (!currentStudent) return;
+  if (window.CONSENTS) { CONSENTS.mount('forms-content', { prog: 'dumaj', pin: currentStudent.pin, name: currentStudent.name, url: SB_URL, key: SB_KEY }); return; }
+  document.getElementById('forms-content').innerHTML = '<div class="empty-state"><div class="es-title">تعذّر تحميل النماذج</div></div>';
 }
 
 function renderMessagesTab() {
@@ -3021,5 +3019,6 @@ if ("serviceWorker" in navigator) {
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/parent-tools.js" defer></script>
 <script src="assets/js/report-types.js"></script>
+<script src="assets/js/consents.js"></script>
 </body>
 </html>
