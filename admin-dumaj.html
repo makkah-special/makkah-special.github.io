@@ -1277,6 +1277,7 @@
 
     <div class="form-actions">
       <button class="btn-delete-student" onclick="deleteStudent()">🗑️ حذف الطالب</button>
+      <button class="btn-delete-student" style="background:#E0F2FE;color:#075985;" onclick="transferStudentProgram()">🔁 نقل إلى برنامج يسير</button>
       <button class="btn-cancel" onclick="closeModal()">إلغاء</button>
       <button class="btn-save" onclick="saveStudentEdits()">💾 حفظ التعديلات</button>
     </div>
@@ -2497,6 +2498,42 @@ function saveStudentEdits() {
   closeModal();
   renderStudentCards();
   saveOneStudent(pinToSave);
+}
+
+// ===== نقل الطالب إلى برنامج يسير (ينقل ملفه كاملاً: البيانات والتقارير والخطط والتقييمات) =====
+async function transferStudentProgram() {
+  if (!editingPin) return;
+  const pin = editingPin, s = STUDENTS[pin];
+  if (!confirm(`🔁 نقل الطالب "${s.name}" إلى برنامج يسير؟\n\nسيُنقل ملفه كاملاً، ويختفي من قائمة هذا البرنامج، ويُلغى إسناده لمعلمه الحالي.`)) return;
+  const H = { 'apikey': SB_KEY, 'Authorization': 'Bearer ' + SB_KEY }, J = Object.assign({ 'Content-Type': 'application/json', 'x-upsert': 'true' }, H);
+  const pub = `${SB_URL}/storage/v1/object/public/reports/`, obj = `${SB_URL}/storage/v1/object/reports/`;
+  showToast('⏳ جارٍ نقل الطالب...');
+  try {
+    const rc = await fetch(pub + 'admin-yaseer-config.json?t=' + Date.now());
+    const dcfg = rc.ok ? (await rc.json()) || {} : {};
+    if (!Array.isArray(dcfg.students)) dcfg.students = [];
+    if (dcfg.students.some(x => String(x.pin) === String(pin))) { alert(`⚠️ الرمز ${pin} مستخدم في برنامج يسير لطالب آخر. غيّر رمز الطالب أولاً ثم أعد النقل.`); return; }
+    const rf = await fetch(pub + `dumaj/data/student-${pin}.json?t=` + Date.now());
+    const data = Object.assign({}, rf.ok ? await rf.json() : {}, s, { program: 'yaseer', transferredFrom: 'dumaj', transferredAt: new Date().toISOString() });
+    // نسخة احتياطية في البرنامج الحالي
+    await fetch(obj + `dumaj/transferred/student-${pin}.json`, { method: 'POST', headers: J, body: JSON.stringify(data) });
+    const w = await fetch(obj + `yaseer/data/student-${pin}.json`, { method: 'POST', headers: J, body: JSON.stringify(data) });
+    if (!w.ok) throw new Error('تعذّر إنشاء ملف الطالب في البرنامج الجديد');
+    dcfg.students.push({ pin: String(pin), name: s.name || '', id_full: s.id_full || '', grade: s.grade || '', phone: s.phone || '' });
+    const wc = await fetch(obj + 'admin-yaseer-config.json', { method: 'POST', headers: J, body: JSON.stringify(dcfg) });
+    if (!wc.ok) throw new Error('تعذّر تحديث قائمة البرنامج الجديد');
+    try {
+      const ra = await fetch(pub + 'teacher-assignments.json?t=' + Date.now());
+      const asg = ra.ok ? (await ra.json()) || {} : {};
+      if (asg['dumaj'] && asg['dumaj'][pin]) { delete asg['dumaj'][pin]; await fetch(obj + 'teacher-assignments.json', { method: 'POST', headers: J, body: JSON.stringify(asg) }); }
+    } catch (e) {}
+    await cfgUpdate(c => cfgRemoveStudent(c, pin));
+    await fetch(obj + `dumaj/data/student-${pin}.json`, { method: 'DELETE', headers: H });
+    delete STUDENTS[pin];
+    try { logAudit('نقل طالب إلى يسير', { pin, name: s.name }); } catch (e) {}
+    closeModal(); renderStudentCards();
+    showToast('✅ نُقل ' + s.name + ' إلى برنامج يسير — أسنده لمعلمه من صفحة المعلمين');
+  } catch (e) { alert('❌ ' + (e.message || 'تعذّر النقل') + '\nلم يُحذف الطالب من هذا البرنامج.'); }
 }
 
 function deleteStudent() {
