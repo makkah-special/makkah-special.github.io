@@ -52,7 +52,8 @@
     btn.className = 'tab-btn'; btn.type = 'button';
     btn.textContent = '😊 يومي ولقاءات';
     btn.setAttribute('onclick', "openDetailTab('daily',this)");
-    tabs.insertBefore(btn, tabs.children[1] || null);
+    var ref = document.getElementById('diag-detail-btn');
+    tabs.insertBefore(btn, ref ? ref.nextSibling : (tabs.children[1] || null));
     var pane = document.createElement('div');
     pane.className = 'tab-pane'; pane.id = 'detail-tab-daily';
     pane.innerHTML =

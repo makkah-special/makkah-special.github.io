@@ -289,7 +289,7 @@
         lid(l);
         var p = 'goals.' + gi + '.lessons.' + li;
         var ok = gi + '-' + li;
-        out += '<details class="ei-les" data-open="' + ok + '"' + (ST.open[ok] ? ' open' : '') + '><summary class="ei-lh"><b>📘 الخطة التعليمية ' + (gi + 1) + '-' + (li + 1) + ' <span class="ei-dates">' + hijri(l.from) + ' ← ' + hijri(l.to) + '</span> <span style="font-weight:600;color:#5E5072;font-size:.82rem">' + esc((l.topic || l.beh || '').slice(0, 60)) + '</span></b><span>' + resChip(lastRes(D, k, l)) + ' <button type="button" class="ei-ic" data-act="wsp" data-g="' + gi + '" data-l="' + li + '" title="طباعة ورقة العمل">📄 ورقة العمل</button> <button type="button" class="ei-ic" data-act="wsa" data-g="' + gi + '" data-l="' + li + '" title="حل إلكتروني مع الطالب">📱 حل إلكتروني</button> <button type="button" class="ei-ic" data-act="lup" data-g="' + gi + '" data-l="' + li + '" aria-label="للأعلى">⬆</button> <button type="button" class="ei-ic" data-act="ldn" data-g="' + gi + '" data-l="' + li + '" aria-label="للأسفل">⬇</button> <button type="button" class="ei-ic del" data-act="ldel" data-g="' + gi + '" data-l="' + li + '">🗑️</button></span></summary>' +
+        out += '<details class="ei-les" data-open="' + ok + '"' + (ST.open[ok] ? ' open' : '') + '><summary class="ei-lh"><b>📘 الخطة التعليمية ' + (gi + 1) + '-' + (li + 1) + ' <span class="ei-dates">' + hijri(l.from) + ' ← ' + hijri(l.to) + '</span> <span style="font-weight:600;color:#5E5072;font-size:.82rem">' + esc((l.topic || l.beh || '').slice(0, 60)) + '</span></b><span>' + (l.hwMode ? '<span class="ei-chip" style="background:#FEF3C7;color:#92400E">🏠 واجب</span> ' : '') + resChip(lastRes(D, k, l)) + ' <button type="button" class="ei-ic" data-act="wsp" data-g="' + gi + '" data-l="' + li + '" title="طباعة ورقة العمل">📄 ورقة العمل</button> <button type="button" class="ei-ic" data-act="wsa" data-g="' + gi + '" data-l="' + li + '" title="حل إلكتروني مع الطالب">📱 حل إلكتروني</button> <button type="button" class="ei-ic" data-act="lup" data-g="' + gi + '" data-l="' + li + '" aria-label="للأعلى">⬆</button> <button type="button" class="ei-ic" data-act="ldn" data-g="' + gi + '" data-l="' + li + '" aria-label="للأسفل">⬇</button> <button type="button" class="ei-ic del" data-act="ldel" data-g="' + gi + '" data-l="' + li + '">🗑️</button></span></summary>' +
           '<div class="ei-row2"><div class="ei-f"><label>الموضوع</label><input class="ei-in" data-f="' + p + '.topic" value="' + esc(l.topic) + '"></div>' +
           '<div class="ei-f ei-grid" style="gap:8px"><div><label>من</label><input type="date" class="ei-in" data-f="' + p + '.from" value="' + esc(l.from) + '"></div><div><label>إلى</label><input type="date" class="ei-in" data-f="' + p + '.to" value="' + esc(l.to) + '"></div></div></div>' +
           '<div class="ei-f" style="margin-top:8px"><label>الهدف السلوكي (التدريسي)</label><textarea class="ei-in" rows="2" data-f="' + p + '.beh">' + esc(l.beh) + '</textarea></div>' +
@@ -297,7 +297,7 @@
           '<div class="ei-sec">طرق التدريس</div>' + chk(p + '.methods', l.methods, METHODS) +
           '<div class="ei-row2"><div><div class="ei-sec">الوسائل التعليمية</div>' + chk(p + '.aids', l.aids, AIDS) + '</div><div><div class="ei-sec">أساليب التعزيز</div>' + chk(p + '.reinf', l.reinf, REINF) + '<div class="ei-sec">أساليب التقييم</div>' + chk(p + '.assess', l.assess, ASSESS) + '</div></div>' +
           '<div class="ei-row2"><div><div class="ei-sec">التقييم</div>' + rad(p + '.eval', l.eval, EVALS) + '</div><div><div class="ei-sec">التقويم النهائي للهدف</div>' + rad(p + '.final', l.final, FINALS) + '<input class="ei-in" style="margin-top:6px" placeholder="ملاحظات التقويم" data-f="' + p + '.finalNote" value="' + esc(l.finalNote) + '"></div></div>' +
-          '<div class="ei-row2" style="margin-top:8px"><div class="ei-f"><label>الواجب المنزلي</label><textarea class="ei-in" rows="2" data-f="' + p + '.hw">' + esc(l.hw) + '</textarea></div><div class="ei-f"><label>الملاحظات</label><textarea class="ei-in" rows="2" data-f="' + p + '.notes">' + esc(l.notes) + '</textarea></div></div>' + wsEditor(k, g, l, gi, li) + '</details>';
+          '<div class="ei-row2" style="margin-top:8px"><div class="ei-f"><label>الواجب المنزلي</label><select class="ei-in" style="margin-bottom:6px" data-f="' + p + '.hwMode">' + [['', 'لا يوجد واجب على ورقة العمل'], ['paper', '🏠 واجب: حل ورقة العمل ورقياً'], ['app', '🏠 واجب: حل ورقة العمل إلكترونياً'], ['both', '🏠 واجب: ورقياً أو إلكترونياً']].map(function (o) { return '<option value="' + o[0] + '"' + ((l.hwMode || '') === o[0] ? ' selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select><textarea class="ei-in" rows="2" placeholder="تعليمات الواجب لولي الأمر (اختياري)" data-f="' + p + '.hw">' + esc(l.hw) + '</textarea></div><div class="ei-f"><label>الملاحظات</label><textarea class="ei-in" rows="2" data-f="' + p + '.notes">' + esc(l.notes) + '</textarea></div></div>' + wsEditor(k, g, l, gi, li) + '</details>';
       });
       out += '<button type="button" class="btn-sm btn-sm-outline" style="margin-top:10px" data-act="ladd" data-g="' + gi + '">➕ إضافة خطة تعليمية (هدف سلوكي)</button></div></div>';
     });
@@ -321,6 +321,7 @@
         var arr = getPath(P, t.dataset.arr) || []; var i = arr.indexOf(t.value);
         if (t.checked && i < 0) arr.push(t.value); if (!t.checked && i >= 0) arr.splice(i, 1); setPath(P, t.dataset.arr, arr); markDirty();
       } else if (t.dataset.rad) { setPath(P, t.dataset.rad, t.value); markDirty(); }
+      else if (t.dataset.f && /\.hwMode$/.test(t.dataset.f)) { setPath(P, t.dataset.f, t.value); markDirty(); render(); }
       else if (t.dataset.f === 'terms') {
         P.terms = t.value; if (t.value) { var r = termsRange(t.value); P.start = r.start; P.end = r.end; P.semester = termsLabel(t.value); distribute(P); }
         markDirty(); render(); tst('📅 أُعيد توزيع الخطة على ' + (TERMS_LBL[t.value] || 'التواريخ المحددة'));
@@ -502,6 +503,16 @@
       '<div class="ei-bar">' + ks.map(function (x) { return '<button type="button" class="ei-sub' + (x === k ? ' on' : '') + '" data-pk="' + x + '">' + SUBJ[x].icon + ' ' + SUBJ[x].name + '</button>'; }).join('') + '</div>' +
       '<div class="ei-bar">' + [1, 2].map(function (t) { return '<button type="button" class="ei-sub' + (t === PW.t ? ' on' : '') + '" data-pt="' + t + '" style="' + (t === PW.t ? (t === 1 ? 'background:#0284C7;border-color:#0284C7' : 'background:#DB2777;border-color:#DB2777') : '') + '">' + (t === 1 ? '🍂 الفصل الدراسي الأول' : '🌱 الفصل الدراسي الثاني') + '</button>'; }).join('') +
       '<span style="flex:1"></span>' + (list.length ? '<button type="button" class="btn-sm btn-sm-primary" data-pa="all">🖨️ طباعة أوراق ' + (PW.t === 1 ? 'الفصل الأول' : 'الفصل الثاني') + ' كاملة (' + list.length + ')</button>' : '') + '</div>';
+    var HWL = { paper: 'ورقياً', app: 'إلكترونياً', both: 'ورقياً أو إلكترونياً' };
+    var hwAll = wsList(k, P, 0).filter(function (o) { return o.lesson.hwMode; }).sort(function (a, b) { return String(b.lesson.from).localeCompare(String(a.lesson.from)); });
+    var btns = function (o) { var m = o.lesson.hwMode; return (m !== 'app' ? '<button type="button" class="btn-sm btn-sm-outline" data-pa="print" data-g="' + o.gi + '" data-l="' + o.li + '">🖨️ طباعة</button>' : '') + (m !== 'paper' ? '<button type="button" class="btn-sm btn-sm-primary" data-pa="app" data-g="' + o.gi + '" data-l="' + o.li + '">📱 حلّ مع ابني</button>' : ''); };
+    if (hwAll.length) {
+      h += '<div class="ei-box" style="border:2px solid #F59E0B;background:#FFFBEB"><h4 style="color:#92400E">📌 الواجبات المطلوبة من المعلم (' + hwAll.length + ')</h4>' + hwAll.map(function (o) {
+        var r = lastRes(st, k, o.lesson);
+        return '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:1px dashed #FCD34D"><div style="flex:1;min-width:200px"><b>📄 ' + esc(o.ws.title) + '</b> ' + resChip(r) + (r && o.lesson.hwMode !== 'paper' ? ' <span class="ei-chip ok">✓ تم الحل</span>' : '') +
+          '<div style="font-size:.78rem;color:#92400E;font-weight:700">🏠 يُحل ' + HWL[o.lesson.hwMode] + ' · ' + hijri(o.lesson.from) + ' ← ' + hijri(o.lesson.to) + '</div>' + (o.lesson.hw ? '<div style="font-size:.8rem;color:#5E4A16;margin-top:3px">📝 ' + esc(o.lesson.hw) + '</div>' : '') + '</div>' + btns(o) + '</div>';
+      }).join('') + '</div>';
+    }
     if (!list.length) h += '<div class="ei-note">لا توجد أوراق عمل في ' + (PW.t === 1 ? 'الفصل الدراسي الأول' : 'الفصل الدراسي الثاني') + ' لهذه المادة.</div>';
     var lastG = -1;
     list.forEach(function (o) {
@@ -509,9 +520,8 @@
       if (o.gi !== lastG) { lastG = o.gi; h += '<div style="font-weight:800;color:#3F2E63;font-size:.9rem;margin:14px 0 6px">🎯 الهدف ' + (o.gi + 1) + ': <span style="font-weight:600">' + esc(o.goal.text) + '</span></div>'; }
       h += '<div class="ei-box" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;' + (now ? 'border-color:#F59E0B;box-shadow:0 0 0 2px #FDE68A' : '') + '">' +
         '<div style="flex:1;min-width:200px"><b style="color:#3F2E63">📄 ' + esc(o.ws.title) + '</b> ' + (now ? '<span class="ei-chip" style="background:#FEF3C7;color:#92400E">📍 الآن</span>' : '') + ' ' + resChip(r) +
-        '<div style="font-size:.76rem;color:#6E5F82;margin-top:3px">' + hijri(l.from) + ' ← ' + hijri(l.to) + '</div></div>' +
-        '<button type="button" class="btn-sm btn-sm-outline" data-pa="print" data-g="' + o.gi + '" data-l="' + o.li + '">🖨️ طباعة</button>' +
-        '<button type="button" class="btn-sm btn-sm-primary" data-pa="app" data-g="' + o.gi + '" data-l="' + o.li + '">📱 حلّ مع ابني</button></div>';
+        '<div style="font-size:.76rem;color:#6E5F82;margin-top:3px">' + hijri(l.from) + ' ← ' + hijri(l.to) + (l.hwMode ? ' · <b style="color:#92400E">🏠 واجب ' + HWL[l.hwMode] + '</b>' : '') + '</div></div>' +
+        (l.hwMode ? btns(o) : '<button type="button" class="btn-sm btn-sm-outline" data-pa="print" data-g="' + o.gi + '" data-l="' + o.li + '">🖨️ طباعة</button><button type="button" class="btn-sm btn-sm-primary" data-pa="app" data-g="' + o.gi + '" data-l="' + o.li + '">📱 حلّ مع ابني</button>') + '</div>';
     });
     host.innerHTML = h + '</div>';
     if (!host._ws) {

@@ -1110,7 +1110,6 @@
       <button class="tab-btn" onclick="openTab('plan',this)">📋 الخطة الفردية</button>
       <button class="tab-btn" onclick="openTab('ws',this)">📝 أوراق العمل</button>
       <button class="tab-btn" onclick="openTab('progress',this)">📏 المتابعة</button>
-      <button class="tab-btn" onclick="openTab('home',this)">🏠 أنشطة منزلية</button>
       <button class="tab-btn" onclick="openTab('meetings',this)">📅 المواعيد</button>
       <button class="tab-btn" onclick="openTab('forms',this)">🧾 النماذج</button>
       <button class="tab-btn" onclick="openTab('messages',this)">🔔 التنبيهات</button>
@@ -1169,12 +1168,6 @@
     </div>
 
     <!-- HOME ACTIVITIES -->
-    <div class="tab-pane" id="tab-home">
-      <div class="s-card">
-        <div class="s-card-head">🏠 الواجبات والأنشطة المنزلية الداعمة</div>
-        <div id="home-content"></div>
-      </div>
-    </div>
 
     <!-- MEETINGS -->
     <div class="tab-pane" id="tab-daily">
@@ -1598,7 +1591,6 @@ function openTab(id, btn) {
   if (id === 'progress') renderProgressTab();
   if (id === 'ws' && window.EIEP && EIEP.renderParentWS) EIEP.renderParentWS('ws-content', currentStudent, window.__WS_PIN);
   if (id === 'reinforce') renderReinforceTab();
-  if (id === 'home') renderHomeTab();
   if (id === 'meetings') renderMeetingsTab();
   if (id === 'forms') renderFormsTab();
   if (id === 'messages') renderMessagesTab();
