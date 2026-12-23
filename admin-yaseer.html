@@ -2348,7 +2348,7 @@ function getEmptyTimetable() {
 }
 
 // الجدول الافتراضي 1448هـ — توزيع طلاب يسير على ثلاثة معلمين (لكل مجموعة: حصتان لغتي + حصتان رياضيات أسبوعياً)
-const TT_VERSION = 4;
+const TT_VERSION = 5;
 // المجموعات حسب إسناد المعلمين المعتمد (بالرمز) — الاسم يُؤخذ من قائمة الطلاب
 const YASEER_GROUPS = {
   saad:   [['5271', '9055'], ['0788']],
@@ -2356,19 +2356,17 @@ const YASEER_GROUPS = {
   rami:   [['3955'], ['8726', '9446', '7895']]
 };
 const YASEER_FALLBACK_NAMES = { '5271':'محمد علي غرم الله الشمراني', '9055':'حسن صالح حسن الزهراني', '0788':'أمجد مرزوق علي المحوري', '3154':'بسام خالد عبدالرحمن المالكي', '3493':'وسام عوض بن شنان السهيمي', '0962':'إياد خليل الطاهر مصطفى', '4073':'محمد عمر محمد بلقاسم الحرازي', '2261':'فيصل حاتم حامد الغامدي', '3955':'عبدالله قائد عبدالله الشهراني', '8726':'مراد علي طلميس المنتشري', '9446':'عبدالرحمن توفيق علوان مقري', '7895':'محمد فارس صالح الغامدي' };
-const YASEER_SLOTS = { saad: [2, 4], husain: [3, 5], rami: [1, 3] };
+// قاعة واحدة: معلم واحد فقط في كل حصة. الحصص تُوزَّع بالتناوب على المعلمين الثلاثة (٨ حصص لكل معلم)،
+// وحصص كل معلم تتناوب بين مجموعتيه (لغتي ثم رياضيات) فتتوزع على أيام الأسبوع.
 function getDefaultTimetable() {
-  const t = getEmptyTimetable();
-  const add = (day, period, teacher, names, subject) => {
-    const c = t[day][period]; if (!Array.isArray(c.list)) { t[day][period] = { list: [] }; }
-    t[day][period].list.push({ teacher, students: names.map(pin => ({ name: (STUDENTS[pin] && STUDENTS[pin].name) || YASEER_FALLBACK_NAMES[pin] || pin, subject })) });
-  };
-  Object.keys(YASEER_GROUPS).forEach(k => {
-    const [p1, p2] = YASEER_SLOTS[k], [g1, g2] = YASEER_GROUPS[k];
-    add('الأحد', p1, k, g1, 'لغة عربية'); add('الثلاثاء', p1, k, g1, 'لغة عربية');
-    add('الاثنين', p1, k, g1, 'رياضيات');  add('الأربعاء', p1, k, g1, 'رياضيات');
-    add('الأحد', p2, k, g2, 'لغة عربية'); add('الثلاثاء', p2, k, g2, 'لغة عربية');
-    add('الاثنين', p2, k, g2, 'رياضيات');  add('الخميس', p1, k, g2, 'رياضيات');
+  const t = getEmptyTimetable(), order = ['saad', 'husain', 'rami'], slots = [];
+  DAYS.forEach(d => PERIODS.forEach(p => slots.push([d, p.num])));
+  const plan = [[0, 'لغة عربية'], [1, 'لغة عربية'], [0, 'رياضيات'], [1, 'رياضيات'], [0, 'لغة عربية'], [1, 'لغة عربية'], [0, 'رياضيات'], [1, 'رياضيات']];
+  const used = { saad: 0, husain: 0, rami: 0 };
+  slots.slice(0, 24).forEach((sl, idx) => {
+    const k = order[idx % 3], n = used[k]++; if (n >= plan.length) return;
+    const [gi, subject] = plan[n], g = YASEER_GROUPS[k][gi];
+    t[sl[0]][sl[1]] = { list: [{ teacher: k, students: g.map(pin => ({ name: (STUDENTS[pin] && STUDENTS[pin].name) || YASEER_FALLBACK_NAMES[pin] || pin, subject })) }] };
   });
   t._v = TT_VERSION;
   return t;
@@ -2720,7 +2718,7 @@ function openCellEditor(day, period, selKey) {
 
       <!-- تحذير التعارض -->
       <div id="conflict-warning" style="display:none;background:#fff1f1;border:1.5px solid #fca5a5;border-radius:10px;padding:10px 14px;margin-bottom:14px;font-size:0.78rem;color:#b91c1c;font-weight:700;display:flex;align-items:center;gap:6px;">
-        ⚠️ بعض الطلاب مسجّلون مع معلم آخر في نفس الحصة (مظلّلون بالأحمر)
+        ⚠️ هذه الحصة محجوزة لمعلم آخر — القاعة واحدة، والحفظ يستبدل حصته
       </div>
 
       <!-- الطلاب -->
@@ -2775,10 +2773,8 @@ function checkConflict() {
   const { day, period } = editingCell;
   const sel = document.querySelector('input[name="cell-teacher"]:checked')?.value;
   const w = document.getElementById('conflict-warning'); if (!w) return;
-  if (!sel) { w.style.display = 'none'; return; }
-  const others = {}; ttList(timetableData[day]?.[period]).filter(e => e.teacher !== sel).forEach(e => (e.students || []).forEach(x => others[x.name] = 1));
-  const hit = [...document.querySelectorAll('input[data-pin]:checked')].some(cb => others[STUDENTS[cb.dataset.pin]?.name]);
-  w.style.display = hit ? 'block' : 'none';
+  const other = sel && ttList(timetableData[day]?.[period]).some(e => e.teacher !== sel && e.students?.length);
+  w.style.display = other ? 'block' : 'none';
 }
 
 function toggleStudentInCell(cb, pin) {
@@ -2814,12 +2810,13 @@ async function saveCellEdit() {
     }
   });
   if (!timetableData[day]) timetableData[day] = {};
-  if (!teacher) timetableData[day][period] = { list: [] };
-  else {
-    const list = ttList(timetableData[day][period]).filter(e => e.teacher !== teacher);
-    if (students.length) list.push({ teacher, students });
-    timetableData[day][period] = { list };
+  // قاعة واحدة: الحصة لمعلم واحد فقط
+  const others = ttList(timetableData[day][period]).filter(e => e.teacher !== teacher && e.students?.length);
+  if (teacher && students.length && others.length) {
+    const on = others.map(e => (TEACHERS_TBL.find(x => x.key === e.teacher) || {}).name || e.teacher).join('، ');
+    if (!confirm(`هذه الحصة محجوزة لـ أ. ${on}.\nالقاعة واحدة — هل تريد استبدال حصته بحصة المعلم المختار؟`)) return;
   }
+  timetableData[day][period] = { list: teacher && students.length ? [{ teacher, students }] : [] };
   timetableData._v = TT_VERSION;
   await saveTimetable(timetableData);
   closeCellEditor();
