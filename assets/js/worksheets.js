@@ -581,7 +581,7 @@
     '.wsx .btn{background:#3F2E63;color:#fff;border:0;border-radius:12px;font:800 .95rem Cairo,sans-serif;padding:10px 20px;cursor:pointer;min-height:44px}.wsx .btn2{background:#fff;color:#3F2E63;border:1.5px solid #CDBBEA}' +
     '.wsx .end{text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;padding:20px 0}.wsx .pct{font-size:3rem;font-weight:900;color:#16A34A}.wsx .st{font-size:2rem;letter-spacing:6px}' +
     '.wsx .cf{position:absolute;top:-10px;width:9px;height:14px;border-radius:2px;animation:wsfall 1.6s linear forwards}@keyframes wsfall{to{transform:translateY(700px) rotate(540deg);opacity:.2}}';
-  function say(t) { try { speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g, '')); u.lang = 'ar-SA'; u.rate = .85; speechSynthesis.speak(u); } catch (e) {} }
+  function say(t) { try { if (window.ArTTS) { ArTTS.speak(t, { rate: 0.8, onNoVoice: function () { try { alert(ArTTS.hint()); } catch (e) {} } }); return; } speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g, '')); u.lang = 'ar-SA'; u.rate = .85; speechSynthesis.speak(u); } catch (e) {} }
   var HINTS = ['حاول مرة ثانية 💪', 'فكّر جيدًا وحاول من جديد 🤔', 'قريب! جرّب إجابة أخرى 🌟'];
   function runApp(ws, info, onDone) {
     if (!document.getElementById('wsx-css')) { var st = document.createElement('style'); st.id = 'wsx-css'; st.textContent = ACSS; document.head.appendChild(st); }
@@ -589,7 +589,7 @@
     var box = document.createElement('div'); box.className = 'wsx'; box.innerHTML = '<div class="app"></div>'; document.body.appendChild(box);
     var app = box.querySelector('.app'), S = { i: 0, score: 0, done: 0 };
     try { new MutationObserver(function () { arNode(app); }).observe(app, { childList: true, subtree: true }); } catch (e) {}
-    function close() { try { speechSynthesis.cancel(); } catch (e) {} box.remove(); }
+    function close() { try { window.ArTTS ? ArTTS.stop() : speechSynthesis.cancel(); } catch (e) {} box.remove(); }
     function top() { return '<div class="top"><button class="x" aria-label="إغلاق">✕</button><span>' + Math.min(S.done + 1, n) + '/' + n + '</span><div class="pr"><i style="width:' + (S.done / Math.max(1, n) * 100) + '%"></i></div><span>⭐ ' + S.score + '</span></div><div class="goal">🎯 ' + esc(info.goal || '') + '</div>'; }
     function next() { S.i++; render(); }
     function render() {

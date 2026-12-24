@@ -226,28 +226,25 @@
     return out;
   }
   function stop() {
-    if (synth) synth.cancel();
+    if (window.ArTTS) ArTTS.stop(); else if (synth) synth.cancel();
     speaking = false;
     document.querySelectorAll('.pt-listen').forEach(function (b) { b.classList.remove('on'); b.textContent = '🔊 استمع لهذا القسم'; });
   }
   function speakPane(btn) {
-    if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { toast('⚠️ متصفحك لا يدعم القراءة الصوتية'); return; }
     if (speaking) { stop(); return; }
     var pane = btn.closest('.tab-pane'); if (!pane) return;
     var text = cleanText(pane);
     if (!text || text.length < 3) { toast('ما فيه نص للقراءة في هذا القسم'); return; }
-    var voice = arabicVoice();
-    if (!voice) toast('ℹ️ إذا ما سمعت صوت عربي، فعّل اللغة العربية في إعدادات القراءة بجوالك');
-    synth.cancel();
-    var list = chunks(text);
+    var onEnd = function () { speaking = false; document.querySelectorAll('.pt-listen').forEach(function (b) { b.classList.remove('on'); b.textContent = '🔊 استمع لهذا القسم'; }); };
+    if (window.ArTTS) {
+      var ok = ArTTS.speak(text, { onEnd: onEnd, onUnsupported: function () { toast('⚠️ متصفحك لا يدعم القراءة الصوتية'); }, onNoVoice: function () { toast('ℹ️ ' + ArTTS.hint()); } });
+      if (!ok) return;
+    } else {
+      if (!synth || typeof SpeechSynthesisUtterance === 'undefined') { toast('⚠️ متصفحك لا يدعم القراءة الصوتية'); return; }
+      synth.cancel(); var voice = arabicVoice();
+      chunks(text).forEach(function (c, i, list) { var u = new SpeechSynthesisUtterance(c); u.lang = 'ar-SA'; if (voice) u.voice = voice; u.rate = 0.9; if (i === list.length - 1) u.onend = onEnd; synth.speak(u); });
+    }
     speaking = true; btn.classList.add('on'); btn.textContent = '⏹ إيقاف القراءة';
-    list.forEach(function (c, i) {
-      var u = new SpeechSynthesisUtterance(c);
-      u.lang = 'ar-SA'; if (voice) u.voice = voice; u.rate = 0.9;
-      if (i === list.length - 1) u.onend = stop;
-      u.onerror = function () { if (i === list.length - 1) stop(); };
-      synth.speak(u);
-    });
   }
   function addListenButtons() {
     document.querySelectorAll('#student-portal .tab-pane').forEach(function (pane) {
