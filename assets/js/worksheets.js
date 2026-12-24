@@ -18,8 +18,12 @@
   var AD = '٠١٢٣٤٥٦٧٨٩';
   function arDigits(t) { return String(t).replace(/[0-9]/g, function (d) { return AD[+d]; }); }
   function enDigits(t) { return String(t).replace(/[٠-٩]/g, function (d) { return String(AD.indexOf(d)); }).replace(/[۰-۹]/g, function (d) { return String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)); }); }
-  function arHTML(h) { return String(h).replace(/>([^<]+)</g, function (m, t) { return '>' + arDigits(t) + '<'; }); }
-  function arNode(root) { var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n; while ((n = w.nextNode())) { if (/[0-9]/.test(n.nodeValue)) n.nodeValue = arDigits(n.nodeValue); } }
+  // حرف الهاء وحده يُكتب «هـ» ليميّز الطالب شكل الحرف (لا يمس الكلمات)
+  var HA = /(^|[^\u0620-\u064A\u0640])ه([\u064B-\u0652\u0670]*)(?=$|[^\u0620-\u064A\u064B-\u0652\u0640\u0670])/g;
+  function haFix(t) { return String(t).replace(HA, '$1ه$2ـ'); }
+  function arText(t) { return haFix(arDigits(t)); }
+  function arHTML(h) { return String(h).replace(/>([^<]+)</g, function (m, t) { return '>' + arText(t) + '<'; }); }
+  function arNode(root) { var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null), n; while ((n = w.nextNode())) { if (/[0-9]|ه/.test(n.nodeValue)) { var v = arText(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } } }
 
   // ---------- رسومات ----------
   var ICON = {
@@ -136,7 +140,7 @@
   // ---------- بنوك المحتوى (لغتي) ----------
   var ANT = [['كبير', 'big', 'صغير', 'small'], ['حار', 'hot', 'بارد', 'cold'], ['نهار', 'day', 'ليل', 'night'], ['مفتوح', 'open', 'مغلق', 'closed'], ['ممتلئ', 'full', 'فارغ', 'empty'], ['سعيد', 'happy', 'حزين', 'sad'], ['طويل', 'tall', 'قصير', 'short'], ['سريع', 'fast', 'بطيء', 'slow'], ['نظيف', 'clean', 'متسخ', 'dirty'], ['فوق', 'up', 'تحت', 'down'], ['قريب', '', 'بعيد', ''], ['جديد', '', 'قديم', ''], ['قوي', '', 'ضعيف', ''], ['داخل', '', 'خارج', ''], ['سهل', '', 'صعب', ''], ['غني', '', 'فقير', ''], ['حلو', '', 'مر', ''], ['ثقيل', '', 'خفيف', ''], ['كثير', '', 'قليل', ''], ['شجاع', '', 'جبان', ''], ['صادق', '', 'كاذب', ''], ['نشيط', '', 'كسول', ''], ['واسع', '', 'ضيق', ''], ['يمين', '', 'يسار', ''], ['أمام', '', 'خلف', ''], ['صباح', 'sun', 'مساء', 'moon'], ['دخل', '', 'خرج', ''], ['نام', '', 'استيقظ', ''], ['ضحك', 'happy', 'بكى', 'sad']];
   var SYN = [['بيت', 'house', 'منزل', 'house'], ['سعيد', 'happy', 'مسرور', 'happy'], ['جلس', '', 'قعد', ''], ['رجع', '', 'عاد', ''], ['شجاع', '', 'جريء', ''], ['صديق', '', 'رفيق', ''], ['طريق', '', 'درب', ''], ['عام', '', 'سنة', ''], ['هدية', '', 'عطية', ''], ['كريم', '', 'جواد', ''], ['نظر', '', 'شاهد', ''], ['ذكي', '', 'فطن', ''], ['أسرع', '', 'عجّل', ''], ['فرح', '', 'سرور', ''], ['بدأ', '', 'شرع', ''], ['سكن', '', 'أقام', ''], ['خاف', '', 'خشي', ''], ['ساعد', '', 'عاون', ''], ['مكان', '', 'موضع', ''], ['الأب', '', 'الوالد', ''], ['الأم', '', 'الوالدة', ''], ['حزن', '', 'أسى', ''], ['جميل', '', 'حسن', ''], ['كبير', '', 'عظيم', '']];
-  var WORDS = [['مدرسة', 'مدرسه', 'مدرصة', 'school'], ['قلم', 'قلن', 'كلم', 'pen'], ['شجرة', 'شجره', 'شجرت', 'tree'], ['سيارة', 'سياره', 'صيارة', 'car'], ['تفاحة', 'تفاحه', 'تفاحت', 'apple'], ['بيت', 'بيط', 'بيد', 'house'], ['شمس', 'شمص', 'سمس', 'sun'], ['قمر', 'كمر', 'قمل', 'moon'], ['سمكة', 'سمكه', 'صمكة', 'fish'], ['باب', 'بات', 'ياب', 'door'], ['كرة', 'كره', 'قرة', 'ball'], ['وردة', 'ورده', 'وردت', 'rose'], ['كتاب', 'كتب', 'كتاپ', 'book'], ['مسجد', 'مسجت', 'مصجد', 'mosque'], ['قطة', 'قطه', 'كطة', 'cat'], ['عصفور', 'عصفوور', 'أصفور', 'bird']];
+  var WORDS = [['مدرسة', 'مدرسه', 'مدرصة', 'school'], ['قلم', 'قلن', 'كلم', 'pen'], ['شجرة', 'شجره', 'شجرت', 'tree'], ['سيارة', 'سياره', 'صيارة', 'car'], ['تفاحة', 'تفاحه', 'تفاحت', 'apple'], ['بيت', 'بيط', 'بيد', 'house'], ['شمس', 'شمص', 'سمس', 'sun'], ['قمر', 'كمر', 'قمل', 'moon'], ['سمكة', 'سمكه', 'صمكة', 'fish'], ['باب', 'بات', 'ياب', 'door'], ['كرة', 'كره', 'قرة', 'ball'], ['وردة', 'ورده', 'وردت', 'rose'], ['كتاب', 'كتب', 'كطاب', 'book'], ['مسجد', 'مسجت', 'مصجد', 'mosque'], ['قطة', 'قطه', 'كطة', 'cat'], ['عصفور', 'عصفوور', 'أصفور', 'bird']];
   var WORDS2 = [['دفتر', 'دفطر', 'تفتر'], ['نافذة', 'نافذه', 'نافزة'], ['طاولة', 'طاوله', 'تاولة'], ['حديقة', 'حديقه', 'حديكة'], ['سماء', 'سما', 'صماء'], ['مسطرة', 'مسطره', 'مصطرة'], ['ثلاجة', 'ثلاجه', 'سلاجة'], ['صديق', 'سديق', 'صديك'], ['طائرة', 'طائره', 'تائرة'], ['ضفدع', 'ظفدع', 'ضفضع'], ['فراشة', 'فراشه', 'فراسة'], ['دجاجة', 'دجاجه', 'دجاجت'], ['حصان', 'حسان', 'حصاان'], ['مدينة', 'مدينه', 'مضينة'], ['مستشفى', 'مستشفا', 'مصتشفى'], ['ملابس', 'ملابص', 'ملابسس']];
   var DICT = ['الشَّمْسُ تُشْرِقُ فِي الصَّبَاحِ.', 'أَكَلَ الوَلَدُ التُّفَّاحَةَ.', 'رَكِبَ أَبِي السَّيَّارَةَ.', 'فِي الحَدِيقَةِ وَرْدَةٌ جَمِيلَةٌ.', 'ذَهَبْتُ إِلَى المَسْجِدِ مَعَ أَخِي.', 'القِطَّةُ تَشْرَبُ الحَلِيبَ.', 'أَقْرَأُ الكِتَابَ كُلَّ يَوْمٍ.', 'السَّمَكَةُ تَسْبَحُ فِي المَاءِ.', 'نَزَلَ المَطَرُ عَلَى الأَرْضِ.', 'لَبِسَ خَالِدٌ ثَوْبًا جَدِيدًا.', 'العُصْفُورُ يُغَرِّدُ عَلَى الشَّجَرَةِ.', 'أَحْتَرِمُ الكَبِيرَ وَأَرْحَمُ الصَّغِيرَ.', 'شَرِبْتُ كُوبًا مِنَ المَاءِ.', 'رَسَمَ الطَّالِبُ بَيْتًا جَمِيلًا.', 'فَتَحَ أَبِي بَابَ السَّيَّارَةِ.', 'تَنَاوَلْنَا الغَدَاءَ مَعًا.'];
   var COPY = [['اَلْعِلْمُ نُورٌ وَالْجَهْلُ ظَلَامٌ.', 'أُحِبُّ وَطَنِي الْمَمْلَكَةَ الْعَرَبِيَّةَ السُّعُودِيَّةَ.', 'أَحْتَرِمُ مُعَلِّمِي وَأُطِيعُ وَالِدَيَّ.'], ['اَلنَّظَافَةُ مِنَ الْإِيمَانِ.', 'أَغْسِلُ يَدَيَّ قَبْلَ الطَّعَامِ وَبَعْدَهُ.', 'أَشْرَبُ الْمَاءَ وَأَنَامُ مُبَكِّرًا.'], ['أُحَافِظُ عَلَى نَظَافَةِ مَدْرَسَتِي.', 'أَتَعَاوَنُ مَعَ زُمَلَائِي فِي الصَّفِّ.', 'أَسْتَأْذِنُ قَبْلَ أَنْ أَدْخُلَ.'], ['اَلصِّدْقُ يَهْدِي إِلَى الْبِرِّ.', 'أَبْتَسِمُ فِي وَجْهِ أَخِي.', 'أَقْرَأُ الْقُرْآنَ كُلَّ يَوْمٍ.'], ['أَعْبُرُ الشَّارِعَ مِنْ خُطُوطِ الْمُشَاةِ.', 'أَشْكُرُ مَنْ يُسَاعِدُنِي.', 'أَحْمَدُ اللهَ عَلَى نِعَمِهِ.'], ['وَطَنِي غَالٍ عَلَى قَلْبِي.', 'أُحِبُّ الْقِرَاءَةَ فِي الْمَكْتَبَةِ.', 'أَرْكَبُ الدَّرَّاجَةَ مَعَ أَخِي.']];
@@ -285,8 +289,13 @@
       parts.push(P('mcq', 'اختر ' + lab + ' الصحيح', 'help', bx.slice(0, 3).map(function (x) { return mcq(R, x[0], x[1], x[2]); }), { ask: 'ما ' + lab + ' من كلمة:' }));
       parts.push(P('lines', 'اكتب ' + lab + ' للكلمات الآتية', 'ind', bx.slice(3).map(function (x) { return { q: x[0] + ' ←' }; })));
     } else if (/جمل.*صورة|جملة تامة|جملاً تامة/.test(t)) {
-      var pics = [['boy', 'الولد يلعب بالكرة', ['الولد بالكرة', 'يلعب']], ['cat', 'القطة تشرب الحليب', ['القطة الحليب', 'تشرب']], ['car', 'السيارة سريعة', ['السيارة', 'سريعة جدًا ال']], ['tree', 'الشجرة كبيرة وخضراء', ['الشجرة و', 'خضراء']]];
-      parts.push(P('mcq', 'اختر الجملة التامة التي تصف الصورة', 'help', pick(R, pics, 2).map(function (x) { return mcq(R, '', x[1], x[2], x[0]); }), { ask: 'أي جملة تامة تصف الصورة؟' }));
+      // صور ثابتة وجمل تصف ما يظهر فيها فعلاً، والبدائل عبارات ناقصة واضحة (بلا خبر أو مقطوعة)
+      var pics = [['fast', 'السيارة سريعة', ['السيارة السريعة', 'سريعة في']], ['car', 'السيارة زرقاء', ['السيارة الزرقاء', 'في السيارة']],
+        ['apple', 'التفاحة حمراء', ['التفاحة الحمراء', 'على التفاحة']], ['tree', 'الشجرة كبيرة وخضراء', ['الشجرة الكبيرة', 'تحت الشجرة']],
+        ['fish', 'السمكة تسبح في الماء', ['السمكة الصغيرة', 'في الماء']], ['sun', 'الشمس ساطعة', ['الشمس الساطعة', 'في السماء']],
+        ['bird', 'العصفور يطير', ['العصفور الأزرق', 'فوق الشجرة']], ['rose', 'الوردة جميلة', ['الوردة الجميلة', 'من الحديقة']],
+        ['mosque', 'المسجد كبير', ['المسجد الكبير', 'إلى المسجد']]];
+      parts.push(P('mcq', 'اختر الجملة التامة التي تصف الصورة', 'help', pick(R, pics, 3).map(function (x) { return mcq(R, '', x[1], x[2], x[0]); }), { ask: 'أي جملة تامة تصف الصورة؟' }));
       parts.push(P('lines', 'اكتب جملة تامة عن كل صورة', 'ind', pick(R, ['school', 'mosque', 'fish', 'apple', 'bird'], 3).map(function (p) { return { q: '', pic: p }; })));
     } else if (/فقرة/.test(t)) {
       parts.push(P('mcq', 'اختر أداة الربط المناسبة', 'help', [mcq(R, 'استيقظتُ ـــــ صليتُ الفجر.', 'ثم', ['لكن', 'في']), mcq(R, 'أحب التفاح ـــــ الموز.', 'و', ['ثم', 'على']), mcq(R, 'أردتُ اللعب ـــــ المطر نزل.', 'لكن', ['و', 'من'])]));
@@ -340,7 +349,7 @@
         parts.push(P('table', 'اكتب كل رقم في منزلته', 'help', [], { cols: ['العدد'].concat(PLACES.slice(0, String(max).length).reverse()), rows: [numIn(R, max), numIn(R, max), numIn(R, max)].map(function (n) { return [String(n)]; }) }));
       }
       var ns = [numIn(R, max), numIn(R, max), numIn(R, max), numIn(R, max)];
-      parts.push(P('mcq', 'ما قيمة الرقم الذي تحته خط؟', 'ind', ns.map(function (n) { var s = String(n), p = ri(R, 0, Math.min(s.length - 1, 4)), d = s[s.length - 1 - p]; if (d === '0') { p = 0; d = s[s.length - 1]; } var opts = PLACES.slice(0, s.length); return { q: s.slice(0, s.length - 1 - p) + '<u>' + d + '</u>' + s.slice(s.length - p), html: true, opts: opts.slice(0, 3).indexOf(PLACES[p]) >= 0 ? opts.slice(0, 3) : [PLACES[p], opts[0], opts[1]], a: (opts.slice(0, 3).indexOf(PLACES[p]) >= 0 ? opts.slice(0, 3) : [PLACES[p], opts[0], opts[1]]).indexOf(PLACES[p]), pic: '' }; }), { ask: 'الرقم الذي تحته خط في منزلة:' }));
+      parts.push(P('mcq', 'في أي منزلة يقع الرقم الذي تحته خط؟', 'ind', ns.map(function (n) { var s = String(n), p = ri(R, 0, Math.min(s.length - 1, 4)), d = s[s.length - 1 - p]; if (d === '0') { p = 0; d = s[s.length - 1]; } var opts = PLACES.slice(0, s.length); return { q: s.slice(0, s.length - 1 - p) + '<u>' + d + '</u>' + s.slice(s.length - p), html: true, opts: opts.slice(0, 3).indexOf(PLACES[p]) >= 0 ? opts.slice(0, 3) : [PLACES[p], opts[0], opts[1]], a: (opts.slice(0, 3).indexOf(PLACES[p]) >= 0 ? opts.slice(0, 3) : [PLACES[p], opts[0], opts[1]]).indexOf(PLACES[p]), pic: '' }; }), { ask: 'الرقم الذي تحته خط في منزلة:' }));
     } else if (/يقرأ الطالب الأعداد|قراءة الأعداد/.test(t) && !/وكتابتها/.test(t)) {
       var nn = []; for (i = 0; i < 6; i++) nn.push(numIn(R, max));
       parts.push(P('match', 'صِل العدد بقراءته', 'help', nn.slice(0, 3).map(function (n) { return { l: String(n), li: '', r: words(n), ri: '' }; }), { ask: 'كيف نقرأ العدد:' }));
@@ -408,9 +417,10 @@
       for (i = 0; i < 6; i++) { var l2 = pick(R, notes.slice(0, 4), ri(R, 2, 3)); mo.push(l2); }
       var sum = function (l) { return l.reduce(function (a, b) { return a + b; }, 0); };
       if (/الباقي|شراء/.test(L.topic || '')) {
-        var it2 = [['قلم', 3], ['دفتر', 7], ['عصير', 2], ['كرة', 15], ['شطيرة', 6]];
-        parts.push(P('mcq', 'احسب الباقي', 'help', pick(R, it2, 3).map(function (x) { var paid = x[1] < 10 ? 10 : 20; return mcq(R, 'اشتريت ' + x[0] + ' بـ ' + x[1] + ' ريالات ودفعت ' + paid + ' ريالًا. كم الباقي؟', String(paid - x[1]), [String(paid - x[1] + 1), String(x[1])], 'نقود ' + paid); })));
-        parts.push(P('lines', 'حل المسائل', 'ind', [{ q: 'معك 50 ريالًا، اشتريت كرة بـ 15 ريالًا. كم بقي معك؟' }, { q: 'ثمن العصير 2 ريال، وثمن الشطيرة 6 ريالات. كم الثمن كله؟' }]));
+        var it2 = [['قلمًا', 3], ['دفترًا', 7], ['عصيرًا', 2], ['كرةً', 15], ['شطيرةً', 6]];
+        var RY = function (n) { return n === 1 ? 'ريالًا واحدًا' : n === 2 ? 'ريالين' : (n >= 3 && n <= 10) ? n + ' ريالات' : n + ' ريالًا'; };
+        parts.push(P('mcq', 'احسب الباقي', 'help', pick(R, it2, 3).map(function (x) { var paid = x[1] < 10 ? 10 : 20; return mcq(R, 'اشتريت ' + x[0] + ' بـ' + RY(x[1]) + '، ودفعت ' + RY(paid) + '. كم ريالًا الباقي؟', String(paid - x[1]), [String(paid - x[1] + 1), String(x[1])], 'نقود ' + paid); })));
+        parts.push(P('lines', 'حل المسائل', 'ind', [{ q: 'معك 50 ريالًا، اشتريت كرة بـ 15 ريالًا. كم بقي معك؟' }, { q: 'ثمن العصير ريالان، وثمن الشطيرة 6 ريالات. كم الثمن كله؟' }]));
       } else {
         parts.push(P('mcq', 'كم ريالًا في الصورة؟', 'help', mo.slice(0, 3).map(function (l) { var s = sum(l); return mcq(R, '', String(s), [String(s + 5), String(Math.max(1, s - 1))], 'نقود ' + l.join('+')); }), { ask: 'مجموع النقود:' }));
         parts.push(P('lines', 'اكتب مجموع النقود', 'ind', mo.slice(3).map(function (l) { return { q: '', pic: 'نقود ' + l.join('+') }; })));
@@ -459,7 +469,7 @@
   var CSS = '*{box-sizing:border-box}body{margin:0;font-family:Cairo,Tahoma,sans-serif;background:#eee;color:#222}' +
     '.sheet{background:#fff;width:210mm;min-height:297mm;margin:10px auto;padding:12mm 12mm 10mm;position:relative;page-break-after:always}' +
     '.sheet:before{content:"";position:absolute;inset:5mm;border:2px solid #CDBBEA;border-radius:10px;pointer-events:none}' +
-    '.hd{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;font-size:9.5pt;font-weight:700;line-height:1.6}.hd img{height:56px}.hd .l{text-align:left;font-weight:600}' +
+    '.hd{width:100%;border-collapse:collapse;margin-bottom:4px}.hd td{vertical-align:middle;border:0;padding:0}.hr{font-weight:800;font-size:9.5pt;line-height:1.55;text-align:center;width:38%}.hc{text-align:center}.hc img{height:84px}.hl{text-align:left;width:30%;vertical-align:top!important}.tbx{display:inline-block;padding:5px 12px;border-radius:999px;font-weight:900;font-size:9.5pt;color:#fff;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hs{margin-top:6px;font-weight:700;font-size:9.5pt;color:#3F2E63}' +
     '.ttl{text-align:center;margin:6px 0 2px;font-size:16pt;font-weight:900;color:#3F2E63}.ttl small{display:block;font-size:9pt;color:#6E5F82;font-weight:700}' +
     '.info{display:grid;grid-template-columns:2.2fr 1fr 1.4fr;gap:8px;margin:8px 0;font-size:10pt;font-weight:700}.info div{border-bottom:1.5px dotted #999;padding:3px 2px}.info b{color:#3F2E63}' +
     '.obj{background:#F3EEFB;border-right:4px solid #6B4C9A;border-radius:8px;padding:6px 10px;font-size:9.5pt;line-height:1.8;margin-bottom:8px}' +
@@ -520,7 +530,10 @@
     // o = {k, ws, lesson, goal, gi, li, meta}
     var M = o.meta, R = rng(hash('p' + o.ws.title + o.gi + o.li));
     var lvl = { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث' }[M.level] || '';
-    var head = '<div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>متوسطة مكة المكرمة — برنامج يسير</div><img src="' + M.base + 'assets/plans/img/moe.jpg" alt="وزارة التعليم"><div class="l">' + (o.k === 'math' ? 'الرياضيات' : 'لغتي') + '<br>' + lvl + '<br>' + esc(M.termName(o.date || o.lesson.from)) + '</div></div>';
+    var tn = M.termName(o.date || o.lesson.from) || '', tcol = /الثاني/.test(tn) ? '#0B7A75' : '#6B4C9A';
+    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>متوسطة مكة المكرمة<br>برنامج يسير التعليمي</td>' +
+      '<td class="hc"><img src="' + M.base + 'assets/plans/img/moe.jpg" alt="وزارة التعليم"></td>' +
+      '<td class="hl"><span class="tbx" style="background:' + tcol + '">' + esc(tn) + '</span><div class="hs">' + (o.k === 'math' ? 'الرياضيات' : 'لغتي') + (lvl ? ' — ' + lvl : '') + '</div></td></tr></table>';
     var n = maxScore(o.ws);
     return '<section class="sheet">' + head +
       '<div class="ttl">ورقة عمل: ' + esc(o.ws.title) + '<small>الهدف القصير (' + (o.gi + 1) + ') — الخطة التعليمية (' + (o.gi + 1) + '-' + (o.li + 1) + ')' + (o.weekLabel ? ' — ' + esc(o.weekLabel) : '') + '</small></div>' +
