@@ -5704,5 +5704,32 @@ async function deleteMeetingFromAdmin(id) {
 <script src="assets/js/admin-status.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/report-types.js"></script>
+<script>
+/* لوحة إدارة البرنامج تُفتح الآن من داخل بوابة المعلمين للمعلم المشرف فقط */
+(function () {
+  var PROG = 'dumaj', CFG = 'reports/admin-dumaj-config.json';
+  var emb = /[?&]embed=1/.test(location.search), P = null;
+  try { P = window.parent !== window ? window.parent.__MK_SUP : null; } catch (e) {}
+  var ok = emb && P && P.program === PROG;
+  if (ok) {
+    var st = document.createElement('style');
+    st.textContent = 'body>header,body>.topbar,.mk-topbar,#mk-topbar{display:none!important}#pin-screen{display:none!important}.logout-btn{display:none!important}body{padding-top:0!important;background:transparent}';
+    document.head.appendChild(st);
+    window.addEventListener('DOMContentLoaded', async function () {
+      try { var r = await fetch(SB_URL + '/storage/v1/object/public/' + CFG + '?t=' + Date.now()); if (r.ok) { var c = await r.json(); if (c && c.pin) ADMIN_PIN = c.pin; } } catch (e) {}
+      window.checkMeetingInvite = function () {}; // الاستدعاء يظهر في البوابة نفسها
+      loadAdminPanel();
+    });
+  } else {
+    document.addEventListener('DOMContentLoaded', function () {
+      document.body.innerHTML = '<div style="font-family:Cairo,Tahoma,sans-serif;direction:rtl;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F5F3FA;padding:20px">' +
+        '<div style="background:#fff;border:1.5px solid #E4DCF2;border-radius:18px;padding:30px 26px;max-width:440px;text-align:center;line-height:2">' +
+        '<div style="font-size:2.6rem">🔐</div><h2 style="color:#3F2E63;margin:6px 0">انتقلت لوحة مشرف البرنامج</h2>' +
+        '<p style="color:#555;font-size:.92rem">صلاحيات مشرف البرنامج صارت داخل <b>بوابة المعلمين</b>: ادخل بحسابك، ثم افتح تبويب «⚙️ إدارة البرنامج».</p>' +
+        '<a href="teachers-portal.html" style="display:inline-block;margin-top:10px;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;text-decoration:none;border-radius:12px;padding:11px 26px;font-weight:800">👩‍🏫 بوابة المعلمين</a></div></div>';
+    });
+  }
+})();
+</script>
 </body>
 </html>

@@ -507,11 +507,14 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
     <div class="tabs" id="main-tabs">
       <button class="tab-btn active" onclick="openMainTab('students',this)">👥 طلابي</button>
       <button class="tab-btn" onclick="openMainTab('schedule',this)">📅 جدولي</button>
-      <button class="tab-btn" onclick="openMainTab('curriculum',this)">📘 توزيع المنهج</button>
       <button class="tab-btn" onclick="openPortfolioFull()">📁 ملف الإنجاز ↗</button>
-      <button class="tab-btn" id="lvl-tab-btn" style="display:none;" onclick="openMainTab('lvl',this)">📚 خطط المستويات</button>
-      <button class="tab-btn" id="diag-tab-btn" style="display:none;" onclick="openMainTab('diag',this)">🧪 اختبارات تحديد المستوى</button>
       <button class="tab-btn" id="assign-tab-btn" style="display:none;" onclick="openMainTab('assign',this)">📋 إسناد الطلاب</button>
+      <button class="tab-btn" id="admin-tab-btn" style="display:none;" onclick="openMainTab('admin',this);mountProgramAdmin()">⚙️ إدارة البرنامج</button>
+    </div>
+
+    <!-- ===== إدارة البرنامج (للمعلم المشرف) ===== -->
+    <div class="tab-pane" id="main-tab-admin">
+      <div id="prog-admin-host" style="background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden;"></div>
     </div>
 
     <!-- ===== طلابي ===== -->
@@ -921,6 +924,7 @@ function doLogin() {
 }
 
 function doLogout() {
+  window.__MK_SUP = null; { const h = document.getElementById('prog-admin-host'); if (h) { h.innerHTML = ''; h.dataset.prog = ''; } }
   currentTeacher = null;
   currentDetail = null;
   document.getElementById('teacher-portal').style.display = 'none';
@@ -930,6 +934,36 @@ function doLogout() {
 }
 
 // مشرف البرنامج المكلّف: يحدده مشرف البرنامج من «الإعدادات» في لوحته (actingSupervisor في ملف إعدادات البرنامج)
+
+// ===== تصحيحات بيانات تُنفَّذ مرة واحدة =====
+async function runDataFixes() {
+  // ١) مشرف الدمج المكلّف: أ. حسن علي العلياني
+  try {
+    const c = await sbGetJSON('reports/admin-dumaj-config.json');
+    if (c && !(c._meta && c._meta.actingUlyani)) {
+      c.actingSupervisor = 'h.ulyani'; c.actingSupervisorName = 'حسن علي العلياني';
+      c._meta = Object.assign({}, c._meta, { actingUlyani: new Date().toISOString() });
+      await sbSetJSON('reports/admin-dumaj-config.json', c);
+    }
+  } catch (e) {}
+  // ٢) تصحيح اسم الطالب: مراد علي طلميس المنتشري (الصحيح: مراد علي طلميس)
+  try {
+    const c = await sbGetJSON('reports/admin-yaseer-config.json');
+    if (c && !(c._meta && c._meta.nameMurad2)) {
+      const RX = /مراد\s+(?:علي\s+)?[ظط]لميس(?:\s+علي)?(?:\s+المنتشري)?/g, OK = 'مراد علي طلميس المنتشري';
+      const fix = o => JSON.parse(JSON.stringify(o).replace(RX, OK).replace(/ظلميس/g, 'طلميس'));
+      const pins = (c.students || []).filter(x => /مراد/.test(x.name || '') && /لميس/.test(x.name || '')).map(x => x.pin);
+      if (pins.indexOf('8726') < 0) pins.push('8726');
+      for (const pin of pins) {
+        const d = await sbGetJSON(`reports/yaseer/data/student-${pin}.json`);
+        if (d) { const f = fix(d); if (JSON.stringify(f) !== JSON.stringify(d)) await sbSetJSON(`reports/yaseer/data/student-${pin}.json`, f); }
+      }
+      const c2 = fix(c); c2._meta = Object.assign({}, c2._meta, { nameMurad2: new Date().toISOString() });
+      await sbSetJSON('reports/admin-yaseer-config.json', c2);
+    }
+  } catch (e) {}
+}
+
 async function applyActingSupervisor() {
   try {
     const cfg = await sbGetJSON(`reports/admin-${currentTeacher.program}-config.json`);
@@ -939,18 +973,30 @@ async function applyActingSupervisor() {
     }
   } catch (e) {}
 }
+
+// ===== إدارة البرنامج: لوحة مشرف البرنامج داخل البوابة =====
+function mountProgramAdmin() {
+  const host = document.getElementById('prog-admin-host');
+  if (!host || !currentTeacher || !currentTeacher.isSupervisor) return;
+  const prog = currentTeacher.program;
+  if (host.dataset.prog === prog && host.querySelector('iframe')) return;
+  host.dataset.prog = prog;
+  host.innerHTML = `<iframe id="prog-admin-frame" src="admin-${prog}.html?embed=1" title="إدارة البرنامج" style="width:100%;height:85vh;border:0;display:block;"></iframe>`;
+}
+
 async function openPortal() {
+  await runDataFixes();
   await applyActingSupervisor();
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('teacher-portal').style.display = 'block';
   window.scrollTo(0,0);
 
-  document.getElementById('t-avatar').textContent = currentTeacher.avatar;
+  document.getElementById('t-avatar').textContent = (currentTeacher.name || '').trim().charAt(0) || '👨‍🏫';
   document.getElementById('t-name').textContent = currentTeacher.name;
   document.getElementById('t-role').textContent = '🎓 ' + currentTeacher.role;
 
-  document.getElementById('diag-tab-btn').style.display = 'flex';
-  { const lb = document.getElementById('lvl-tab-btn'); if (lb) lb.style.display = 'flex'; }
+  document.getElementById('admin-tab-btn').style.display = currentTeacher.isSupervisor ? 'flex' : 'none';
+  window.__MK_SUP = currentTeacher.isSupervisor ? { program: currentTeacher.program, username: currentTeacher.username, name: currentTeacher.name } : null;
   if (currentTeacher.isSupervisor) {
     document.getElementById('assign-tab-btn').style.display = 'flex';
     document.getElementById('assign-head-title').textContent =
@@ -1063,6 +1109,7 @@ function openMainTab(name, btn) {
   document.getElementById('main-tab-schedule').classList.toggle('active', name === 'schedule');
   document.getElementById('main-tab-curriculum').classList.toggle('active', name === 'curriculum');
   document.getElementById('main-tab-assign').classList.toggle('active', name === 'assign');
+  { const a = document.getElementById('main-tab-admin'); if (a) a.classList.toggle('active', name === 'admin'); }
   { const d = document.getElementById('main-tab-diag'); if (d) d.classList.toggle('active', name === 'diag'); }
   if (name === 'diag') renderDiagLibrary();
   { const l = document.getElementById('main-tab-lvl'); if (l) l.classList.toggle('active', name === 'lvl'); }
@@ -2421,9 +2468,15 @@ async function dgResyncLevel() {
   const merged = await saveStudentData(currentDetail.program, currentDetail.pin, { level: String(pl.overall), levelAuto: Object.assign({}, la, pl, { date: new Date().toISOString(), fixed: 1 }) });
   if (merged) { currentDetail.data = merged; if (typeof renderDiagEditor === 'function') renderDiagEditor(); }
 }
+async function dgSetLevel(lvl) {
+  if (!currentDetail) return;
+  const merged = await saveStudentData(currentDetail.program, currentDetail.pin, { level: String(lvl) });
+  if (merged) { currentDetail.data = merged; renderDiagEditor(); showToast('✅ تم حفظ مستوى الطالب: ' + ({1:'المستوى الأول',2:'المستوى الثاني',3:'المستوى الثالث'})[lvl]); }
+  else showToast('⚠️ تعذّر الحفظ');
+}
 function dgPlacementBanner() {
   if (!currentDetail || currentDetail.program !== 'yaseer') return '';
-  const pl = dgPlacement(currentDetail.data.diagnostic || {}); if (!pl.overall) return '';
+  const pl = dgPlacement(currentDetail.data.diagnostic || {});
   const N = { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث' };
   const SUB = { arabic: 'لغتي', math: 'الرياضيات' };
   const cur = String(currentDetail.data.level || '');
@@ -2431,8 +2484,10 @@ function dgPlacementBanner() {
   const manual = cur && N[cur] && cur !== String(pl.overall);
   return `<div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:linear-gradient(135deg,#F3EEFB,#FFF8E6);border:1.5px solid #CDBBEA;border-radius:14px;padding:12px 16px;margin-bottom:14px;">
     <span style="font-size:1.6rem">📍</span>
-    <div style="flex:1;min-width:200px;line-height:1.8"><b style="color:var(--lav-700);font-size:1rem">مستوى الطالب: ${N[cur] || N[pl.overall]}</b>
-      <div style="font-size:.8rem;color:var(--muted)">حُدّد آلياً من نتيجة الاختبار — ${why}${pl.arabic && pl.math ? ' (يُعتمد الأدنى)' : ''}.${manual ? ' <b style="color:#B45309">المستوى الحالي مختار يدوياً، والمقترح من الاختبار: ' + N[pl.overall] + '.</b>' : ''} يمكنك تغييره من «📚 خطط المستويات».</div></div></div>`;
+    <div style="flex:1;min-width:200px;line-height:1.8"><b style="color:var(--lav-700);font-size:1rem">مستوى الطالب: ${N[cur] || N[pl.overall] || 'غير محدد'}</b>
+      <div style="font-size:.8rem;color:var(--muted)">${pl.overall ? `حُدّد آلياً من نتيجة الاختبار — ${why}${pl.arabic && pl.math ? ' (يُعتمد الأدنى)' : ''}.${manual ? ' <b style="color:#B45309">المستوى الحالي مختار يدوياً، والمقترح من الاختبار: ' + N[pl.overall] + '.</b>' : ''}` : 'لم يُحدَّد بعد من الاختبار — طبّق الاختبار وسيتحدد المستوى آلياً، أو اختره يدوياً.'}</div>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:.8rem;font-weight:700;color:var(--lav-700)">تغيير المستوى يدوياً:
+        ${[1,2,3].map(n => `<button class="btn-sm ${String(n) === (cur || String(pl.overall)) ? 'btn-sm-primary' : 'btn-sm-outline'}" onclick="dgSetLevel('${n}')">${N[n]}</button>`).join('')}</div></div></div>`;
 }
 function renderDiagEditor() {
   const box = document.getElementById('diag-content');
