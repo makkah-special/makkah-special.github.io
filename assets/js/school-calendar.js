@@ -47,7 +47,28 @@
     return { start: TERMS[0].start, end: TERMS[1].end };
   }
   var HF = null; try { HF = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }); } catch (e) {}
-  function hParts(s) { var d = p(s); if (!d || !HF) return null; var o = {}; HF.formatToParts(d).forEach(function (x) { if (x.type !== 'literal') o[x.type] = x.value; }); return { d: +o.day, m: +o.month, y: +String(o.year).replace(/\D/g, '') }; }
+  var hCalc = function (d) {
+    // تحويل هجري (أم القرى) يعمل على كل الأجهزة: بعض أجهزة آيفون ترجع اسم الشهر بدل رقمه
+    var MN = ['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+    var enM = function (t) { t = t.toLowerCase();
+      if (/^muh/.test(t)) return 1; if (/^saf/.test(t)) return 2;
+      if (/^rab/.test(t)) return /(\bii\b|2|thani|akhir)/.test(t) ? 4 : 3;
+      if (/^jum/.test(t)) return /(\bii\b|2|thani|akhir)/.test(t) ? 6 : 5;
+      if (/^raj/.test(t)) return 7; if (/^shaw/.test(t)) return 10; if (/^sha/.test(t)) return 8; if (/^ram/.test(t)) return 9;
+      if (/^dh?u/.test(t)) return /q/.test(t) ? 11 : 12; return 0; };
+    var dig = function (v) { return String(v || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/[۰-۹]/g, function (c) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c); }); };
+    var tries = ['en-u-ca-islamic-umalqura-nu-latn', 'ar-SA-u-ca-islamic-umalqura-nu-latn', 'en-u-ca-islamic-umalqura', 'ar-SA-u-ca-islamic-umalqura'];
+    for (var i = 0; i < tries.length; i++) {
+      try {
+        var o = {}; new Intl.DateTimeFormat(tries[i], { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d).forEach(function (x) { if (x.type !== 'literal') o[x.type] = x.value; });
+        var dd = parseInt(dig(o.day), 10), yy = parseInt(dig(o.year).replace(/\D/g, ''), 10), mm = parseInt(dig(o.month), 10);
+        if (isNaN(mm) && o.month) { var t = String(o.month).trim(); mm = MN.indexOf(t) + 1 || enM(t); if (!mm && /ربيع/.test(t)) mm = /الثاني|الآخر/.test(t) ? 4 : 3; if (!mm && /جماد/.test(t)) mm = /الثاني|الآخر/.test(t) ? 6 : 5; }
+        if (dd && mm && yy && yy > 1300) return { d: dd, m: mm, y: yy };
+      } catch (e) {}
+    }
+    return null;
+  };
+  function hParts(s) { var d = p(s); return d ? hCalc(d) : null; }
   function hShort(s) { var h = hParts(s); return h ? h.d + '/' + h.m : ''; }
   function gShort(s) { var d = p(s); return d ? d.getDate() + '/' + (d.getMonth() + 1) : ''; }
   // نص فترة الأسبوع: «17/3 – 21/3هـ (30/8 – 3/9م)»

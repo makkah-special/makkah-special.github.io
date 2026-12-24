@@ -520,7 +520,7 @@
     // o = {k, ws, lesson, goal, gi, li, meta}
     var M = o.meta, R = rng(hash('p' + o.ws.title + o.gi + o.li));
     var lvl = { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث' }[M.level] || '';
-    var head = '<div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>متوسطة مكة المكرمة — برنامج يسير</div><img src="' + M.base + 'assets/plans/img/moe.jpg" alt="وزارة التعليم"><div class="l">' + (o.k === 'math' ? 'الرياضيات' : 'لغتي') + '<br>' + lvl + '<br>' + esc(M.termName(o.date || o.lesson.from)) + '</div></div>';
+    var head = '<div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>متوسطة مكة المكرمة — برنامج يسير</div><img src="' + M.base + 'assets/plans/img/moe.jpg" alt="وزارة التعليم"><div class="l">' + (o.k === 'math' ? 'الرياضيات' : 'لغتي') + '<br>' + lvl + '<br>' + esc(M.termName(o.date || o.lesson.from)) + '</div></div>';
     var n = maxScore(o.ws);
     return '<section class="sheet">' + head +
       '<div class="ttl">ورقة عمل: ' + esc(o.ws.title) + '<small>الهدف القصير (' + (o.gi + 1) + ') — الخطة التعليمية (' + (o.gi + 1) + '-' + (o.li + 1) + ')' + (o.weekLabel ? ' — ' + esc(o.weekLabel) : '') + '</small></div>' +

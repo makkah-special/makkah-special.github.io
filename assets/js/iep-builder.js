@@ -26,11 +26,28 @@
   function parseISO(s) { var p = String(s || '').split('-'); return p.length === 3 ? new Date(+p[0], +p[1] - 1, +p[2]) : null; }
   var HFMT = null;
   try { HFMT = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' }); } catch (e) {}
-  function hParts(s) {
-    var d = parseISO(s); if (!d || !HFMT) return null;
-    var o = {}; HFMT.formatToParts(d).forEach(function (p) { if (p.type !== 'literal') o[p.type] = p.value; });
-    return { d: +o.day, m: +o.month, y: +String(o.year).replace(/\D/g, '') };
-  }
+  var hCalc = function (d) {
+    // تحويل هجري (أم القرى) يعمل على كل الأجهزة: بعض أجهزة آيفون ترجع اسم الشهر بدل رقمه
+    var MN = ['محرم','صفر','ربيع الأول','ربيع الآخر','جمادى الأولى','جمادى الآخرة','رجب','شعبان','رمضان','شوال','ذو القعدة','ذو الحجة'];
+    var enM = function (t) { t = t.toLowerCase();
+      if (/^muh/.test(t)) return 1; if (/^saf/.test(t)) return 2;
+      if (/^rab/.test(t)) return /(\bii\b|2|thani|akhir)/.test(t) ? 4 : 3;
+      if (/^jum/.test(t)) return /(\bii\b|2|thani|akhir)/.test(t) ? 6 : 5;
+      if (/^raj/.test(t)) return 7; if (/^shaw/.test(t)) return 10; if (/^sha/.test(t)) return 8; if (/^ram/.test(t)) return 9;
+      if (/^dh?u/.test(t)) return /q/.test(t) ? 11 : 12; return 0; };
+    var dig = function (v) { return String(v || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/[۰-۹]/g, function (c) { return '۰۱۲۳۴۵۶۷۸۹'.indexOf(c); }); };
+    var tries = ['en-u-ca-islamic-umalqura-nu-latn', 'ar-SA-u-ca-islamic-umalqura-nu-latn', 'en-u-ca-islamic-umalqura', 'ar-SA-u-ca-islamic-umalqura'];
+    for (var i = 0; i < tries.length; i++) {
+      try {
+        var o = {}; new Intl.DateTimeFormat(tries[i], { day: 'numeric', month: 'numeric', year: 'numeric' }).formatToParts(d).forEach(function (x) { if (x.type !== 'literal') o[x.type] = x.value; });
+        var dd = parseInt(dig(o.day), 10), yy = parseInt(dig(o.year).replace(/\D/g, ''), 10), mm = parseInt(dig(o.month), 10);
+        if (isNaN(mm) && o.month) { var t = String(o.month).trim(); mm = MN.indexOf(t) + 1 || enM(t); if (!mm && /ربيع/.test(t)) mm = /الثاني|الآخر/.test(t) ? 4 : 3; if (!mm && /جماد/.test(t)) mm = /الثاني|الآخر/.test(t) ? 6 : 5; }
+        if (dd && mm && yy && yy > 1300) return { d: dd, m: mm, y: yy };
+      } catch (e) {}
+    }
+    return null;
+  };
+  function hParts(s) { var d = parseISO(s); return d ? hCalc(d) : null; }
   function hijri(s) { var p = hParts(s); return p ? '\u2066' + p.d + '/' + p.m + '/' + p.y + '\u2069هـ' : '—'; }
   function hijriPlain(s) { var p = hParts(s); return p ? p.y + '/' + p.m + '/' + p.d : ''; }
   function schoolDays(a, b) {
@@ -714,7 +731,7 @@
       '.rgn2{padding:7px 12px;font-size:11px;color:#4C3A78;background:#FCFBFE;font-weight:700}' +
       '.sg{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px;font-size:12px;font-weight:800}.sg div{border-top:1.5px dashed #999;padding-top:6px}' +
       '@media print{body{background:#fff}.tools{display:none}.pg{margin:0;box-shadow:none;width:auto;padding:0}}';
-    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>قسم ذوي الإعاقة — متوسطة مكة المكرمة<br>برنامج يسير التعليمي</td><td class="hc"><img src="' + base + 'moe.jpg" alt="وزارة التعليم"></td><td class="hl"><span class="tb">' + termTxt + '</span></td></tr></table>';
+    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة — متوسطة مكة المكرمة<br>برنامج يسير التعليمي</td><td class="hc"><img src="' + base + 'moe.jpg" alt="وزارة التعليم"></td><td class="hl"><span class="tb">' + termTxt + '</span></td></tr></table>';
     var kp = '<div class="kp"><div class="k"><small>نسبة إنجاز الواجبات</small><b style="color:' + col(comp) + '">' + comp + '%</b></div><div class="k"><small>متوسط الدرجات</small><b style="color:' + (doneW.length ? col(avg) : '#8A8399') + '">' + (doneW.length ? avg + '%' : '—') + '</b></div>' +
       '<div class="k"><small>أوراق أُنجزت</small><b>' + doneW.length + ' <span class="mu" style="font-size:12px">من ' + W.filter(function (x) { return x.req; }).length + ' مطلوبة</span></b></div><div class="k"><small>لم يُنجز بعد انتهاء موعده</small><b style="color:' + (miss ? '#DC2626' : '#16A34A') + '">' + miss + '</b></div></div>';
     return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير متابعة الواجبات — ' + esc(subj) + ' — ' + esc(stu.name) + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap"><style>' + css + '</style></head><body>' +
@@ -730,7 +747,7 @@
   function printHTML(stu, P, k) {
     var base = (location.href.replace(/[^/]*$/, '')) + 'assets/plans/img/';
     var subj = SUBJ[k].name, lvl = LEVELS[P.level] || '';
-    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>قسم ذوي الإعاقة<br>متوسطة مكة المكرمة<br>برنامج يسير التعليمي</td><td class="hc"><img src="' + base + 'moe.jpg" alt="وزارة التعليم"></td><td class="hl">@@TB@@</td></tr></table>';
+    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>متوسطة مكة المكرمة<br>برنامج يسير التعليمي</td><td class="hc"><img src="' + base + 'moe.jpg" alt="وزارة التعليم"></td><td class="hl">@@TB@@</td></tr></table>';
     var TB = function (t) { return t === 1 ? '<span class="tb t1">الفصل الدراسي الأول</span>' : t === 2 ? '<span class="tb t2">الفصل الدراسي الثاني</span>' : '<span class="tb t0">الفصلان الدراسيان<br>الأول والثاني</span>'; };
     var H = function (t) { return head.replace('@@TB@@', TB(t)); };
     var pt = P.terms === '1' ? 1 : P.terms === '2' ? 2 : 0;

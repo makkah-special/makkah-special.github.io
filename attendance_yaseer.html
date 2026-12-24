@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="assets/js/app-window.js"></script>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
@@ -1061,10 +1062,10 @@ let _calMode = 'miladi';
 
 function getHijriParts(d) {
   try {
-    const s = d.toLocaleDateString('en-SA-u-ca-islamic-umalqura',
-      {day:'numeric', month:'numeric', year:'numeric'});
-    const p = s.split('/'); // M/D/Y
-    return {m: parseInt(p[0]), d: parseInt(p[1]), y: parseInt(p[2])};
+    const o = {}; new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', {day:'numeric', month:'numeric', year:'numeric'}).formatToParts(d).forEach(x => { if (x.type !== 'literal') o[x.type] = x.value; });
+    const r = {m: parseInt(o.month), d: parseInt(o.day), y: parseInt(String(o.year).replace(/\D/g, ''))};
+    if (isNaN(r.m) || isNaN(r.d) || isNaN(r.y)) throw 0;
+    return r;
   } catch(e) { return {m:9, d:1, y:1448}; }
 }
 
@@ -1140,9 +1141,8 @@ function hijriToMiladi(hy, hm, hd) {
     const test = new Date(approx);
     test.setDate(test.getDate() + offset);
     try {
-      const p = test.toLocaleDateString('en-SA-u-ca-islamic-umalqura',
-        {day:'numeric', month:'numeric', year:'numeric'}).split('/');
-      if (parseInt(p[2])===hy && parseInt(p[0])===hm && parseInt(p[1])===hd)
+      const q = getHijriParts(test);
+      if (q.y===hy && q.m===hm && q.d===hd)
         return test;
     } catch(e) {}
   }
