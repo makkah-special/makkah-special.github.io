@@ -1564,6 +1564,8 @@ function loadStudent(pin) {
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('student-portal').style.display = 'block';
   window.scrollTo(0, 0);
+  // رابط رمز QR في الخطة المطبوعة: students.html#ws يفتح تبويب أوراق العمل مباشرة
+  if (location.hash === '#ws') { const wb = [...document.querySelectorAll('.tab-btn')].find(b => (b.getAttribute('onclick') || '').includes("'ws'")); if (wb) setTimeout(() => openTab('ws', wb), 50); }
 }
 
 function logout() {
@@ -3007,6 +3009,7 @@ if ("serviceWorker" in navigator) {
 <script src="assets/js/diagnostic-data.js"></script>
 <script src="assets/js/school-calendar.js"></script>
 <script src="assets/js/worksheets.js"></script>
+<script src="assets/js/qrcode.min.js"></script>
 <script src="assets/js/iep-builder.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/parent-tools.js" defer></script>
