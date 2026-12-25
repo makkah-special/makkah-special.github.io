@@ -158,7 +158,8 @@
   var NAMES = { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث', 4: 'المستوى الرابع', 5: 'المستوى الخامس', 6: 'المستوى السادس' };
   var SUBJ = { arabic: 'لغتي', math: 'الرياضيات' };
   var S = null; // حالة الاختبار الجاري
-  function skillsOf() { return (window.DIAG && DIAG[S.o.subject] && DIAG[S.o.subject].levels[S.o.level].skills) || []; }
+  function skillsOf() { return S.o.skills || (window.DIAG && DIAG[S.o.subject] && DIAG[S.o.subject].levels[S.o.level].skills) || []; }
+  function LV() { return { skills: skillsOf() }; }
   function answered(i) { var a = S.ans[i]; if ((S.bad[i] || []).length) return true; return a != null && a !== '' && !(Array.isArray(a) && !a.filter(function (x) { return x != null && x !== ''; }).length); }
   function isTeacherQ(it) { return it.type === 'teacher' || it.type === 'count'; }
   function mmss(ms) { var s = Math.max(0, Math.floor(ms / 1000)); return AR(String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0')); }
@@ -168,8 +169,8 @@
     else document.getElementById('dgx-css').textContent = css;
     var r = opts.resume || {};
     S = { o: opts, i: 0, fresh: true, ans: r.answers || {}, bad: r.wrong || {}, t0: Date.now() };
-    var t = opts.test, lvName = NAMES[opts.level] || ('المستوى ' + opts.level);
-    var o = el('<div id="dgx"><div class="tp"><div class="t"><div class="ic">🧪</div><div><h1>اختبار تحديد مستوى الأداء الحالي — ' + esc(SUBJ[opts.subject] || '') + '</h1><div class="sub">قسم ذوي الإعاقة · العام الدراسي ١٤٤٨هـ</div></div></div>' +
+    var t = opts.test, lvName = opts.levelName || NAMES[opts.level] || ('المستوى ' + opts.level);
+    var o = el('<div id="dgx"><div class="tp"><div class="t"><div class="ic">🧪</div><div><h1>' + (opts.curriculum ? 'تقييم الأداء الحالي' : 'اختبار تحديد مستوى الأداء الحالي') + ' — ' + esc(opts.subjName || SUBJ[opts.subject] || '') + '</h1><div class="sub">قسم ذوي الإعاقة · العام الدراسي ١٤٤٨هـ</div></div></div>' +
       '<span class="chp">👤 <b>' + esc(opts.student || 'معاينة') + '</b></span><span class="chp hm">📘 اختبار <b>' + esc(lvName) + '</b></span><span class="chp hm">⏱️ <b id="dgx-tm">٠٠:٠٠</b></span>' +
       '<span class="chp" id="dgx-cnt"></span><button class="xb" id="dgx-x">✕ إغلاق</button></div><div class="pgb"><i id="dgx-bar"></i></div><div class="body" id="dgx-body"></div></div>');
     document.body.appendChild(o); document.body.style.overflow = 'hidden';
@@ -274,30 +275,30 @@
     body.querySelector('#dgx-pv').onclick = function () { if (S.i) { S.i--; S.fresh = true; draw(); } };
   }
   function compute() {
-    var t = S.o.test, L = DIAG[S.o.subject].levels[S.o.level];
+    var t = S.o.test, L = LV();
     var got = L.skills.map(function () { return 0; }), pos = L.skills.map(function () { return 0; });
     t.items.forEach(function (it, i) { pos[it.skill] += itemPoints(it); got[it.skill] += score(it, S.ans[i]); });
     return L.skills.map(function (sk, k) { return pos[k] ? Math.round(got[k] / pos[k] * sk[1]) : ''; });
   }
   function hijriToday() { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' }).format(new Date()); } catch (e) { return ''; } }
   function drawResult(body) {
-    var L = DIAG[S.o.subject].levels[S.o.level], sc = compute(), ok = 0, tot = 0, max = 0, rated = 0, lv = +S.o.level;
+    var L = LV(), sc = compute(), ok = 0, tot = 0, max = 0, rated = 0, lv = +S.o.level, DJ = !!S.o.curriculum;
     var rows = L.skills.map(function (sk, k) {
       var v = sc[k];
       if (v === '') return '<tr><td>' + esc(sk[0]) + '</td><td><div class="br"><i style="width:0"></i></div></td><td>—</td><td><span class="lv x">لا توجد أسئلة</span></td></tr>';
       rated++; tot += v; max += sk[1];
       var pass = v >= sk[2], pct = sk[1] ? Math.round(v / sk[1] * 100) : 0; if (pass) ok++;
-      var col = pass ? '#16A34A' : pct >= 50 ? '#D97706' : '#DC2626', tag = pass ? '<span class="lv m">متقن</span>' : pct >= 50 ? '<span class="lv e">يحتاج دعماً</span>' : '<span class="lv n">غير متقن</span>';
+      var col = pass ? '#16A34A' : pct >= 50 ? '#D97706' : '#DC2626', tag = pass ? '<span class="lv m">متقن</span>' : pct >= 50 ? '<span class="lv e">' + (DJ ? 'جزئياً' : 'يحتاج دعماً') + '</span>' : '<span class="lv n">غير متقن</span>';
       return '<tr><td>' + esc(sk[0]) + '</td><td><div class="br"><i style="width:' + pct + '%;background:' + col + '"></i></div></td><td>' + AR(v) + ' من ' + AR(sk[1]) + ' <span style="color:#6B6480;font-weight:600;font-size:.76rem">(المحك ' + AR(sk[2]) + ')</span></td><td>' + tag + '</td></tr>';
     }).join('');
     var pct = max ? Math.round(tot / max * 100) : 0, nSk = L.skills.length, mastered = ok / nSk >= 0.8;
-    var place = Math.min(mastered ? lv + 1 : lv, 3), lvName = NAMES[lv] || ('المستوى ' + lv);
+    var place = Math.min(mastered ? lv + 1 : lv, 3), lvName = S.o.levelName || NAMES[lv] || ('المستوى ' + lv);
     var weak = L.skills.filter(function (sk, k) { return sc[k] !== '' && sc[k] < sk[2]; }).map(function (s) { return '«' + s[0] + '»'; });
     var C = 2 * Math.PI * 62, mins = Math.max(1, Math.round((Date.now() - S.t0) / 60000));
     body.innerHTML = '<div class="res"><div class="card in"><div class="res-h">' +
       '<div class="donut"><svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="62" fill="none" stroke="#F0EDF6" stroke-width="14"/><circle cx="75" cy="75" r="62" fill="none" stroke="' + (mastered ? '#4C3A78' : '#D97706') + '" stroke-width="14" stroke-linecap="round" stroke-dasharray="' + (pct / 100 * C) + ' ' + C + '"/></svg><div class="v"><b>' + AR(pct) + '٪</b><span>الدرجة الكلية</span></div></div>' +
-      '<div><h2>' + (mastered ? 'أتقن الطالب ' + lvName + ' 🎉' : 'لم يتقن الطالب ' + lvName + ' بعد') + '</h2><p>أتقن ' + AR(ok) + ' من ' + AR(nSk) + ' مهارات (المطلوب ٨٠٪ من المهارات).' + (weak.length ? ' يحتاج دعماً في: ' + weak.slice(0, 3).join('، ') + (weak.length > 3 ? ' وغيرها' : '') + '.' : '') + '</p></div>' +
-      '<div class="place"><small>المستوى المقترح في البرنامج</small><b>' + NAMES[place] + '</b><span>عند اختلاف المادتين يُعتمد الأدنى</span></div></div>' +
+      '<div><h2>' + (DJ ? 'أتقن الطالب ' + AR(ok) + ' من ' + AR(nSk) + ' دروس في منهج ' + lvName : mastered ? 'أتقن الطالب ' + lvName + ' 🎉' : 'لم يتقن الطالب ' + lvName + ' بعد') + '</h2><p>' + (DJ ? 'الدرس متقن عند ٨٠٪ فأكثر، وجزئي من ٥٠٪.' : 'أتقن ' + AR(ok) + ' من ' + AR(nSk) + ' مهارات (المطلوب ٨٠٪ من المهارات).') + (weak.length ? ' يحتاج دعماً في: ' + weak.slice(0, 3).join('، ') + (weak.length > 3 ? ' وغيرها' : '') + '.' : '') + '</p></div>' +
+      (DJ ? '<div class="place"><small>الأهداف غير المتقنة</small><b>' + AR(nSk - ok) + ' درس</b><span>تصير أهدافاً في الخطة التربوية الفردية</span></div></div>' : '<div class="place"><small>المستوى المقترح في البرنامج</small><b>' + NAMES[place] + '</b><span>عند اختلاف المادتين يُعتمد الأدنى</span></div></div>') +
       '<div class="kpis"><div class="kpi"><small>المهارات المتقنة</small><b style="color:' + (mastered ? '#16A34A' : '#D97706') + '">' + AR(ok) + ' من ' + AR(nSk) + '</b></div><div class="kpi"><small>الدرجة</small><b>' + AR(tot) + ' من ' + AR(max) + '</b></div>' +
       '<div class="kpi"><small>مدة الاختبار</small><b>' + AR(mins) + ' دقيقة</b></div><div class="kpi"><small>تاريخ التطبيق</small><b>' + hijriToday() + '</b></div></div>' +
       '<div style="overflow-x:auto"><table class="rt"><tr><th>المهارة</th><th style="width:30%">نسبة الإتقان</th><th>الدرجة</th><th>النتيجة</th></tr>' + rows + '</table></div>' +

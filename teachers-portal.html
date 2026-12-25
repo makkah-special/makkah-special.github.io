@@ -2015,10 +2015,11 @@ async function renderMySchedule() {
 
 function renderDumajMySchedule(grids, myKey, container) {
   let hasAny = false;
-  let html = `<table class="my-sched-table"><thead><tr><th>الحصة</th>${SCHED_DAYS.map(d=>`<th>${d}</th>`).join('')}</tr></thead><tbody>`;
-  DUMAJ_SCHED_PERIODS.forEach(p => {
-    html += `<tr><td class="my-sched-period-col">${p.label}<br><span style="font-weight:400;">${p.time}</span></td>`;
-    SCHED_DAYS.forEach(day => {
+  // الحصص أفقياً في الأعلى، والأيام عمودياً على يمين الجدول (مثل جدول يسير)
+  let html = `<table class="my-sched-table"><thead><tr><th>اليوم</th>${DUMAJ_SCHED_PERIODS.map(p => `<th>الحصة ${p.label}<br><span dir="ltr" style="font-weight:400;font-size:.72rem;display:inline-block;">${p.time}</span></th>`).join('')}</tr></thead><tbody>`;
+  SCHED_DAYS.forEach(day => {
+    html += `<tr><td class="my-sched-period-col">${day}</td>`;
+    DUMAJ_SCHED_PERIODS.forEach(p => {
       let found = null, foundGrade = null;
       DUMAJ_SCHED_GRADES.forEach(grade => {
         const grid = grids[grade];

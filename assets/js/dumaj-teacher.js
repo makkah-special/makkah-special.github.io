@@ -151,6 +151,10 @@
       ' <button class="btn-sm btn-sm-outline" style="margin-inline-start:6px" data-ag="x">تغيير الصف</button></div>' +
       '<div class="dj-chips">' + order.map(function (x) { var s2 = DJ.stats(fake, g, x); return '<button class="dj-chip' + (x === k ? ' on' : '') + (mySubj().indexOf(x) >= 0 ? ' mine' : '') + '" data-ak="' + x + '">' + DJ.SUBJ[x].icon + ' ' + E(DJ.SUBJ[x].name) + (mySubj().indexOf(x) >= 0 ? ' ⭐' : '') + '<span class="n">' + (s2.complete ? '✓' : s2.done + '/' + s2.total) + '</span></button>'; }).join('') + '</div>';
     var pc = function (v) { return st.total ? (v * 100 / st.total) : 0; };
+    var TT = DJ.testOf && DJ.testOf(g, k);
+    if (TT) h += '<div class="dj-row" style="border:2px solid #C4B5FD;background:linear-gradient(135deg,#F5F3FF,#fff);align-items:center;flex-wrap:wrap"><div style="font-size:1.8rem">🧪</div><div class="t"><b>الاختبار الإلكتروني — ' + E(DJ.SUBJ[k].name) + '</b><div class="o">' + TT.test.items.length + ' سؤال مبنية على أنشطة دروس ' + E(DJ.GRADES[g]) + '، سؤال أو أكثر لكل درس. بعد الاعتماد يُعبّأ «يتقن / جزئياً / لا يتقن» لكل درس، ويمكنك تعديله.</div>' +
+      (S.test ? '<div class="o" style="color:#15803D;font-weight:800">✓ طُبّق ' + H(String(S.test.at || '').slice(0, 10)) + (S.test.minutes ? ' · ' + S.test.minutes + ' دقيقة' : '') + '</div>' : '') + '</div>' +
+      '<div style="display:flex;gap:6px;flex-wrap:wrap"><button class="dj-pbtn" data-atest="run">▶️ ' + (S.test ? 'إعادة الاختبار' : 'تطبيق الاختبار') + '</button><button class="btn-sm btn-sm-outline" data-atest="prev">👁️ معاينة</button></div></div>';
     h += '<div class="dj-kpis"><div class="dj-kpi" style="background:#DCFCE7;color:#15803D"><div>' + st.m + '</div><span>✅ يتقن</span></div><div class="dj-kpi" style="background:#FEF3C7;color:#B45309"><div>' + st.p + '</div><span>◐ جزئياً</span></div><div class="dj-kpi" style="background:#FEE2E2;color:#B91C1C"><div>' + st.n + '</div><span>✖ لا يتقن</span></div><div class="dj-kpi" style="background:#F1EBFA;color:#6B4C9A"><div>' + (st.total - st.done) + '</div><span>⏳ لم يُقيّم</span></div></div>' +
       '<div class="dj-bar"><i style="width:' + pc(st.m) + '%;background:#16A34A"></i><i style="width:' + pc(st.p) + '%;background:#F59E0B"></i><i style="width:' + pc(st.n) + '%;background:#DC2626"></i></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0"><b style="color:#3F2E63">' + DJ.SUBJ[k].icon + ' ' + E(DJ.SUBJ[k].name) + ' — ' + L.length + ' درس</b><span style="flex:1"></span>' +
@@ -181,6 +185,7 @@
       if (b.dataset.ak) { AS.k = b.dataset.ak; renderAssess(box); return; }
       if (b.dataset.am != null) { var i = b.dataset.am; S.marks[i] = S.marks[i] === b.dataset.v ? '' : b.dataset.v; if (!S.marks[i]) delete S.marks[i]; AS.dirty = true; renderAssess(box); return; }
       if (b.dataset.all != null) { if (!b.dataset.all) S.marks = {}; else DJ.lessons(AS.g, k).forEach(function (l) { S.marks[l.i] = 'm'; }); AS.dirty = true; renderAssess(box); return; }
+      if (b.dataset.atest) { runTest(b.dataset.atest === 'prev'); return; }
       if (b.dataset.asave) { saveAssess(); return; }
       if (b.dataset.aprint) { printAssess(); return; }
       if (b.dataset.aplan) { goPlan(); return; }
@@ -204,6 +209,16 @@
     var m = null; try { m = await saveStudentData(c.program, c.pin, { dumajAssess: AS.d, strengths: strengths }); } catch (e) {}
     if (m) { c.data = m; AS.dirty = false; toast('✅ تم حفظ تقييم الأداء الحالي'); renderAssess(AS.box); try { if (typeof renderStrengthsEditor === 'function') renderStrengthsEditor(); } catch (e) {} }
     else toast('⚠️ تعذر الحفظ، تحقق من الاتصال');
+  }
+  function runTest(preview) {
+    var c = C(), g = AS.g, k = AS.k, TT = DJ.testOf && DJ.testOf(g, k); if (!TT || !window.DIAGX) return;
+    DIAGX.run({ test: TT.test, skills: TT.skills, curriculum: true, subject: k, subjName: DJ.SUBJ[k].name, level: g, levelName: DJ.GRADES[g], student: preview ? 'معاينة' : ((c && c.info && c.info.name) || ''),
+      onDone: preview ? null : function (sc, attempt) {
+        var S = AS.d.subjects[k] = AS.d.subjects[k] || { marks: {} }; S.marks = S.marks || {};
+        TT.skills.forEach(function (sk, i) { var v = sc[i]; if (v === '' || v == null) return; S.marks[i] = v >= sk[2] ? 'm' : (v / sk[1] >= 0.5 ? 'p' : 'n'); });
+        S.date = DJ.today(); S.test = { at: attempt.at, minutes: attempt.minutes, scores: sc };
+        AS.dirty = true; renderAssess(AS.box); saveAssess();
+      } });
   }
   function goPlan() {
     if (AS.dirty) { toast('💾 احفظ التقييم أولاً'); return; }

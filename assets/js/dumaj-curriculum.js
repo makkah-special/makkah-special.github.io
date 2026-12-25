@@ -101,3 +101,169 @@ window.DUMAJ_CUR_DATA={"subjects":{"quran":["القرآن الكريم والد�
     goalFor: goalFor, lib: lib, assessOf: assessOf, stats: stats, needs: needs, today: today,
     SOURCE: 'كتاب الطالب والأنشطة لمعاهد وبرامج التربية الفكرية — طبعة 1446هـ' };
 })();
+/* اختبارات تقييم الأداء الحالي الإلكترونية — لغتي والرياضيات (الدمج الفكري)
+   كل مهارة = درس من دروس الصف في كتاب الطالب والأنشطة؛ الأسئلة مبنية على أنشطة الدرس */
+(function () {
+  'use strict';
+  var AR = function (n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
+  var R = function (e, n) { var s = ''; for (var i = 0; i < n; i++) s += e; return s; };
+  var big = function (s) { return '<span style="font-size:2.4rem">' + s + '</span>'; };
+  var txt = function (s) { return '<div style="font-size:1.15rem;line-height:2.1;font-weight:700;text-align:right;background:#FFFBEB;border:1px solid #FDE68A;border-radius:14px;padding:12px 16px;max-width:620px;margin:auto">' + s + '</div>'; };
+  function clock(h, m) {
+    var s = '<svg width="150" height="150" viewBox="0 0 150 150"><circle cx="75" cy="75" r="68" fill="#fff" stroke="#4C3A78" stroke-width="5"/>';
+    for (var i = 1; i <= 12; i++) { var a = (i * 30 - 90) * Math.PI / 180; s += '<text x="' + (75 + 54 * Math.cos(a)) + '" y="' + (81 + 54 * Math.sin(a)) + '" font-size="15" font-weight="700" text-anchor="middle" fill="#2E2148" font-family="Cairo,Tahoma">' + AR(i) + '</text>'; }
+    var ha = ((h % 12) * 30 + m / 2 - 90) * Math.PI / 180, ma = (m * 6 - 90) * Math.PI / 180;
+    s += '<line x1="75" y1="75" x2="' + (75 + 32 * Math.cos(ha)) + '" y2="' + (75 + 32 * Math.sin(ha)) + '" stroke="#2E2148" stroke-width="6" stroke-linecap="round"/>';
+    s += '<line x1="75" y1="75" x2="' + (75 + 50 * Math.cos(ma)) + '" y2="' + (75 + 50 * Math.sin(ma)) + '" stroke="#D97706" stroke-width="4" stroke-linecap="round"/><circle cx="75" cy="75" r="5" fill="#2E2148"/></svg>';
+    return s;
+  }
+  // دائرة مقسومة إلى n أجزاء متطابقة ومظلل منها k
+  function frac(n, k, col) {
+    var s = '<svg width="96" height="96" viewBox="0 0 100 100">';
+    for (var i = 0; i < n; i++) {
+      var a1 = (i / n) * 2 * Math.PI - Math.PI / 2, a2 = ((i + 1) / n) * 2 * Math.PI - Math.PI / 2;
+      var x1 = 50 + 44 * Math.cos(a1), y1 = 50 + 44 * Math.sin(a1), x2 = 50 + 44 * Math.cos(a2), y2 = 50 + 44 * Math.sin(a2);
+      s += '<path d="M50,50 L' + x1 + ',' + y1 + ' A44,44 0 ' + (1 / n > 0.5 ? 1 : 0) + ',1 ' + x2 + ',' + y2 + ' Z" fill="' + (i < k ? (col || '#8B6ABF') : '#fff') + '" stroke="#2E2148" stroke-width="2.5"/>';
+    }
+    return s + '</svg>';
+  }
+  // مستطيل مقسوم إلى أجزاء متطابقة أو غير متطابقة
+  function bars(cuts) {
+    var s = '<svg width="140" height="70" viewBox="0 0 140 70"><rect x="4" y="6" width="132" height="58" fill="#FDE7C7" stroke="#2E2148" stroke-width="2.5"/>';
+    cuts.forEach(function (c) { var x = 4 + 132 * c; s += '<line x1="' + x + '" y1="6" x2="' + x + '" y2="64" stroke="#2E2148" stroke-width="2.5"/>'; });
+    return s + '</svg>';
+  }
+  function cup(f) {
+    var top = 14, bot = 96, y = bot - (bot - top) * f;
+    return '<svg width="80" height="104" viewBox="0 0 80 104"><clipPath id="cp' + Math.round(f * 100) + '"><path d="M10,10 L70,10 L62,98 L18,98 Z"/></clipPath><rect x="0" y="' + y + '" width="80" height="' + (104 - y) + '" fill="#7CC4F5" clip-path="url(#cp' + Math.round(f * 100) + ')"/><path d="M10,10 L70,10 L62,98 L18,98 Z" fill="none" stroke="#2E2148" stroke-width="3"/></svg>';
+  }
+  var NOTE = { 10: '#8B5E34', 20: '#7C3AED', 50: '#0F766E', 100: '#B91C1C', 500: '#1D4ED8' };
+  function note(v) { return '<span style="display:inline-flex;align-items:center;justify-content:center;width:120px;height:58px;border-radius:8px;background:' + NOTE[v] + ';color:#fff;font-weight:900;font-size:1.2rem;box-shadow:inset 0 0 0 4px rgba(255,255,255,.35)">' + AR(v) + ' ريال</span>'; }
+  function shape(n) {
+    var pts = { 3: '50,8 92,88 8,88', 4: '12,12 88,12 88,88 12,88', 5: '50,6 94,38 77,92 23,92 6,38', 6: '28,8 72,8 94,50 72,92 28,92 6,50' }[n];
+    return '<svg width="110" height="100" viewBox="0 0 100 100"><polygon points="' + pts + '" fill="#C7DBF3" stroke="#2E2148" stroke-width="3"/></svg>';
+  }
+  var GT = function (o) { return { label: o, choices: ['أكبر من', 'أصغر من', 'يساوي'] }; };
+  var T = {};
+
+  // ======================= الصف الأول المتوسط =======================
+  T['arabic-1'] = [
+    { skill: 0, type: 'choice', q: 'اختر الكلمة التي فيها تنوين ضم:', options: ['وَرَقَةٌ', 'طائِرَةً', 'حَقيبَةٍ'], answer: 0 },
+    { skill: 0, type: 'choice', q: 'اختر الكلمة التي فيها تنوين كسر:', options: ['حِصانًا', 'كِتابٍ', 'تَمْرٌ'], answer: 1 },
+    { skill: 1, type: 'choice', multi: true, q: 'اختر الكلمات التي تبدأ باللام الشمسية:', options: ['الشَّمْس', 'القَمَر', 'السّاعَة', 'الكُرَة', 'التُّفّاحَة', 'الخاتَم'], answer: [0, 2, 4] },
+    { skill: 2, type: 'inputs', q: 'أكمل الكلمة بالتاء المناسبة (ة / ت):', blanks: [{ label: '🐄 بقر...', choices: ['ة', 'ت'], answer: 'ة' }, { label: '🚗 سيار...', choices: ['ة', 'ت'], answer: 'ة' }, { label: '👧 بنـ...', choices: ['ة', 'ت'], answer: 'ت' }, { label: '🌱 نبا...', choices: ['ة', 'ت'], answer: 'ت' }] },
+    { skill: 3, type: 'choice', q: 'اختر الصورة المناسبة لجملة: «تأكلُ البقرةُ العُشبَ»', options: [big('🐄🌿'), big('🐦'), big('🐟')], answer: 0 },
+    { skill: 3, type: 'choice', q: 'اختر الصورة المناسبة لجملة: «تكتبُ الطالبةُ الدرسَ»', options: [big('🍽️'), big('✍️📒'), big('🪥')], answer: 1 },
+    { skill: 4, type: 'order', q: 'رتّب الجمل لتكوّن نصًا قصيرًا:', tokens: ['اشترى أبي خيارًا وجزرًا وخوخًا.', 'قالت أحلام: الخوخ حلوٌ لذيذ.', 'ذهبتُ مع أبي إلى سوق الخضار.', 'غسلت أمي الخضار وقدّمتها لنا.'], answer: [2, 0, 3, 1] },
+    { skill: 5, type: 'teacher', q: 'اقرأ الجمل التالية:', items: ['عِنْدَ ماهِرٍ كُرَةٌ حَمْراءُ', 'باضَتِ الدَّجاجَةُ ثَلاثَ بَيْضاتٍ', 'ذَهَبَ الصَّيْفُ وَجاءَ الشِّتاءُ', 'أَنا أَغْسِلُ وَجْهي وَيَدَيَّ'] },
+    { skill: 6, type: 'inputs', q: 'أدخل (ال) التعريف على الكلمات ثم اكتبها:', blanks: [{ label: '☎️ هاتف', text: true, answer: 'الهاتف' }, { label: '🪮 مشط', text: true, answer: 'المشط' }, { label: '📘 كتاب', text: true, answer: 'الكتاب' }] },
+    { skill: 7, type: 'inputs', q: 'أكمل بظرف الزمان المناسب:', blanks: [{ label: 'يذهبُ التلميذُ إلى المدرسةِ ......', choices: ['صباحًا', 'مساءً'], answer: 'صباحًا' }, { label: 'نشاهدُ القمرَ في السماءِ ......', choices: ['صباحًا', 'مساءً'], answer: 'مساءً' }, { label: 'أستيقظُ من نومي ......', choices: ['صباحًا', 'مساءً'], answer: 'صباحًا' }] },
+    { skill: 8, type: 'inputs', q: 'اختر علامة الترقيم المناسبة:', blanks: [{ label: 'كم عمرُك ...', choices: ['؟', '،'], answer: '؟' }, { label: 'ذهبنا إلى النادي ... ولعبنا كرة القدم.', choices: ['؟', '،'], answer: '،' }, { label: 'هل تحبون المدرسة ...', choices: ['؟', '،'], answer: '؟' }] }
+  ];
+  T['math-1'] = [
+    { skill: 0, type: 'teacher', q: 'اقرأ الأعداد التالية:', items: [AR(53), AR(58), AR(51), AR(60), AR(55)] },
+    { skill: 0, type: 'inputs', q: 'اكتب الأعداد بالأرقام:', blanks: [{ label: 'خمسة وخمسون', answer: '55' }, { label: 'تسعة وخمسون', answer: '59' }] },
+    { skill: 1, type: 'inputs', q: 'أكمل العد بالخمسات:', vis: '<b style="font-size:1.4rem">' + AR('5 ، 10 ، ... ، ... ، 25 ، ...') + '</b>', blanks: [{ label: 'الأول', answer: '15' }, { label: 'الثاني', answer: '20' }, { label: 'الأخير', answer: '30' }] },
+    { skill: 2, type: 'choice', q: 'أي شكل ظُلِّلَ نصفُه (½)؟', options: [frac(4, 1), frac(2, 1), frac(4, 3)], answer: 1 },
+    { skill: 3, type: 'choice', q: 'كم الساعة؟', vis: clock(3, 30), options: ['الثالثة والنصف', 'الثالثة تمامًا', 'السادسة'], answer: 0 },
+    { skill: 3, type: 'choice', q: 'كم الساعة؟', vis: clock(7, 30), options: ['السادسة والنصف', 'السابعة والنصف', 'السابعة تمامًا'], answer: 1 },
+    { skill: 4, type: 'inputs', q: 'حل المسألة:', vis: big('🍎🍎🍎🍎 + 🍎🍎🍎'), blanks: [{ label: 'مع خالد ٤ تفاحات، وأعطته أمه ٣ تفاحات. كم تفاحة معه الآن؟', answer: '7' }] },
+    { skill: 4, type: 'inputs', q: 'حل المسألة:', blanks: [{ label: 'في الحديقة ٦ عصافير، وجاءت ٣ عصافير. كم عصفورًا أصبح؟', answer: '9' }] },
+    { skill: 5, type: 'choice', q: 'أي شكل ظُلِّلَ ربعُه (¼)؟', options: [frac(2, 1), frac(4, 3), frac(4, 1)], answer: 2 },
+    { skill: 6, type: 'teacher', q: 'اقرأ الأعداد التالية:', items: [AR(64), AR(70), AR(67), AR(61)] },
+    { skill: 6, type: 'inputs', q: 'اكتب العدد بالأرقام:', blanks: [{ label: 'ثمانية وستون', answer: '68' }, { label: 'ثلاثة وستون', answer: '63' }] },
+    { skill: 7, type: 'inputs', q: 'قارن بين العددين:', blanks: [GT(AR(45) + ' ...... ' + AR(54)), GT(AR(69) + ' ...... ' + AR(62)), GT(AR(30) + ' ...... ' + AR(30))].map(function (b, i) { b.answer = ['أصغر من', 'أكبر من', 'يساوي'][i]; return b; }) },
+    { skill: 8, type: 'choice', q: 'أي شكل مقسوم إلى أجزاء متطابقة؟', options: [bars([0.2, 0.7]), bars([0.25, 0.5, 0.75]), bars([0.15, 0.4])], answer: 1 },
+    { skill: 9, type: 'choice', q: 'كم الساعة؟', vis: clock(4, 15), options: ['الرابعة والربع', 'الرابعة والنصف', 'الثالثة والربع'], answer: 0 },
+    { skill: 10, type: 'inputs', q: 'أكمل العد بالمئات:', vis: '<b style="font-size:1.3rem">' + AR('100 ، 200 ، 300 ، ... ، ... ، 600') + '</b>', blanks: [{ label: 'الأول', answer: '400' }, { label: 'الثاني', answer: '500' }] },
+    { skill: 11, type: 'choice', q: 'كم نصف هذه التفاحات؟', vis: big(R('🍎', 8)), options: [AR(4), AR(6), AR(2)], answer: 0 },
+    { skill: 11, type: 'inputs', q: 'أوجد النصف:', blanks: [{ label: 'نصف ' + AR(10) + ' =', answer: '5' }] }
+  ];
+
+  // ======================= الصف الثاني المتوسط =======================
+  var FISH = 'تعيشُ الأسماكُ في المياهِ المالحةِ والحلوةِ، وتختلفُ في الشكلِ واللونِ والحجمِ، وأكبرُها الحوتُ. وللأسماكِ زعانفُ تساعدُها على السباحةِ، وخياشيمُ تتنفسُ بها تحتَ الماءِ. ويُعدُّ السمكُ من الأغذيةِ المفيدةِ للإنسانِ.';
+  var BEACH = 'في بدايةِ الإجازةِ الصيفيةِ ذهبت عائلةُ خالدٍ في نزهةٍ إلى الشاطئِ. لعبَ خالدٌ وإخوتُه بالرمالِ الذهبيةِ، وعندما بدأتِ الشمسُ تغربُ أصبحَ لونُها برتقاليًّا، ثم عادوا إلى المنزلِ سعداءَ.';
+  var RIYADH = 'زارت نورةُ مع أسرتِها مدينةَ الرياضِ، وفي الطريقِ سألت أباها: لِمَ سُمِّيَت الرياضُ بهذا الاسمِ؟ قال الوالدُ: لأنها كانت رياضًا خضراءَ كثيرةَ البساتينِ والحدائقِ.';
+  T['arabic-2'] = [
+    { skill: 0, type: 'choice', q: 'اقرأ النص، ثم أجب: أين تعيش الأسماك؟', vis: txt(FISH), options: ['في المياه المالحة والحلوة', 'في الصحراء', 'على الأشجار'], answer: 0 },
+    { skill: 0, type: 'choice', q: 'بماذا تتنفس الأسماك تحت الماء؟', vis: txt(FISH), options: ['بالزعانف', 'بالخياشيم', 'بالذيل'], answer: 1 },
+    { skill: 1, type: 'inputs', q: 'اختر اسم الإشارة المناسب:', blanks: [{ label: '✏️ ...... قلم', choices: ['هذا', 'هذه', 'هؤلاء'], answer: 'هذا' }, { label: '🧸 ...... لعبة', choices: ['هذا', 'هذه', 'هؤلاء'], answer: 'هذه' }, { label: '👦👦👦 ...... أصدقائي', choices: ['هذا', 'هذه', 'هؤلاء'], answer: 'هؤلاء' }] },
+    { skill: 2, type: 'choice', q: 'اقرأ النص، ثم أجب: أين كانت نزهة خالد مع عائلته؟', vis: txt(BEACH), options: ['إلى السوق', 'إلى الشاطئ', 'إلى المدرسة'], answer: 1 },
+    { skill: 2, type: 'choice', q: 'عندما بدأت الشمس تغرب أصبح لونها:', vis: txt(BEACH), options: ['أزرق', 'بنفسجيًا', 'برتقاليًا'], answer: 2 },
+    { skill: 3, type: 'choice', q: 'ماذا تعني هذه الإشارة؟', vis: big('🛑'), options: ['قف', 'ادفع', 'اسحب'], answer: 0 },
+    { skill: 3, type: 'choice', q: 'ماذا تعني هذه الإشارة؟', vis: big('⚠️'), options: ['مخرج طوارئ', 'انتبه', 'اسحب'], answer: 1 },
+    { skill: 3, type: 'choice', q: 'ماذا تعني هذه الإشارة؟', vis: big('🏃🚪'), options: ['خطر', 'قف', 'مخرج طوارئ'], answer: 2 },
+    { skill: 4, type: 'choice', multi: true, q: 'اختر حروف الجر:', options: ['مِن', 'هذا', 'إلى', 'كتاب', 'عن', 'باب'], answer: [0, 2, 4] },
+    { skill: 4, type: 'inputs', q: 'أكمل بحرف الجر المناسب:', blanks: [{ label: 'سأذهبُ ...... السيارة', choices: ['من', 'إلى', 'عن'], answer: 'إلى' }, { label: 'سألتُ ...... صديقي', choices: ['من', 'إلى', 'عن'], answer: 'عن' }, { label: 'اشتريتُ ...... السوق', choices: ['من', 'إلى', 'عن'], answer: 'من' }] },
+    { skill: 5, type: 'choice', q: 'اقرأ النص، ثم أجب: لماذا سُمّيت الرياض بهذا الاسم؟', vis: txt(RIYADH), options: ['لأنها قريبة من البحر', 'لأنها كانت رياضًا خضراء كثيرة البساتين', 'لأنها مدينة صغيرة'], answer: 1 },
+    { skill: 5, type: 'choice', q: 'من زار الرياض مع أسرته؟', vis: txt(RIYADH), options: ['نورة', 'خالد', 'سارة'], answer: 0 },
+    { skill: 6, type: 'inputs', q: 'أكمل بحرف الجر المناسب:', blanks: [{ label: 'تقعُ الرياضُ ...... وسطِ المملكة', choices: ['في', 'حتى', 'على'], answer: 'في' }, { label: 'تركتْ منى قلمَها ...... الكتاب', choices: ['في', 'حتى', 'على'], answer: 'على' }, { label: 'استمعتُ إلى المعلمِ ...... نهايةِ الدرس', choices: ['في', 'حتى', 'على'], answer: 'حتى' }] },
+    { skill: 7, type: 'teacher', q: 'إملاء: أملِ الكلمات على الطالب ليكتبها في ورقة الكتابة:', hint: 'أملِ كل كلمة على الطالب ليكتبها في ورقة، ثم اضغط على كل كلمة: مرة = كتبها صحيحة، مرتين = خطأ.', items: ['مدرسة', 'مسجد', 'صيدلية', 'مستشفى', 'سوق'] },
+    { skill: 8, type: 'choice', q: 'ما جمع كلمة (قلم)؟', options: ['قلمان', 'أقلام', 'قلمي'], answer: 1 },
+    { skill: 8, type: 'inputs', q: 'حدد: مفرد أم جمع؟', blanks: [{ label: 'أشجار', choices: ['مفرد', 'جمع'], answer: 'جمع' }, { label: 'تفاحة', choices: ['مفرد', 'جمع'], answer: 'مفرد' }, { label: 'عصافير', choices: ['مفرد', 'جمع'], answer: 'جمع' }] },
+    { skill: 9, type: 'inputs', q: 'اكتب حرف الجر المناسب في الفراغ:', blanks: [{ label: 'لدينا وردٌ ...... حديقتنا', choices: ['عن', 'من', 'في', 'على'], answer: 'في' }, { label: 'وقفَ العصفورُ ...... غصنِ الشجرة', choices: ['عن', 'من', 'في', 'على'], answer: 'على' }, { label: 'كتبتُ قطعةً ...... قطتي', choices: ['عن', 'من', 'في', 'على'], answer: 'عن' }, { label: 'عادَ خالدٌ ...... المزرعة', choices: ['عن', 'من', 'في', 'على'], answer: 'من' }] }
+  ];
+  T['math-2'] = [
+    { skill: 0, type: 'teacher', q: 'اقرأ الأعداد التالية:', items: [AR(73), AR(78), AR(71), AR(80)] },
+    { skill: 0, type: 'inputs', q: 'اكتب العدد بالأرقام:', blanks: [{ label: 'خمسة وسبعون', answer: '75' }, { label: 'تسعة وسبعون', answer: '79' }] },
+    { skill: 1, type: 'choice', q: 'أي هذه نقيس سعته بالمليلتر؟', options: ['🥄 ملعقة الدواء', '🛢️ خزان الماء', '🏊 المسبح'], answer: 0 },
+    { skill: 2, type: 'choice', q: 'أي هذه نقيس سعته باللتر؟', options: ['💧 قطرة العين', '🍶 قارورة الماء الكبيرة', '🥄 ملعقة الدواء'], answer: 1 },
+    { skill: 3, type: 'inputs', q: 'حل المسألة:', vis: big('🎈🎈🎈🎈🎈🎈🎈🎈🎈'), blanks: [{ label: 'مع سعد ٩ بالونات، طار منها ٣. كم بالونًا بقي؟', answer: '6' }] },
+    { skill: 3, type: 'inputs', q: 'حل المسألة:', blanks: [{ label: 'في الطبق ٨ تمرات، أكل أحمد ٥ تمرات. كم تمرة بقيت؟', answer: '3' }] },
+    { skill: 4, type: 'choice', q: 'أي ورقة نقدية قيمتها خمسون ريالًا؟', options: [note(10), note(100), note(50)], answer: 2 },
+    { skill: 4, type: 'inputs', q: 'حل المسألة:', blanks: [{ label: 'معك ٥٠ ريالًا، واشتريت لعبة بـ ٢٠ ريالًا. كم ريالًا بقي معك؟', answer: '30' }] },
+    { skill: 5, type: 'choice', q: 'أي شكل ظُلِّلَ ثلثُه (⅓)؟', options: [frac(4, 1), frac(3, 1), frac(2, 1)], answer: 1 },
+    { skill: 5, type: 'choice', q: 'أي شكل ظُلِّلَ ربعُه (¼)؟', options: [frac(4, 1), frac(3, 1), frac(2, 1)], answer: 0 },
+    { skill: 6, type: 'teacher', q: 'اقرأ الأعداد التالية:', items: [AR(84), AR(90), AR(87), AR(81)] },
+    { skill: 6, type: 'inputs', q: 'اكتب العدد بالأرقام:', blanks: [{ label: 'ثمانية وثمانون', answer: '88' }, { label: 'اثنان وثمانون', answer: '82' }] },
+    { skill: 7, type: 'choice', q: 'أي شكل ظُلِّلَ ثلاثةُ أرباعِه (¾)؟', options: [frac(4, 1), frac(4, 2), frac(4, 3)], answer: 2 },
+    { skill: 8, type: 'choice', q: 'كم الساعة؟', vis: clock(5, 45), options: ['الخامسة والربع', 'السادسة إلا ربعًا', 'الخامسة والنصف'], answer: 1 },
+    { skill: 9, type: 'inputs', q: 'لاحظ المجموعات، ثم أكمل:', vis: big('🍎🍎 &nbsp; 🍎🍎 &nbsp; 🍎🍎'), blanks: [{ label: AR(2) + ' + ' + AR(2) + ' + ' + AR(2) + ' =', answer: '6' }, { label: AR(3) + ' × ' + AR(2) + ' =', answer: '6' }] },
+    { skill: 10, type: 'inputs', q: 'استخدم الآلة الحاسبة لإيجاد الناتج:', hint: 'أعطِ الطالب الآلة الحاسبة ليستخرج الناتج بنفسه.', blanks: [{ label: AR(7) + ' × ' + AR(8) + ' =', answer: '56' }, { label: AR(12) + ' × ' + AR(5) + ' =', answer: '60' }] },
+    { skill: 11, type: 'choice', q: 'أي أداة نستخدمها لقياس كمية السكر في وصفة الطبخ؟', options: ['🥛 كوب القياس', '📏 المسطرة', '🌡️ ميزان الحرارة'], answer: 0 }
+  ];
+
+  // ======================= الصف الثالث المتوسط =======================
+  T['arabic-3'] = [
+    { skill: 0, type: 'teacher', q: 'اقرأ الجمل التالية قراءة صحيحة:', items: ['عَلَّمَني أبي أَنْ أَقولَ الصِّدْقَ دائِمًا', 'إِماطَةُ الأَذى عَنِ الطَّريقِ صَدَقَةٌ', 'فَرِحَ أَيْمَنُ عِنْدَما رَأى صَديقَهُ', 'عامِلُ النَّظافَةِ يُؤَدّي عَمَلَهُ بِأَمانَةٍ'] },
+    { skill: 1, type: 'choice', q: 'ما حرف العطف في جملة: «أذاكرُ دروسي ثم ألعبُ مع أصدقائي»؟', options: ['مع', 'ثم', 'دروسي'], answer: 1 },
+    { skill: 1, type: 'choice', q: 'ما حرف العطف في جملة: «تعيشُ الأسماكُ في البحارِ والأنهارِ»؟', options: ['في', 'الأسماك', 'و'], answer: 2 },
+    { skill: 2, type: 'teacher', q: 'التعبير الشفهي: عبّر عن كل صورة بجملة مفيدة:', hint: 'اعرض كل صورة على الطالب واطلب منه أن يعبّر عنها بجملة مفيدة شفهيًا، ثم اضغط: مرة = صحيح، مرتين = خطأ.', items: [big('🎣') + '<br>صيد السمك', big('🌳') + '<br>الحديقة', big('🏖️') + '<br>الشاطئ', big('🛏️') + '<br>الاستيقاظ'] },
+    { skill: 3, type: 'teacher', q: 'الإملاء المنسوخ: انسخ الجمل التالية في ورقة الكتابة:', hint: 'اطلب من الطالب نسخ كل جملة بخط واضح في ورقة، ثم اضغط على كل جملة: مرة = صحيحة، مرتين = خطأ.', items: ['اشْتَرَيْتُ كِتابًا وَقَلَمًا', 'تَخْرُجُ الطُّيورُ مِنْ أَعْشاشِها صَباحًا', 'إِنَّ خِيارَكُمْ أَحْسَنُكُمْ أَخْلاقًا'] },
+    { skill: 4, type: 'choice', multi: true, q: 'اختر الجمل الاسمية:', options: ['محمدٌ نشيطٌ', 'يلعبُ الولدُ بالكرة', 'الرياضةُ مفيدةٌ', 'ذهبَ أحمدُ إلى الحديقة'], answer: [0, 2] },
+    { skill: 5, type: 'choice', multi: true, q: 'اختر الجمل الفعلية:', options: ['يرفعُ العلمُ صاحبَه', 'سيارةُ أبي لونُها أزرق', 'تقرأُ هيفاءُ القرآن', 'البيتُ نوافذُه كبيرة'], answer: [0, 2] },
+    { skill: 5, type: 'inputs', q: 'اذكر نوع الجملة:', blanks: [{ label: 'فيصلٌ طالبٌ مجتهدٌ', choices: ['اسمية', 'فعلية'], answer: 'اسمية' }, { label: 'يشتدُّ البردُ في الشتاء', choices: ['اسمية', 'فعلية'], answer: 'فعلية' }] },
+    { skill: 6, type: 'choice', q: 'ما حرف العطف في جملة: «هل قرأتَ كتابَ العلومِ أم كتابَ لغتي؟»', options: ['هل', 'أم', 'كتاب'], answer: 1 },
+    { skill: 6, type: 'choice', q: 'ما حرف العطف في جملة: «اركبِ الدراجةَ أو سِرْ على قدميك»؟', options: ['أو', 'على', 'اركب'], answer: 0 },
+    { skill: 7, type: 'inputs', q: 'اختر ضدّ الكلمة:', blanks: [{ label: 'قديم ≠', choices: ['جديد', 'كبير', 'جميل'], answer: 'جديد' }, { label: 'سؤال ≠', choices: ['كلام', 'جواب', 'درس'], answer: 'جواب' }, { label: 'ظالم ≠', choices: ['قوي', 'سريع', 'عادل'], answer: 'عادل' }] },
+    { skill: 8, type: 'inputs', q: 'اختر مرادف الكلمة:', blanks: [{ label: 'مسرورين =', choices: ['فرحين', 'حزينين', 'نائمين'], answer: 'فرحين' }, { label: 'عادَ =', choices: ['ذهب', 'رجع', 'نام'], answer: 'رجع' }, { label: 'ساطع =', choices: ['مظلم', 'بارد', 'مشرق'], answer: 'مشرق' }] },
+    { skill: 9, type: 'teacher', q: 'الإملاء المنظور: اعرض الكلمة ثم أخفِها وأملِها على الطالب:', hint: 'اعرض كل كلمة على الطالب، ثم أخفِها وأملِها عليه ليكتبها في ورقة، ثم اضغط: مرة = صحيحة، مرتين = خطأ.', items: ['الهاتف', 'الاتصال', 'المحمول', 'القرية', 'والده'] }
+  ];
+  T['math-3'] = [
+    { skill: 0, type: 'inputs', q: 'وزّع بالتساوي، ثم أكمل:', vis: big('🍎🍎🍎🍎🍎🍎 → 🌳 🌳'), blanks: [{ label: AR(6) + ' ÷ ' + AR(2) + ' =', answer: '3' }, { label: 'وزّع ٨ أقلام على ٤ طلاب بالتساوي، كم قلمًا لكل طالب؟', answer: '2' }] },
+    { skill: 1, type: 'choice', q: 'أي هذه نقيس وزنه بالجرام؟', options: ['🍓 حبة الفراولة', '🛍️ كيس الأرز الكبير', '🚗 السيارة'], answer: 0 },
+    { skill: 2, type: 'choice', q: 'أي هذه نقيس وزنه بالكيلوجرام؟', options: ['✏️ القلم', '🛍️ كيس الأرز', '📄 الورقة'], answer: 1 },
+    { skill: 3, type: 'teacher', q: 'اقرأ الأعداد التالية:', items: [AR(94), AR(100), AR(97), AR(91)] },
+    { skill: 3, type: 'inputs', q: 'اكتب العدد بالأرقام:', blanks: [{ label: 'ثمانية وتسعون', answer: '98' }, { label: 'مئة', answer: '100' }] },
+    { skill: 4, type: 'teacher', q: 'اقرأ الأعداد التالية:', items: [AR(300), AR(500), AR(800), AR(1000)] },
+    { skill: 4, type: 'inputs', q: 'أكمل العد بالمئات:', vis: '<b style="font-size:1.3rem">' + AR('400 ، 500 ، ... ، 700 ، ...') + '</b>', blanks: [{ label: 'الأول', answer: '600' }, { label: 'الأخير', answer: '800' }] },
+    { skill: 5, type: 'inputs', q: 'استخدم الآلة الحاسبة لإيجاد الناتج:', hint: 'أعطِ الطالب الآلة الحاسبة ليستخرج الناتج بنفسه.', blanks: [{ label: AR(72) + ' ÷ ' + AR(8) + ' =', answer: '9' }, { label: AR(90) + ' ÷ ' + AR(5) + ' =', answer: '18' }] },
+    { skill: 6, type: 'choice', q: 'أي كوب فيه ربع كوب؟', options: [cup(0.25), cup(0.75), cup(1)], answer: 0 },
+    { skill: 6, type: 'choice', q: 'أي كوب فيه ثلاثة أرباع كوب؟', options: [cup(0.5), cup(0.75), cup(0.25)], answer: 1 },
+    { skill: 7, type: 'choice', q: 'أي ورقة نقدية قيمتها خمس مئة ريال؟', options: [note(100), note(500), note(50)], answer: 1 },
+    { skill: 7, type: 'inputs', q: 'حل المسألة:', vis: note(100) + ' ' + note(100), blanks: [{ label: 'كم ريالًا معك؟', answer: '200' }] },
+    { skill: 8, type: 'choice', q: 'أي هذه نقيسه بالكيلومتر؟', options: ['🛣️ المسافة بين مدينتين', '✏️ طول القلم', '🪑 طول الطاولة'], answer: 0 },
+    { skill: 9, type: 'inputs', q: 'لاحظ الأشكال، ثم أكمل:', vis: shape(3) + ' ' + shape(4), blanks: [{ label: 'عدد أضلاع المثلث', answer: '3' }, { label: 'عدد رؤوس المثلث', answer: '3' }, { label: 'عدد أضلاع المربع', answer: '4' }] }
+  ];
+
+  window.DUMAJ_TESTS = T;
+  if (window.DUMAJ) {
+    window.DUMAJ.hasTest = function (g, k) { return !!T[k + '-' + g]; };
+    // مهارات الاختبار = دروس الصف (الدرجة من ٥ والمحك ٤ = ٨٠٪)
+    window.DUMAJ.testOf = function (g, k) {
+      var items = T[k + '-' + g]; if (!items) return null;
+      return { test: { title: 'تقييم الأداء الحالي — ' + window.DUMAJ.SUBJ[k].name + ' · ' + window.DUMAJ.GRADES[g], items: items },
+        skills: window.DUMAJ.lessons(g, k).map(function (l) { return [l.title, 5, 4]; }) };
+    };
+  }
+})();
