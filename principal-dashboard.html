@@ -1091,6 +1091,29 @@ async function openDumajDash() {
 </script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/ann-admin.js"></script>
+<script src="assets/js/qrcode.min.js"></script>
+<script src="assets/js/iep-builder.js"></script>
+<script src="assets/js/consents.js"></script>
+<script src="assets/js/leader-hub.js"></script>
+<script>
+LeaderHub.auto({ role: 'principal', icon: '🏫', when: '#content', after: '.topbar',
+  hide: ['header', '#content'], paneSel: '.tab-pane', panePrefix: 'tab-',
+  openLegacy: function (id) { switchTab(id, {classList:{add(){},remove(){},toggle(){}}}); },
+  userName: function () { try { return localStorage.getItem('principal_name') || 'إبراهيم علي آل صمع'; } catch (e) { return 'إبراهيم علي آل صمع'; } },
+  logout: function () { location.reload(); },
+  nav: [
+    { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط والاعتماد', badge: 'mine' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
+    { group: 'الإدارة المدرسية', items: [{ id: 'l-att', icon: '🗓️', label: 'الحضور', legacy: 'attendance' }, { id: 'l-tt', icon: '📅', label: 'الجداول', legacy: 'timetable' }, { id: 'l-port', icon: '🧾', label: 'الإقرارات', legacy: 'portfolio' }] },
+    { group: 'التقارير والإعدادات', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }, { id: 'l-set', icon: '⚙️', label: 'الإشعارات والإعدادات', legacy: 'settings' }] }
+  ] });
+</script>
+<script>
+// الدخول الموحّد من الصفحة الرئيسية: تُفتح اللوحة مباشرة ثم تُمسح بيانات الدخول المؤقتة
+(function () { var L = null; try { L = JSON.parse(sessionStorage.getItem('mk_lead') || 'null'); sessionStorage.removeItem('mk_lead'); } catch (e) {}
+  if (!L || Date.now() - (L.t || 0) > 120000) return;
+  var run = function () { try { if (L.role === 'principal') { document.getElementById('admin-pin').value = L.p; doLogin(); } } catch (e) {} };
+  if (document.readyState === 'complete') setTimeout(run, 50); else window.addEventListener('load', function () { setTimeout(run, 50); }); })();
+</script>
 </body>
 </html>
 <script src="ann-system.js"></script>

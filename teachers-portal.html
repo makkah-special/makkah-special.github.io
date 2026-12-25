@@ -2105,7 +2105,7 @@ function printMySchedule() {
 }
 
 // ===================================================
-// بانر استدعاء الاجتماع (من مشرف الإدارة العامة)
+// بانر استدعاء الاجتماع (من مشرف ذوي الإعاقة)
 // ===================================================
 async function loadMeetingInvite() {
   const list = await sbGetJSON(`reports/${currentTeacher.program}/meeting-invites.json`);
@@ -2211,7 +2211,7 @@ async function renderCurriculumTab() {
   });
 
   let html = `<div style="font-size:.84rem;color:var(--muted);margin-bottom:16px;padding:10px 14px;background:var(--surface2);border-radius:10px;border-right:3px solid var(--gold);">
-    📅 وزّع محتوى المنهج على أسابيع <b>الفصلين الدراسيين</b> حسب <b>التقويم الدراسي 1448هـ لتعليم جدة</b> — التواريخ والإجازات وأسبوع الاختبارات مضافة تلقائياً. يمكن لطاقم الإدارة (مشرف الإدارة العامة، مدير المدرسة، رئيس قسم ذوي الإعاقة) الاطلاع على هذا التوزيع بعد حفظه.
+    📅 وزّع محتوى المنهج على أسابيع <b>الفصلين الدراسيين</b> حسب <b>التقويم الدراسي 1448هـ لتعليم جدة</b> — التواريخ والإجازات وأسبوع الاختبارات مضافة تلقائياً. يمكن لطاقم الإدارة (مشرف ذوي الإعاقة، مدير المدرسة، رئيس قسم ذوي الإعاقة) الاطلاع على هذا التوزيع بعد حفظه.
   </div>`;
 
   html += `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px">

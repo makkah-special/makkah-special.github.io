@@ -476,7 +476,7 @@ select.sel-inp:focus{ border-color:var(--lav-500); }
     <!-- ===== سجل الاستدعاءات ===== -->
     <div class="tab-pane" id="tab-meetings">
       <div class="s-card">
-        <div class="s-card-head">📹 سجل استدعاءات مشرف الإدارة العامة</div>
+        <div class="s-card-head">📹 سجل استدعاءات مشرف ذوي الإعاقة</div>
         <div class="s-card-body" id="meetings-list">
           <div class="empty-state"><div class="es-icon">⏳</div><div class="es-title">جارٍ التحميل...</div></div>
         </div>
@@ -1242,6 +1242,29 @@ async function openDumajDash() {
 </script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/ann-admin.js"></script>
+<script src="assets/js/qrcode.min.js"></script>
+<script src="assets/js/iep-builder.js"></script>
+<script src="assets/js/consents.js"></script>
+<script src="assets/js/leader-hub.js"></script>
+<script>
+LeaderHub.auto({ role: 'head', icon: '🧭', when: '#portal', after: '.topbar',
+  hide: ['.portal-header', '#portal'], paneSel: '.tab-pane', panePrefix: 'tab-',
+  openLegacy: function (id) { switchTab(id, {classList:{add(){},remove(){},toggle(){}}}); },
+  userName: function () { try { return (currentUser && currentUser.name) || ''; } catch (e) { return ''; } },
+  logout: function () { try { doLogout(); } catch (e) {} location.reload(); },
+  nav: [
+    { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
+    { group: 'الاطلاع', items: [{ id: 'l-tch', icon: '👨‍🏫', label: 'المعلمون', legacy: 'teachers' }, { id: 'l-meet', icon: '📹', label: 'سجل الاستدعاءات', legacy: 'meetings' }, { id: 'l-cur', icon: '📚', label: 'المناهج وتوزيعها', legacy: 'curriculum' }] },
+    { group: 'التقارير', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }] }
+  ] });
+</script>
+<script>
+// الدخول الموحّد من الصفحة الرئيسية: تُفتح اللوحة مباشرة ثم تُمسح بيانات الدخول المؤقتة
+(function () { var L = null; try { L = JSON.parse(sessionStorage.getItem('mk_lead') || 'null'); sessionStorage.removeItem('mk_lead'); } catch (e) {}
+  if (!L || Date.now() - (L.t || 0) > 120000) return;
+  var run = function () { try { if (L.role === 'head') { document.getElementById('login-username').value = L.u; document.getElementById('login-password').value = L.p; doLogin(); } } catch (e) {} };
+  if (document.readyState === 'complete') setTimeout(run, 50); else window.addEventListener('load', function () { setTimeout(run, 50); }); })();
+</script>
 </body>
 </html>
 <script src="ann-system.js"></script>

@@ -181,7 +181,7 @@ a{color:inherit}
       <div class="qa">
         <a class="qa-main" href="#" data-lc-open="student"><span class="qi" style="background:rgba(255,255,255,.35)">👨‍👩‍👦</span><span><b>ولي الأمر والطالب</b><small>ادخل برمز ابنك (آخر ٤ أرقام من السجل المدني)</small></span></a>
         <a href="teachers-portal.html"><span class="qi" style="background:rgba(241,196,112,.18)">👨‍🏫</span><span><b>المعلمين</b><small>بوابة المعلمين</small></span></a>
-        <a href="#" data-lc-open="admin"><span class="qi" style="background:rgba(221,243,236,.16)">🏛️</span><span><b>الإدارة والإشراف</b><small>المدير، رئيس القسم، المشرفون</small></span></a>
+        <a href="#" data-lc-open="admin"><span class="qi" style="background:rgba(221,243,236,.16)">🏛️</span><span><b>الإدارة والإشراف</b><small>دخول موحّد للجهات الإدارية والإشرافية</small></span></a>
       </div>
     </div>
     <div class="hero-art" aria-hidden="true">
@@ -365,6 +365,12 @@ a{color:inherit}
 }
 @media (prefers-reduced-motion:reduce){.lc-box{animation:none}.lc-role,.lc-link{transition:none}}
 </style>
+<style>
+.lc-lead{display:flex;flex-direction:column;gap:12px}.lc-lead label{display:flex;flex-direction:column;gap:6px;font-weight:800;font-size:.9rem;color:#3F2E63}
+.lc-lead input{border:1.5px solid #DCD2EE;border-radius:12px;padding:12px 14px;font:600 1rem Cairo,Tajawal,sans-serif;outline:none;background:#FBFAFE}.lc-lead input:focus{border-color:#8B6ABF;box-shadow:0 0 0 3px rgba(139,106,191,.15)}
+.lc-go{border:0;border-radius:12px;padding:13px;font:900 1rem Cairo,Tajawal,sans-serif;color:#fff;background:linear-gradient(135deg,#4C2F7A,#8B6ABF);cursor:pointer}.lc-go:disabled{opacity:.7}
+.lc-err{background:#FEE2E2;color:#B91C1C;border-radius:10px;padding:8px 12px;font-weight:800;font-size:.85rem}.lc-hint{font-size:.78rem;color:#7A6B93;text-align:center;line-height:1.8}
+</style>
 <div class="lc-overlay" id="lc" role="dialog" aria-modal="true" aria-labelledby="lc-title">
   <div class="lc-box">
     <div class="lc-head"><h3 id="lc-title">تسجيل الدخول</h3><button class="lc-x" type="button" data-lc-close aria-label="إغلاق">✕</button></div>
@@ -373,7 +379,7 @@ a{color:inherit}
       <div class="lc-roles">
         <button class="lc-role" type="button" data-lc-role="student"><span class="lc-ic" style="background:#EAE1F7">👨‍👩‍👦</span><span><b>الطالب وولي الأمر</b><small>ملف الطالب، الخطة الفردية، التقارير، الإقرار</small></span><span class="lc-arrow">‹</span></button>
         <button class="lc-role" type="button" data-lc-role="teacher"><span class="lc-ic" style="background:#FBF0DA">👨‍🏫</span><span><b>المعلمين</b><small>متابعة الطلاب، تقييم الأهداف، ملف الإنجاز</small></span><span class="lc-arrow">‹</span></button>
-        <button class="lc-role" type="button" data-lc-role="admin"><span class="lc-ic" style="background:#DDF3EC">🏛️</span><span><b>الإدارة والإشراف</b><small>المدير، رئيس القسم، مشرفو البرامج، الإدارة العامة</small></span><span class="lc-arrow">‹</span></button>
+        <button class="lc-role" type="button" data-lc-role="admin"><span class="lc-ic" style="background:#DDF3EC">🏛️</span><span><b>الإدارة والإشراف</b><small>دخول موحّد باسم المستخدم والرمز</small></span><span class="lc-arrow">‹</span></button>
       </div>
     </div>
     <div id="lc-step2" hidden>
@@ -384,6 +390,7 @@ a{color:inherit}
     </div>
   </div>
 </div>
+<script src="assets/js/pin-check.js"></script>
 <script>
 (function(){
   var PORTALS = {
@@ -392,10 +399,7 @@ a{color:inherit}
       ['students.html','📘','#DDF3EC','بوابة طلاب يسير التعليمي','ملف الطالب الإلكتروني لولي الأمر']]},
     teacher: {title:'بوابات المعلمين', note:'', items:[
       ['teachers-portal.html','👨‍🏫','#FBF0DA','بوابة المعلمين','متابعة الطلاب، ملف الإنجاز، خطط المستويات واختبارات تحديد المستوى']]},
-    admin: {title:'اختر جهة الدخول', note:'', items:[
-      ['principal-dashboard.html','🏫','#EAE1F7','مدير المدرسة','لوحة متابعة البرامج'],
-      ['section-head.html','🧭','#FBF0DA','رئيس قسم ذوي الإعاقة','متابعة القسم والخطط'],
-      ['supervisor.html','🏛️','#FBF0DA','مشرف الإدارة العامة','متابعة الإدارة العامة للتعليم']]}
+    admin: {title:'دخول الإدارة والإشراف', note:'', form:true, items:[]}
   };
   var ov=document.getElementById('lc'); if(!ov) return;
   var s1=document.getElementById('lc-step1'), s2=document.getElementById('lc-step2');
@@ -403,7 +407,36 @@ a{color:inherit}
   var lastFocus=null;
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
   function showStep1(){s2.hidden=true;s1.hidden=false;var b=s1.querySelector('.lc-role');b&&b.focus();}
+  // دخول موحّد: النظام يتعرف على الحساب ويفتح لوحته مباشرة (بدون إظهار جهات الدخول)
+  var LEAD_PAGE={principal:'principal-dashboard.html',supervisor:'supervisor.html',head:'section-head.html'};
+  function leadForm(){
+    list.innerHTML='<form class="lc-lead" autocomplete="on" onsubmit="return false">'+
+      '<label>اسم المستخدم<input id="lc-u" autocomplete="username" required></label>'+
+      '<label>الرمز<input id="lc-p" type="password" autocomplete="current-password" dir="ltr" required></label>'+
+      '<div id="lc-err" class="lc-err" hidden></div><button class="lc-go" id="lc-go" type="submit">🔐 دخول</button>'+
+      '<div class="lc-hint">🔒 تُفتح لوحتك مباشرة بعد التحقق من الحساب. اسم المستخدم والرمز يزوّدك بهما مسؤول المنصة.</div></form>';
+    var f=list.querySelector('form');f.addEventListener('submit',leadLogin);setTimeout(function(){var u=document.getElementById('lc-u');u&&u.focus();},50);
+  }
+  async function leadLogin(){
+    var u=document.getElementById('lc-u').value.trim(),p=document.getElementById('lc-p').value,err=document.getElementById('lc-err'),btn=document.getElementById('lc-go');
+    if(!u||!p)return; btn.disabled=true;btn.textContent='⏳ جارٍ التحقق...';err.hidden=true;
+    var SB='https://pyrxwqgapwjwhiskowhk.supabase.co',get=function(f){return fetch(SB+'/storage/v1/object/public/reports/'+f+'?t='+Date.now()).then(function(r){return r.ok?r.json():null;}).catch(function(){return null;});};
+    // أسماء مستخدمين سهلة: مدير · مشرف · رئيس (وتُقبل الأسماء السابقة أيضاً)
+    var N=function(x){return String(x||'').trim().toLowerCase().replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/\s+/g,' ').replace(/^ال/,'');};
+    var un=N(u),role=null,ul=u.toLowerCase();
+    var isP=['مدير','مدير المدرسه','principal'].indexOf(un)>=0,isS=['مشرف','مشرف ذوي الاعاقه','supervisor'].indexOf(un)>=0,isH=['رئيس','رئيس القسم','رئيس قسم ذوي الاعاقه'].indexOf(un)>=0;
+    try{
+      if(window.PinCheck){var ha=await get('section-head-account.json'),hu=isH?((ha&&ha.user)||'section.head'):u;var h=await PinCheck.checkAccount('section-head-account.json',hu,p);if(h.ok||(h.missing&&hu==='section.head'&&p==='sh2024'))role='head';}
+      if(!role){var pa=await get('principal-account.json');if((isP||ul===String((pa&&pa.user)||'principal').toLowerCase())&&window.PinCheck){var r=await PinCheck.checkAccount('principal-account.json',null,p);if(r.ok||(r.missing&&p==='9999'))role='principal';}}
+      if(!role){var sc=await get('supervisor-config.json');if(sc&&sc.pin&&(isS||ul===String(sc.user||'supervisor').toLowerCase())&&p===String(sc.pin))role='supervisor';}
+    }catch(e){}
+    if(role==='head'&&isH){try{var ha2=await get('section-head-account.json');u=(ha2&&ha2.user)||'section.head';}catch(e){}}
+    if(!role){btn.disabled=false;btn.textContent='🔐 دخول';err.textContent='❌ اسم المستخدم أو الرمز غير صحيح';err.hidden=false;return;}
+    try{sessionStorage.setItem('mk_lead',JSON.stringify({role:role,u:u,p:p,t:Date.now()}));}catch(e){}
+    location.href=LEAD_PAGE[role];
+  }
   function showRole(r){var p=PORTALS[r];if(!p)return;t2.textContent=p.title;
+    if(p.form){leadForm();note.hidden=true;s1.hidden=true;s2.hidden=false;return;}
     list.innerHTML=p.items.map(function(i){return '<a class="lc-link" href="'+esc(i[0])+'"><span class="lc-ic" style="background:'+esc(i[2])+'">'+i[1]+'</span><span><b>'+esc(i[3])+'</b><small>'+esc(i[4])+'</small></span><span class="lc-arrow">‹</span></a>';}).join('');
     note.hidden=!p.note;note.textContent=p.note;s1.hidden=true;s2.hidden=false;var a=list.querySelector('a');a&&a.focus();}
   function open(){lastFocus=document.activeElement;showStep1();ov.classList.add('open');document.body.style.overflow='hidden';}
