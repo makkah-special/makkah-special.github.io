@@ -1407,6 +1407,11 @@ function loadStudent(pin) {
   `;
 
   renderGradePlans(s);
+  // الخطة التربوية الفردية الإلكترونية (مبنية من تقييم الأداء الحالي ومناهج التربية الفكرية)
+  if (window.EIEP && s.iepPlan) {
+    const ehtml = EIEP.parentHTML({ iepPlan: s.iepPlan, name: s.name, grade: s.grade, info: s, program: 'dumaj' });
+    if (ehtml) { document.getElementById('plan-pdfs').insertAdjacentHTML('afterbegin', ehtml); const nm = document.getElementById('no-plan-msg'); if (nm) nm.style.display = 'none'; }
+  }
   // قسم «خطط المستوى» أُلغي — الخطة الإلكترونية تكفي
   // لا يتم فحص Supabase تلقائيًا هنا حتى لا تظهر أخطاء 400 عند عدم وجود ملفات مرفوعة.
   // عند توفر رابط خطة مباشر داخل بيانات الطالب باسم plan_url سيتم عرضه فورًا.
@@ -1908,6 +1913,8 @@ async function loadStudentDataFromStorage(pin) {
       STUDENTS[pin].reports        = data.reports || STUDENTS[pin].reports || [];
       STUDENTS[pin].reportFiles    = data.reportFiles || STUDENTS[pin].reportFiles || {};
       STUDENTS[pin].iep            = data.iep || STUDENTS[pin].iep || {};
+      STUDENTS[pin].iepPlan        = data.iepPlan || STUDENTS[pin].iepPlan || null;
+      STUDENTS[pin].dumajAssess    = data.dumajAssess || STUDENTS[pin].dumajAssess || null;
       STUDENTS[pin].performance    = data.performance || STUDENTS[pin].performance || {};
       STUDENTS[pin].diagnostic     = data.diagnostic || STUDENTS[pin].diagnostic || null;
       STUDENTS[pin].performanceMeta = data.performanceMeta || STUDENTS[pin].performanceMeta || null;
@@ -2603,9 +2610,13 @@ function escHtml(str) {
 const CORE_SUBJECTS_Y = [
   { key:'arabic',  name:'اللغة العربية (لغتي)', icon:'📖' },
   { key:'math',    name:'الرياضيات',             icon:'🔢' },
+  { key:'quran',   name:'القرآن الكريم والدراسات الإسلامية', icon:'📗' },
   { key:'islamic', name:'التربية الإسلامية',     icon:'🕌' },
+  { key:'social',  name:'الدراسات الاجتماعية',   icon:'🌍' },
   { key:'science', name:'العلوم',                icon:'🔬' },
-  { key:'life',    name:'المهارات الحياتية',     icon:'🌱' },
+  { key:'life',    name:'المهارات الحياتية والأسرية', icon:'🏠' },
+  { key:'digital', name:'المهارات الرقمية',      icon:'💻' },
+  { key:'english', name:'اللغة الإنجليزية',      icon:'🔤' },
 ];
 
 const IEP_LEVELS_Y = [
@@ -3022,5 +3033,8 @@ if ("serviceWorker" in navigator) {
 <script src="assets/js/report-types.js"></script>
 <script src="assets/js/consents.js"></script>
 <script src="assets/js/arabic-tts.js"></script>
+<script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/iep-builder.js"></script>
 </body>
 </html>

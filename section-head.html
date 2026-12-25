@@ -395,6 +395,7 @@ select.sel-inp:focus{ border-color:var(--lav-500); }
     <div class="main-tabs" id="main-tabs">
       <button class="tab-btn active" onclick="switchTab('overview',this)">📊 لمحة عامة</button>
       <button class="tab-btn" onclick="switchTab('students',this)">🎓 الطلاب</button>
+    <button class="tab-btn" onclick="switchTab('djdash',this)">🧩 لوحة الدمج الفكري</button>
       <button class="tab-btn" onclick="switchTab('teachers',this)">👨‍🏫 المعلمون</button>
       <button class="tab-btn" onclick="switchTab('meetings',this)">📹 سجل الاستدعاءات</button>
       <button class="tab-btn" onclick="switchTab('notes',this)">✍️ الملاحظات والشكر</button>
@@ -403,6 +404,7 @@ select.sel-inp:focus{ border-color:var(--lav-500); }
     </div>
 
     <!-- ===== لمحة عامة ===== -->
+<div class="tab-pane" id="tab-djdash"><div id="dj-dash-host" style="padding:6px 0"></div></div>
     <div class="tab-pane active" id="tab-overview">
       <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-bottom:22px;" id="stats-grid">
         <div class="s-card" style="text-align:center;padding:22px 16px;">
@@ -546,6 +548,14 @@ select.sel-inp:focus{ border-color:var(--lav-500); }
 <input type="checkbox" id="ann-en-g" checked style="width:15px;height:15px;"> تفعيل فوراً</label>
 <button class="ann-send-btn" onclick="annSend(currentUser.name)">📤 إرسال</button>
 <div class="ann-res" id="ann-res"></div>
+<div class="ann-disable-row">
+<div class="ann-disable-lbl">⚡ تعطيل إشعار الصفحة الرئيسية</div>
+<button class="ann-disable-btn" onclick="annDisable()">🔴 تعطيل</button>
+</div>
+<div class="ann-log" id="ann-log-section">
+<div class="ann-log-title">📋 سجل الإشعارات المرسلة — يمكنك حذف أي إشعار</div>
+<div id="ann-log-items"><div class="ann-log-empty">جارٍ التحميل...</div></div>
+</div>
 </div></div></div></div>
 <div class="tab-pane" id="tab-curriculum">
       <div class="s-card">
@@ -730,6 +740,7 @@ function switchTab(id, btn) {
   if (id==='notes')     renderNotesTab();
   if (id==='curriculum') switchCurriculumGrid();
   if (id==='overview')  updateOverviewStats();
+  if (id==='djdash') openDumajDash();
 }
 
 // ====================================================
@@ -1213,6 +1224,19 @@ function closeStuModal() { document.getElementById('stu-modal').style.display = 
 // ====================================================
 document.getElementById('login-password').addEventListener('keydown', function(e){ if(e.key==='Enter') doLogin(); });
 document.getElementById('login-username').addEventListener('keydown', function(e){ if(e.key==='Enter') document.getElementById('login-password').focus(); });
+</script>
+<script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/dumaj-teacher.js"></script>
+<script>
+// لوحة برنامج الدمج الفكري (للاطلاع): التقييم والخطط والإتقان لكل فصل وطالب
+async function openDumajDash() {
+  if (!window.DJT) return;
+  const pub = async p => { try { const r = await fetch(`${SB_URL}/storage/v1/object/public/${p}?t=${Date.now()}`); return r.ok ? r.json() : null; } catch (e) { return null; } };
+  const cfg = await pub('reports/admin-dumaj-config.json');
+  const students = ((cfg && cfg.students) || []).map(s => ({ pin: s.pin, name: s.name, grade: s.grade }));
+  DJT.renderDashboard('dj-dash-host', { students, load: pin => pub(`reports/dumaj/data/student-${pin}.json`) });
+}
 </script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/ann-admin.js"></script>

@@ -334,12 +334,14 @@ footer strong{color:var(--accent-light);}
     <button class="tab-btn" onclick="switchTab('attendance',this)">📋 الحضور</button>
     <button class="tab-btn" onclick="switchTab('students',this)">👨‍🎓 الطلاب</button>
     <button class="tab-btn" onclick="switchTab('iep',this)">📋 الخطط الفردية</button>
+    <button class="tab-btn" onclick="switchTab('djdash',this)">🧩 لوحة الدمج الفكري</button>
     <button class="tab-btn" onclick="switchTab('timetable',this)">📅 الجداول</button>
     <button class="tab-btn" onclick="switchTab('portfolio',this)">📁 الاقرارات</button>
     <button class="tab-btn" onclick="switchTab('settings',this)">⚙️ الإعدادات</button>
   </div>
 
   <!-- OVERVIEW -->
+<div class="tab-pane" id="tab-djdash"><div id="dj-dash-host" style="padding:6px 0"></div></div>
   <div class="tab-pane active" id="tab-overview">
     <div class="kpi-grid">
       <div class="kpi-card c-blue"><div class="kpi-icon">👨‍🎓</div><div class="kpi-val" id="kpi-total">—</div><div class="kpi-label">إجمالي الطلاب</div></div>
@@ -495,7 +497,7 @@ footer strong{color:var(--accent-light);}
 <button class="ann-disable-btn" onclick="annDisable()">🔴 تعطيل</button>
 </div>
 <div class="ann-log" id="ann-log-section">
-<div class="ann-log-title">📋 سجل الإشعارات المرسلة</div>
+<div class="ann-log-title">📋 سجل الإشعارات المرسلة — يمكنك حذف أي إشعار</div>
 <div id="ann-log-items"><div class="ann-log-empty">جارٍ التحميل...</div></div>
 </div>
 </div>
@@ -516,18 +518,6 @@ footer strong{color:var(--accent-light);}
           <button class="btn-save" onclick="saveName()">حفظ</button>
         </div>
       </div>
-    </div>
-
-    <div style="margin-top:24px;padding:18px 20px;background:var(--card);border:1px solid var(--border);border-radius:12px;">
-      <div class="set-label" style="margin-bottom:10px;">📢 شريط الإشعارات (أعلى الصفحة الرئيسية)</div>
-      <div class="set-sub" style="margin-bottom:12px;">يظهر هذا الشريط لجميع زوار الموقع في أعلى الصفحة الرئيسية حتى يقوم الزائر بإغلاقه</div>
-      <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:0.82rem;font-weight:700;color:var(--text);margin-bottom:10px;">
-        <input type="checkbox" id="announce-enabled" style="width:18px;height:18px;">
-        تفعيل عرض الشريط
-      </label>
-      <input type="text" class="set-inp" id="announce-message" placeholder="نص الإشعار..." style="width:100%;margin-bottom:8px;">
-      <input type="url" class="set-inp" id="announce-link" placeholder="رابط إضافي (اختياري)" style="width:100%;margin-bottom:10px;">
-      <button class="btn-save" onclick="saveAnnouncementP()">📢 حفظ ونشر الإشعار</button>
     </div>
 
     <div style="margin-top:24px;padding:16px 20px;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:0.78rem;color:var(--muted);line-height:2.2;">
@@ -689,7 +679,8 @@ function switchTab(id,btn){
   if(id==='timetable')loadTT();
   if(id==='portfolio')loadPort();
   if(id==='iep')renderIepStudents();
-  if(id==='settings') { if(window.annLoadLog) window.annLoadLog(false); }loadAnnouncementSettingsP();
+  if (id==='djdash') openDumajDash();
+  if(id==='settings') { if(window.annLoadLog) window.annLoadLog(true); }
 }
 
 // شريط الإشعارات العام
@@ -1083,6 +1074,19 @@ function closeIepView() {
   document.getElementById('iep-plan-view').style.display = 'none';
   document.getElementById('iep-students-list').style.display = 'grid';
   document.getElementById('iep-search').style.display = 'block';
+}
+</script>
+<script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/dumaj-teacher.js"></script>
+<script>
+// لوحة برنامج الدمج الفكري (للاطلاع): التقييم والخطط والإتقان لكل فصل وطالب
+async function openDumajDash() {
+  if (!window.DJT) return;
+  const pub = async p => { try { const r = await fetch(`${SB_URL}/storage/v1/object/public/${p}?t=${Date.now()}`); return r.ok ? r.json() : null; } catch (e) { return null; } };
+  const cfg = await pub('reports/admin-dumaj-config.json');
+  const students = ((cfg && cfg.students) || []).map(s => ({ pin: s.pin, name: s.name, grade: s.grade }));
+  DJT.renderDashboard('dj-dash-host', { students, load: pin => pub(`reports/dumaj/data/student-${pin}.json`) });
 }
 </script>
 <script src="assets/js/common-ui.js" defer></script>

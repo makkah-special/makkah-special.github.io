@@ -634,6 +634,14 @@ footer strong { color:var(--accent-light); }
 <input type="checkbox" id="ann-en-g" checked style="width:15px;height:15px;"> تفعيل فوراً</label>
 <button class="ann-send-btn" onclick="annSend('مشرف الإدارة العامة')">📤 إرسال</button>
 <div class="ann-res" id="ann-res"></div>
+<div class="ann-disable-row">
+<div class="ann-disable-lbl">⚡ تعطيل إشعار الصفحة الرئيسية</div>
+<button class="ann-disable-btn" onclick="annDisable()">🔴 تعطيل</button>
+</div>
+<div class="ann-log" id="ann-log-section">
+<div class="ann-log-title">📋 سجل الإشعارات المرسلة — يمكنك حذف أي إشعار</div>
+<div id="ann-log-items"><div class="ann-log-empty">جارٍ التحميل...</div></div>
+</div>
 </div>
 
       <div class="settings-card">
@@ -664,27 +672,6 @@ footer strong { color:var(--accent-light); }
         <div class="settings-title">🔄 تحديث البيانات</div>
         <div class="settings-desc">مزامنة بيانات الطلاب من Supabase</div>
         <button onclick="loadAllData()" style="background:linear-gradient(135deg,var(--green),var(--green-light));color:#fff;border:none;border-radius:9px;padding:11px 24px;font-family:'Cairo',sans-serif;font-weight:800;font-size:0.88rem;cursor:pointer;">🔄 تحديث البيانات</button>
-      </div>
-
-      <div class="settings-card">
-        <div class="settings-title">📢 شريط الإشعارات (أعلى الموقع)</div>
-        <div class="settings-desc">يظهر هذا الشريط لجميع زوار الموقع في أعلى الصفحة الرئيسية حتى يقوم الزائر بإغلاقه</div>
-        <div class="form-group" style="margin-bottom:10px;">
-          <label class="form-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-            <input type="checkbox" id="announce-enabled" style="width:18px;height:18px;">
-            تفعيل عرض الشريط
-          </label>
-        </div>
-        <div class="form-group">
-          <label class="form-label">نص الإشعار</label>
-          <input type="text" class="form-input" id="announce-message" placeholder="مثال: تبدأ الاختبارات النهائية يوم الأحد القادم — نوفّق جميع الطلاب">
-        </div>
-        <div class="form-group">
-          <label class="form-label">رابط إضافي (اختياري)</label>
-          <input type="url" class="form-input" id="announce-link" placeholder="https://...">
-        </div>
-        <div id="announce-msg" style="font-size:0.8rem;min-height:20px;margin-bottom:10px;"></div>
-        <button onclick="saveAnnouncement()" style="background:linear-gradient(135deg,var(--accent),var(--accent-light));color:#fff;border:none;border-radius:9px;padding:11px 24px;font-family:'Cairo',sans-serif;font-weight:800;font-size:0.88rem;cursor:pointer;">📢 حفظ ونشر الإشعار</button>
       </div>
 
       <div class="settings-card">
@@ -943,7 +930,6 @@ function openTab(id, btn) {
   document.querySelectorAll('.main-tab-btn').forEach(b => b.classList.remove('active'));
   document.getElementById('tab-' + id).classList.add('active');
   btn.classList.add('active');
-  if (id === 'settings') loadAnnouncementSettings();
   if (id === 'meeting') loadMeetingInvites();
 }
 

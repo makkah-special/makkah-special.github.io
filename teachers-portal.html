@@ -98,6 +98,25 @@ header.portal-header{
   text-decoration:none; font-size:.82rem; font-weight:600; transition:all .2s; white-space:nowrap;
 }
 .back-btn:hover{ background:rgba(255,255,255,.15); }
+.ann-card{background:#fff;border:1.5px solid #DCD2EE;border-radius:16px;padding:20px;margin-bottom:16px;}
+.ann-card-title{font-weight:900;font-size:.9rem;color:#3F2E63;margin-bottom:14px;border-bottom:1px solid #EAE1F7;padding-bottom:8px;}
+.ann-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px;}
+.ann-f{display:flex;flex-direction:column;gap:4px;}
+.ann-f label{font-size:.74rem;font-weight:700;color:#6E5F82;}
+.ann-inp,.ann-sel{padding:8px 12px;border:1.5px solid #DCD2EE;border-radius:8px;font-family:Cairo,sans-serif;font-size:.83rem;width:100%;color:#221335;background:#FBFAFE;outline:none;}
+.ann-inp:focus,.ann-sel:focus{border-color:#8B6ABF;}
+.ann-send-btn{width:100%;margin-top:10px;padding:11px;background:linear-gradient(135deg,#6B4C9A,#8B6ABF);color:#fff;border:none;border-radius:10px;font-family:Cairo,sans-serif;font-weight:800;font-size:.87rem;cursor:pointer;}
+.ann-disable-row{margin-top:8px;padding:9px 13px;background:#FEF2F2;border:1px solid #FECACA;border-radius:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.ann-disable-lbl{font-size:.78rem;color:#7F1D1D;font-weight:700;}
+.ann-disable-btn{background:#DC2626;color:#fff;border:none;border-radius:7px;padding:6px 14px;font-family:Cairo,sans-serif;font-weight:800;font-size:.78rem;cursor:pointer;}
+.ann-res{font-size:.78rem;min-height:16px;margin-top:6px;font-weight:700;text-align:center;}
+.ann-log{margin-top:14px;border-top:1px solid #EAE1F7;padding-top:12px;}
+.ann-log-title{font-weight:800;font-size:.82rem;color:#3F2E63;margin-bottom:8px;}
+.ann-log-item{background:#FBFAFE;border:1px solid #DCD2EE;border-radius:9px;padding:9px 36px 9px 13px;margin-bottom:7px;position:relative;}
+.ann-log-msg{font-weight:700;font-size:.82rem;color:#221335;margin-bottom:3px;}
+.ann-log-meta{font-size:.7rem;color:#6E5F82;}
+.ann-log-del{position:absolute;top:7px;left:8px;background:#FEF2F2;color:#DC2626;border:none;border-radius:5px;padding:2px 8px;font-size:.7rem;cursor:pointer;font-weight:700;}
+.ann-log-empty{text-align:center;color:#9ca3af;font-size:.8rem;padding:16px 0;}
 </style>
 
 <style>
@@ -508,6 +527,7 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
     <div class="tabs" id="main-tabs">
       <button class="tab-btn active" onclick="openMainTab('students',this)">👥 طلابي</button>
       <button class="tab-btn" onclick="openMainTab('schedule',this)">📅 جدولي</button>
+      <button class="tab-btn" id="dcur-tab-btn" style="display:none;" onclick="openMainTab('dcur',this)">📚 المنهج الدراسي</button>
       <button class="tab-btn" onclick="openPortfolioFull()">📁 ملف الإنجاز ↗</button>
       <button class="tab-btn" id="assign-tab-btn" style="display:none;" onclick="openMainTab('assign',this)">📋 إسناد الطلاب</button>
       <button class="tab-btn" id="admin-tab-btn" style="display:none;" onclick="openMainTab('admin',this);mountProgramAdmin()">⚙️ إدارة البرنامج</button>
@@ -526,6 +546,11 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
       <div class="students-grid" id="students-grid">
         <div class="empty-state"><div class="es-icon">⏳</div><div class="es-title">جارٍ التحميل...</div></div>
       </div>
+    </div>
+
+    <!-- ===== المنهج الدراسي (الدمج الفكري) ===== -->
+    <div class="tab-pane" id="main-tab-dcur">
+      <div class="s-card"><div class="s-card-head"><span>📚 المنهج الدراسي — التربية الفكرية للمرحلة المتوسطة</span></div><div class="s-card-body" id="dcur-host"></div></div>
     </div>
 
     <!-- ===== جدولي ===== -->
@@ -591,24 +616,28 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
         </div>
       </div>
 
-      <div class="s-card">
-        <div class="s-card-head">📢 شريط الإشعارات (أعلى الصفحة الرئيسية)</div>
-        <div class="s-card-body">
-          <div style="font-size:.82rem;color:var(--muted);margin-bottom:14px;">يظهر هذا الشريط لجميع زوار الموقع في أعلى الصفحة الرئيسية حتى يقوم الزائر بإغلاقه. يشترك في إدارته مشرف الإدارة العامة، مدير المدرسة، ومشرفا البرنامجين.</div>
-          <label style="display:flex;align-items:center;gap:8px;cursor:pointer;font-size:.85rem;font-weight:700;color:var(--lav-800);margin-bottom:12px;">
-            <input type="checkbox" id="tp-announce-enabled" style="width:18px;height:18px;">
-            تفعيل عرض الشريط
-          </label>
-          <div style="margin-bottom:10px;">
-            <label class="input-label">نص الإشعار</label>
-            <input type="text" class="text-input" id="tp-announce-message" placeholder="مثال: تبدأ الاختبارات النهائية يوم الأحد القادم">
-          </div>
-          <div style="margin-bottom:12px;">
-            <label class="input-label">رابط إضافي (اختياري)</label>
-            <input type="url" class="text-input" id="tp-announce-link" placeholder="https://...">
-          </div>
-          <button class="btn-sm btn-sm-primary" onclick="saveAnnouncementTP()">📢 حفظ ونشر الإشعار</button>
-        </div>
+
+      <div class="ann-card" style="margin-top:16px">
+<div class="ann-card-title">📢 إرسال إشعار — للصفحة الرئيسية أو المعلمين أو المشرفين</div>
+<div class="ann-row2">
+<div class="ann-f"><label>نوع الإشعار</label>
+<select id="ann-type-g" class="ann-sel"><option value="default">📢 إشعار عام</option><option value="news">📰 خبر</option><option value="alert">🔔 تنبيه</option><option value="important">⚠️ مهم</option></select></div>
+<div class="ann-f"><label>الوجهة</label>
+<select id="ann-target-g" class="ann-sel"><option value="site">🌐 الصفحة الرئيسية</option><option value="teachers">👨‍🏫 المعلمون</option><option value="site_teachers">📡 الرئيسية + المعلمون</option><option value="all_admin">🏫 جميع المشرفين</option><option value="site_teachers_students">🌍 الجميع (رئيسية + معلمون + طلاب)</option></select></div>
+</div>
+<div class="ann-row2">
+<div class="ann-f"><label>البرنامج</label>
+<select id="ann-prog-g" class="ann-sel"><option value="both">الكل</option><option value="dumaj">الدمج الفكري</option><option value="yaseer">يسير</option></select></div>
+<div class="ann-f"><label>المدة</label>
+<select id="ann-dur-g" class="ann-sel"><option value="0">بدون انتهاء</option><option value="1">يوم</option><option value="3">3 أيام</option><option value="7" selected>أسبوع</option><option value="14">أسبوعان</option><option value="30">شهر</option></select></div>
+</div>
+<div class="ann-f" style="margin-bottom:9px;"><label>نص الإشعار</label><input type="text" id="ann-msg-g" class="ann-inp" placeholder="مثال: تبدأ الاختبارات النهائية يوم الأحد القادم"></div>
+<div class="ann-f" style="margin-bottom:9px;"><label>رابط (اختياري)</label><input type="url" id="ann-link-g" class="ann-inp" placeholder="https://..."></div>
+<label style="display:flex;align-items:center;gap:7px;font-size:.8rem;font-weight:700;color:#3F2E63;margin-bottom:3px;"><input type="checkbox" id="ann-en-g" checked style="width:15px;height:15px;"> تفعيل فوراً</label>
+<button class="ann-send-btn" onclick="annSend(currentTeacher.name)">📤 إرسال</button>
+<div class="ann-res" id="ann-res"></div>
+<div class="ann-disable-row"><div class="ann-disable-lbl">⚡ تعطيل إشعار الصفحة الرئيسية</div><button class="ann-disable-btn" onclick="annDisable()">🔴 تعطيل</button></div>
+<div class="ann-log" id="ann-log-section" data-manual="1" style="display:none"><div class="ann-log-title">📋 سجل الإشعارات المرسلة — يمكنك حذف أي إشعار</div><div id="ann-log-items"><div class="ann-log-empty">جارٍ التحميل...</div></div></div>
       </div>
     </div>
 
@@ -997,6 +1026,7 @@ async function openPortal() {
   document.getElementById('t-role').textContent = '🎓 ' + currentTeacher.role;
 
   document.getElementById('admin-tab-btn').style.display = currentTeacher.isSupervisor ? 'flex' : 'none';
+  { const dcb = document.getElementById('dcur-tab-btn'); if (dcb) dcb.style.display = (currentTeacher.program === 'dumaj' && window.DJT) ? 'flex' : 'none'; }
   window.__MK_SUP = currentTeacher.isSupervisor ? { program: currentTeacher.program, username: currentTeacher.username, name: currentTeacher.name } : null;
   if (currentTeacher.isSupervisor) {
     document.getElementById('assign-tab-btn').style.display = 'flex';
@@ -1008,7 +1038,7 @@ async function openPortal() {
 
   await loadAssignments();
   await renderMyStudents();
-  if (currentTeacher.isSupervisor) { await renderAssignTable(); loadAnnouncementSettingsTP(); }
+  if (currentTeacher.isSupervisor) { await renderAssignTable(); if (window.annLoadLog) window.annLoadLog(true); var ap = document.getElementById('ann-prog-g'); if (ap) ap.value = currentTeacher.program || 'both'; }
   loadMeetingInvite();
 }
 
@@ -1052,10 +1082,12 @@ async function getMyStudents() {
   const result = [];
   for (const program of ['dumaj','yaseer']) {
     const list = await loadStudentConfig(program);
+    // الدمج الفكري: معلم الفصل يرى طلاب فصله، والمعلم المتجول يرى طلاب الفصول الثلاثة
+    const djRole = (program === 'dumaj' && currentTeacher.program === 'dumaj' && window.DUMAJ) ? DUMAJ.roleOf(currentTeacher.username) : null;
     list.forEach(s => {
-      if (ASSIGNMENTS[program][s.pin] === currentTeacher.username) {
-        result.push(Object.assign({}, s, { program }));
-      }
+      const mine = ASSIGNMENTS[program][s.pin] === currentTeacher.username ||
+        (djRole && (djRole.type === 'roam' || DUMAJ.gradeOf(s.grade) === djRole.grade));
+      if (mine) result.push(Object.assign({}, s, { program }));
     });
   }
   return result;
@@ -1087,6 +1119,7 @@ async function renderMyStudents() {
     return;
   }
 
+  if (currentTeacher.program === 'dumaj' && window.DJT) { renderDumajStudents(grid, filtered); return; }
   grid.innerHTML = filtered.map(s => `
     <div class="stu-card" onclick="openStudentDetail('${s.program}','${s.pin}')">
       <div class="stu-card-avatar">${escHtml((s.name||'?').trim().charAt(0))}</div>
@@ -1098,6 +1131,30 @@ async function renderMyStudents() {
         </div>
       </div>
     </div>`).join('');
+}
+
+// طلاب الدمج: مجمّعون حسب الفصل، مع منهج الأسبوع وتقدم كل طالب في مواد المعلم
+function renderDumajStudents(grid, list) {
+  const groups = { '1': [], '2': [], '3': [], '': [] };
+  list.forEach(s => { const g = DUMAJ.gradeOf(s.grade); (groups[g] || groups['']).push(s); });
+  let h = '<div style="grid-column:1/-1">' + DJT.heroHTML() + '</div>';
+  ['1', '2', '3', ''].forEach(g => {
+    if (!groups[g].length) return;
+    h += `<div class="dj-grp" style="grid-column:1/-1">🏫 ${g ? DUMAJ.GRADES[g] : 'بدون صف'} <span class="c">${groups[g].length} طالب</span></div>`;
+    h += groups[g].map(s => `
+    <div class="stu-card" onclick="openStudentDetail('${s.program}','${s.pin}')">
+      <div class="stu-card-avatar">${escHtml((s.name||'?').trim().charAt(0))}</div>
+      <div style="min-width:0">
+        <div class="stu-card-name">${escHtml(s.name||'')}</div>
+        <div class="stu-card-meta"><span>🏫 ${escHtml(s.grade||'—')}</span></div>
+        <div class="dj-prog" id="djp-${s.pin}"><span class="dj-pill">⏳</span></div>
+      </div>
+    </div>`).join('');
+  });
+  grid.innerHTML = h;
+  list.forEach(async s => {
+    try { const d = await loadStudentData('dumaj', s.pin); const el = document.getElementById('djp-' + s.pin); if (el) el.innerHTML = DJT.progressPills(d || {}, DUMAJ.gradeOf(s.grade) || '1'); } catch (e) {}
+  });
 }
 
 // ===================================================
@@ -1117,6 +1174,8 @@ function openMainTab(name, btn) {
   if (name === 'lvl') renderTeacherLevels();
   if (name === 'schedule') renderMySchedule();
   if (name === 'curriculum') renderCurriculumTab();
+  { const dc = document.getElementById('main-tab-dcur'); if (dc) dc.classList.toggle('active', name === 'dcur'); }
+  if (name === 'dcur' && window.DJT) DJT.renderCurriculum('dcur-host');
 }
 
 function openDetailTab(name, btn) {
@@ -1157,10 +1216,12 @@ async function openStudentDetail(program, pin) {
     const m = fb && (fb.getAttribute('onclick') || '').match(/openDetailTab\('(\w+)'/);
     if (m) openDetailTab(m[1], fb); }
 
-  { const b = document.getElementById('diag-detail-btn'); if (b) b.style.display = ''; }
-  { const eb = document.getElementById('eiep-detail-btn'); if (eb) eb.style.display = program === 'yaseer' ? '' : 'none';
+  { const b = document.getElementById('diag-detail-btn'); if (b) { b.style.display = ''; b.textContent = program === 'dumaj' ? '🧪 تقييم الأداء الحالي' : '🧪 تحديد المستوى'; } }
+  if (window.DJT) DJT.reset();
+  { const dj = program === 'dumaj' && !!window.DUMAJ;
+    const eb = document.getElementById('eiep-detail-btn'); if (eb) eb.style.display = (program === 'yaseer' || dj) ? '' : 'none';
     const wb = document.getElementById('ws-detail-btn'); if (wb) wb.style.display = program === 'yaseer' ? '' : 'none';
-    if (program === 'yaseer' && window.EIEP) { try { EIEP.mountTeacher('eiep-host'); EIEP.mountWS('ws-host'); } catch (e) { console.error(e); } } }
+    if ((program === 'yaseer' || dj) && window.EIEP) { try { EIEP.mountTeacher('eiep-host'); if (program === 'yaseer') EIEP.mountWS('ws-host'); } catch (e) { console.error(e); } } }
   renderIEPEval();
   renderDiagEditor();
   renderPerformanceEditor();
@@ -2086,27 +2147,6 @@ async function deleteMeetingInviteShared(id) {
   else showToast('⚠️ تعذر الحذف، تحقق من الاتصال');
 }
 
-// ===================================================
-// شريط الإشعارات العام (للمعلمين المشرفين)
-// ===================================================
-async function loadAnnouncementSettingsTP() {
-  const data = await sbGetJSON('reports/site-announcement.json');
-  if (data) {
-    document.getElementById('tp-announce-enabled').checked = !!data.enabled;
-    document.getElementById('tp-announce-message').value = data.message || '';
-    document.getElementById('tp-announce-link').value = data.link || '';
-  }
-}
-
-async function saveAnnouncementTP() {
-  const enabled = document.getElementById('tp-announce-enabled').checked;
-  const message = document.getElementById('tp-announce-message').value.trim();
-  const link = document.getElementById('tp-announce-link').value.trim();
-  if (enabled && !message) { showToast('⚠️ يرجى كتابة نص الإشعار قبل التفعيل'); return; }
-  const payload = { enabled, message, link, updatedAt: new Date().toISOString(), updatedBy: currentTeacher.name };
-  const ok = await sbSetJSON('reports/site-announcement.json', payload);
-  showToast(ok ? '✅ تم حفظ ونشر الإشعار' : '⚠️ تعذر الحفظ، تحقق من الاتصال');
-}
 </script>
 
 <script>
@@ -2492,6 +2532,8 @@ function dgPlacementBanner() {
 }
 function renderDiagEditor() {
   const box = document.getElementById('diag-content');
+  { const hd = box && box.parentElement.querySelector('.s-card-head span'); if (hd) hd.textContent = (currentDetail && currentDetail.program === 'dumaj') ? '🧪 تقييم الأداء الحالي — من مناهج التربية الفكرية' : '🧪 اختبار تحديد مستوى الأداء الحالي'; }
+  if (box && currentDetail && currentDetail.program === 'dumaj' && window.DJT) { DJT.renderAssess(box); return; }
   if (!box || !window.DIAG || !currentDetail) return;
   DG_DRAFT = dgState();
   box.innerHTML = dgPlacementBanner() + ['arabic', 'math'].map(k => `<div class="dg-sub" id="dg-sub-${k}"></div>`).join('') +
@@ -2709,7 +2751,9 @@ function dgPrintResult() {
 <script src="assets/js/school-calendar.js"></script>
 <script src="assets/js/worksheets.js"></script>
 <script src="assets/js/qrcode.min.js"></script>
+<script src="assets/js/dumaj-curriculum.js"></script>
 <script src="assets/js/iep-builder.js"></script>
+<script src="assets/js/dumaj-teacher.js"></script>
 <script src="assets/js/ann-admin.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/teacher-tools.js" defer></script>

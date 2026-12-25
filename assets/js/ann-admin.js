@@ -142,7 +142,7 @@
         var m = document.getElementById("ann-msg-g");
         if (m) m.value = "";
         setTimeout(function() { if (resEl) resEl.textContent = ""; }, 4000);
-        if (w.annLoadLog) w.annLoadLog();
+        if (w.annLoadLog) w.annLoadLog(true);
       }
     });
   };
@@ -184,7 +184,7 @@
         var dt = "";
         try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch(e) {}
         var st = a.enabled ? (a.expiresAt && new Date(a.expiresAt) < new Date() ? "⏰ منتهي" : "🟢 نشط") : "🔴 معطّل";
-        var delBtn = canDelete
+        var delBtn = canDelete !== false
           ? '<button class="ann-log-del" onclick="annDelLog(' + a.id + ')">🗑️ حذف</button>'
           : "";
         return '<div class="ann-log-item">' + delBtn +
@@ -196,14 +196,39 @@
     });
   };
 
-  // ===== حذف من السجل (مشرف يسير فقط — ويطبق على الجميع) =====
-  w.annDelLog = function(id) {
-    if (!confirm("حذف هذا الإشعار من السجل لجميع المشرفين؟")) return;
+  // ===== حذف إشعار نهائياً (من السجل ومن كل الوجهات التي أُرسل إليها) — متاح لكل من يملك صلاحية الإشعارات =====
+  w.annDelete = function(id, after) {
+    if (!confirm("حذف هذا الإشعار نهائياً؟\nسيُحذف من السجل ويختفي من كل مكان ظهر فيه.")) return;
+    var item = null;
     sbGet(PATHS.log).then(function(all) {
-      if (!Array.isArray(all)) return;
+      if (!Array.isArray(all)) all = [];
+      item = all.filter(function(a) { return String(a.id) === String(id); })[0] || null;
       return sbSet(PATHS.log, all.filter(function(a) { return String(a.id) !== String(id); }));
-    }).then(function() { if (w.annLoadLog) w.annLoadLog(true); });
+    }).then(function() {
+      var list = [PATHS.teachers, PATHS.principal, PATHS.dumaj_sup, PATHS.yaseer_sup, PATHS.students];
+      var jobs = list.map(function(p) {
+        return sbGet(p).then(function(arr) {
+          if (!Array.isArray(arr)) return true;
+          var f = arr.filter(function(a) { return String(a.id) !== String(id); });
+          return f.length === arr.length ? true : sbSet(p, f);
+        });
+      });
+      jobs.push(sbGet(PATHS.site).then(function(d) {
+        if (!d || !item) return true;
+        if ((d.sentAt && d.sentAt === item.sentAt) || (d.message && d.message === item.message)) {
+          return sbSet(PATHS.site, { enabled: false, message: "", link: "", deletedAt: new Date().toISOString() });
+        }
+        return true;
+      }));
+      return Promise.all(jobs);
+    }).then(function(res) {
+      var ok = !res || res.every(function(r) { return r !== false; });
+      var r = document.getElementById("ann-res");
+      if (r) { r.style.color = ok ? "#16a34a" : "#dc2626"; r.textContent = ok ? "🗑️ تم حذف الإشعار" : "⚠️ تعذر حذف بعض النسخ، حاول مرة أخرى"; setTimeout(function() { r.textContent = ""; }, 4000); }
+      if (after) after(); else if (w.annLoadLog) w.annLoadLog(true);
+    });
   };
+  w.annDelLog = function(id) { w.annDelete(id); };
 
   // ===== عرض إشعار خاص بالمدير =====
   w.loadPrincipalAnnouncements = function() {
@@ -325,7 +350,7 @@
         var dt = "";
         try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch(e) {}
         var st = a.enabled ? (a.expiresAt && new Date(a.expiresAt) < new Date() ? "⏰ منتهي" : "🟢 نشط") : "🔴 معطّل";
-        var delBtn = canDelete
+        var delBtn = canDelete !== false
           ? '<button class="ann-log-del" onclick="annSupDelLog(' + a.id + ')">🗑️ حذف</button>'
           : "";
         return '<div class="ann-log-item">' + delBtn +
@@ -337,15 +362,10 @@
     });
   };
 
-  // حذف من سجل المشرفين (مشرف يسير فقط يملك الصلاحية — يحذف من السجل الموحّد)
-  w.annSupDelLog = function(id) {
-    if (!confirm("حذف هذا الإشعار من سجل جميع المشرفين؟")) return;
-    sbGet(PATHS.log).then(function(all) {
-      if (!Array.isArray(all)) return null;
-      return sbSet(PATHS.log, all.filter(function(a) { return String(a.id) !== String(id); }));
-    }).then(function() {
-      if (w.annLoadSupLog) w.annLoadSupLog(true);
-    });
-  };
+  w.annSupDelLog = function(id) { w.annDelete(id, function() { if (w.annLoadSupLog) w.annLoadSupLog(true); }); };
+
+  // تحميل السجل تلقائياً في أي صفحة فيها قسم السجل (الحذف متاح لكل من يملك صلاحية الإشعارات)
+  function autoLog() { var sec = document.getElementById("ann-log-section"); if (sec && !sec.getAttribute("data-manual") && w.annLoadLog) w.annLoadLog(true); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", autoLog); else setTimeout(autoLog, 0);
 
 })(window);

@@ -963,7 +963,8 @@
   </div>
   <div class="admin-body">
     <div class="admin-tabs">
-      <button class="admin-tab-btn active" onclick="openAdminTab('list',this)">👨‍🎓 قائمة الطلاب</button>
+      <button class="admin-tab-btn active" onclick="openAdminTab('dash',this)">📊 لوحة البرنامج</button>
+      <button class="admin-tab-btn" onclick="openAdminTab('list',this)">👨‍🎓 قائمة الطلاب</button>
       <button class="admin-tab-btn" onclick="openAdminTab('add',this)">➕ إضافة طالب</button>
       <button class="admin-tab-btn" onclick="openAdminTab('upload',this)">📤 رفع التقارير</button>
       <button class="admin-tab-btn" onclick="openAdminTab('sigs',this);loadSignatures()">✍️ التوقيعات</button>
@@ -973,7 +974,8 @@
       <button class="admin-tab-btn" onclick="openAdminTab('settings',this);renderStudentPinList();loadGradeTeachers();loadActingSupervisor()">⚙️ الإعدادات</button>
     </div>
     <div id="dumaj-sup-ann-container"></div>
-    <div class="admin-tab-pane active" id="admin-tab-list">
+    <div class="admin-tab-pane active" id="admin-tab-dash"><div id="dj-dash-host" style="padding:4px 0"></div></div>
+    <div class="admin-tab-pane" id="admin-tab-list">
       <div style="margin-bottom:14px;">
         <input type="text" class="form-input" id="admin-search" placeholder="🔍 ابحث باسم الطالب أو رمز الدخول..." oninput="renderStudentCards()" style="max-width:400px;">
       </div>
@@ -2235,6 +2237,7 @@ function openAdminTab(id, btn) {
   document.getElementById('admin-tab-' + id).classList.add('active');
   btn.classList.add('active');
   if (id === 'schedule') renderDumajSchedule();
+  if (id === 'dash') renderDumajDashboard();
   if (id === 'upload') populateUploadStudentSelect();
   if (id === 'settings') { loadGradeTeachers(); renderStudentPinList(); }
   if (id === 'meetings') loadMeetingTab();
@@ -5705,6 +5708,18 @@ async function deleteMeetingFromAdmin(id) {
 <script src="assets/js/admin-status.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/report-types.js"></script>
+<script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/dumaj-teacher.js"></script>
+<script>
+// لوحة برنامج الدمج الفكري: التقييم والخطط والإتقان لكل فصل وطالب
+function renderDumajDashboard() {
+  if (!window.DJT) return;
+  const students = Object.keys(STUDENTS).map(pin => ({ pin, name: STUDENTS[pin].name, grade: STUDENTS[pin].grade }));
+  DJT.renderDashboard('dj-dash-host', { students, load: async pin => { const r = await fetch(`${SB_URL}/storage/v1/object/public/reports/dumaj/data/student-${pin}.json?t=${Date.now()}`); return r.ok ? r.json() : null; } });
+}
+(function waitDash(n) { if (Object.keys(STUDENTS).length && document.getElementById('admin-portal').style.display !== 'none') { const p = document.getElementById('admin-tab-dash'); if (p && p.classList.contains('active')) renderDumajDashboard(); return; } if (n < 120) setTimeout(() => waitDash(n + 1), 500); })(0);
+</script>
 <script>
 /* لوحة إدارة البرنامج تُفتح الآن من داخل بوابة المعلمين للمعلم المشرف فقط */
 (function () {
