@@ -47,7 +47,7 @@
   var CSS = '' +
     '#lh{display:grid;grid-template-columns:250px 1fr;min-height:calc(100vh - 40px);background:#F5F3FA;font-family:Tajawal,Cairo,Tahoma,sans-serif;direction:rtl;color:#2E2148}' +
     '#lh .sd{background:linear-gradient(180deg,#2B1B4E,#4C2F7A);color:#fff;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}' +
-    '#lh .br{display:flex;gap:10px;align-items:center;margin:0 4px 18px}#lh .br .lg{width:44px;height:44px;border-radius:12px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}#lh .br b{display:block;font-size:15px;line-height:1.3}#lh .br span{font-size:12px;opacity:.8}' +
+    '#lh .br{display:flex;gap:10px;align-items:center;margin:0 4px 18px}#lh .br .lg{width:44px;height:44px;border-radius:12px;overflow:hidden;background:#160B29;box-shadow:0 6px 16px rgba(0,0,0,.3);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}#lh .br b{display:block;font-size:15px;line-height:1.3}#lh .br span{font-size:12px;opacity:.8}' +
     '#lh .gp{font-size:11px;opacity:.55;margin:14px 12px 4px;font-weight:800}' +
     '#lh .nv{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:#fff;text-align:right;padding:10px 12px;border-radius:12px;font:700 14px Tajawal,Cairo,sans-serif;cursor:pointer;opacity:.86}' +
     '#lh .nv:hover{background:rgba(255,255,255,.08);opacity:1}#lh .nv.on{background:rgba(255,255,255,.16);opacity:1;box-shadow:inset -3px 0 0 #F4C95D}#lh .nv .c{margin-inline-start:auto;background:#F4C95D;color:#2B1B4E;border-radius:99px;font-size:11px;padding:1px 8px;font-weight:900}' +
@@ -108,7 +108,7 @@
     if (!document.querySelector('link[href*="Tajawal"]')) { var lk = document.createElement('link'); lk.rel = 'stylesheet'; lk.href = 'https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap'; document.head.appendChild(lk); }
     (cfg.hide || []).forEach(function (s) { document.querySelectorAll(s).forEach(function (e) { e.style.display = 'none'; }); });
     var root = document.createElement('div'); root.id = 'lh';
-    var nav = '<aside class="sd"><div class="br"><div class="lg">' + (cfg.icon || '🏫') + '</div><div><b>' + E(H.R.title) + '</b><span>متوسطة مكة المكرمة</span></div></div>';
+    var nav = '<aside class="sd"><div class="br"><div class="lg">' + '<img src="mark.png" alt="مَعَاك" style="width:100%;height:100%;display:block;border-radius:inherit">' + '</div><div><b>' + E(H.R.title) + '</b><span>متوسطة مكة المكرمة</span></div></div>';
     cfg.nav.forEach(function (g) { nav += '<div class="gp">' + E(g.group) + '</div>' + g.items.map(function (it) { return '<button class="nv" data-v="' + it.id + '">' + it.icon + ' ' + E(it.label) + (it.badge ? '<span class="c" data-badge="' + it.badge + '" hidden></span>' : '') + '</button>'; }).join(''); });
     nav += (cfg.logout ? '<button class="nv out" data-out="1">🚪 تسجيل الخروج</button>' : '') + '</aside>';
     root.innerHTML = nav + '<main class="mn"><div class="tp"><div style="display:flex;gap:10px;align-items:center"><button class="mtg" data-mtg="1">☰ القائمة</button><div><h1 id="lh-h1"></h1><p id="lh-sub"></p></div></div><div class="who"><div class="av">' + E((cfg.userName() || '؟').trim().charAt(0)) + '</div><div><b style="font-size:13px">' + E(cfg.userName() || '') + '</b><div style="font-size:11px;color:#7A6B93">' + E(H.R.who) + '</div>' + (H.R.approve ? '' : '<span class="ro">👁️ صلاحية اطلاع</span>') + '</div></div></div><div id="lh-v"></div><div id="lh-legacy"></div></main>';
