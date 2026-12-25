@@ -429,6 +429,7 @@ footer strong { color:var(--accent-light); }
     <div class="main-tabs">
       <button class="main-tab-btn active" onclick="openTab('students',this)">👨‍🎓 ملفات الطلاب</button>
       <button class="main-tab-btn" onclick="openTab('plans',this)">📋 الخطط التربوية</button>
+      <button class="main-tab-btn" onclick="openTab('djdash',this)">🧩 لوحة الدمج الفكري</button>
       <button class="main-tab-btn" onclick="openTab('reports',this)">📊 التقارير والنتائج</button>
       <button class="main-tab-btn" onclick="openTab('visits',this)">🏫 تقارير الزيارة</button>
       <button class="main-tab-btn" onclick="openTab('meeting',this)">📹 استدعاء اجتماع</button>
@@ -591,6 +592,9 @@ footer strong { color:var(--accent-light); }
     </div>
 
     <!-- TAB: الإعدادات -->
+    <!-- TAB: لوحة الدمج الفكري -->
+    <div class="main-tab-pane" id="tab-djdash"><div id="dj-dash-host" style="padding:6px 0"></div></div>
+
     <div class="main-tab-pane" id="tab-settings">
 <div class="ann-card">
 <div class="ann-card-title">📢 إرسال إشعار</div>
@@ -676,7 +680,7 @@ footer strong { color:var(--accent-light); }
 
       <div class="settings-card">
         <div class="settings-title">📘 توزيع المناهج</div>
-        <div class="settings-desc">عرض توزيع المنهج الفصلي الذي يدخله كل معلم (لغتي والرياضيات وأي مواد أخرى)</div>
+        <div class="settings-desc">برنامج يسير: التوزيع الذي يدخله كل معلم. الدمج الفكري: المنهج موزّع من كتاب الطالب على الفصلين وأسابيع الدراسة (يظهر أيضاً في «🧩 لوحة الدمج الفكري»).</div>
         <a href="curriculum-viewer.html" target="_blank" style="display:inline-flex;align-items:center;gap:8px;background:linear-gradient(135deg,var(--primary),#8B6ABF);color:#fff;border:none;border-radius:9px;padding:11px 24px;font-family:'Cairo',sans-serif;font-weight:800;font-size:0.88rem;cursor:pointer;text-decoration:none;">📘 فتح صفحة توزيع المناهج</a>
       </div>
     </div>
@@ -931,6 +935,7 @@ function openTab(id, btn) {
   document.getElementById('tab-' + id).classList.add('active');
   btn.classList.add('active');
   if (id === 'meeting') loadMeetingInvites();
+  if (id === 'djdash') openDumajDash();
 }
 
 function setFilter(f, btn) {
@@ -1973,6 +1978,22 @@ async function saveAnnouncement() {
 
 <!-- زر الرئيسية الثابت -->
 <a href="index.html" id="home-fixed-btn" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:linear-gradient(135deg,#2E2148,#3F2E63);color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;text-decoration:none;box-shadow:0 4px 16px rgba(46,33,72,0.45);transition:all 0.2s;" title="العودة للرئيسية" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🏠</a>
+<script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/dumaj-teacher.js"></script>
+<script>
+// لوحة برنامج الدمج الفكري (للاطلاع): التقييم والخطط والإتقان لكل فصل وطالب + المنهج الدراسي من الكتاب
+async function openDumajDash() {
+  if (!window.DJT) return;
+  const host = document.getElementById('dj-dash-host');
+  if (!document.getElementById('dj-dash-inner')) host.innerHTML = '<div id="dj-dash-inner"></div><div style="font-weight:900;color:#3F2E63;margin:18px 0 8px">📚 المنهج الدراسي — التربية الفكرية للمرحلة المتوسطة</div><div id="dj-dash-cur" style="background:#fff;border:1px solid #E6DDF3;border-radius:16px;padding:14px"></div>';
+  const pub = async p => { try { const r = await fetch(`${SUPABASE_URL}/storage/v1/object/public/${p}?t=${Date.now()}`); return r.ok ? r.json() : null; } catch (e) { return null; } };
+  const cfg = await pub('reports/admin-dumaj-config.json');
+  const students = ((cfg && cfg.students) || []).map(s => ({ pin: s.pin, name: s.name, grade: s.grade }));
+  DJT.renderDashboard('dj-dash-inner', { students, load: pin => pub(`reports/dumaj/data/student-${pin}.json`) });
+  DJT.renderCurriculum('dj-dash-cur', { all: true });
+}
+</script>
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/ann-admin.js"></script>
 <script src="assets/js/consents.js"></script>

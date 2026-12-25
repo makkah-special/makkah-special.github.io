@@ -115,6 +115,8 @@ header.portal-header{
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
 <script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/dumaj-teacher.js"></script>
 </head>
 <body>
 
@@ -219,6 +221,8 @@ function switchProgram(program, btn) {
 
 function renderTeachersGrid() {
   const grid = document.getElementById('teachers-grid');
+  // الدمج الفكري: المنهج موزّع من كتاب الطالب (التربية الفكرية) على الفصلين والأسابيع — لا يدخله المعلمون يدوياً
+  if (currentProgram === 'dumaj' && window.DJT) { grid.innerHTML = '<div id="cv-dcur" style="grid-column:1/-1;background:#fff;border:1px solid var(--border);border-radius:16px;padding:16px"></div>'; DJT.renderCurriculum('cv-dcur', { all: true }); return; }
   const list = Object.entries(TEACHERS).filter(([uname, t]) => t.program === currentProgram);
   grid.innerHTML = list.map(([uname, t]) => `
     <div class="t-card" onclick="openTeacherCurriculum('${uname}')">

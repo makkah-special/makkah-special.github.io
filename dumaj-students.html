@@ -1108,7 +1108,6 @@
       <button class="tab-btn" onclick="openTab('plan',this)">📋 الخطة الفردية</button>
       <button class="tab-btn" onclick="openTab('ws',this)">📝 أوراق العمل</button>
       <button class="tab-btn" onclick="openTab('progress',this)">📏 المتابعة</button>
-      <button class="tab-btn" onclick="openTab('home',this)">🏠 أنشطة منزلية</button>
       <button class="tab-btn" onclick="openTab('meetings',this)">📅 المواعيد</button>
       <button class="tab-btn" onclick="openTab('forms',this)">🧾 النماذج</button>
       <button class="tab-btn" onclick="openTab('messages',this)">🔔 التنبيهات</button>
@@ -1144,6 +1143,7 @@
       <div class="s-card">
         <div class="s-card-head">📝 أوراق العمل — للتدريب في البيت مع ولي الأمر</div>
         <div id="ws-content"></div>
+        <div style="padding:0 16px 16px"><div style="font-weight:900;color:#3F2E63;margin:6px 0 8px">🏠 أنشطة منزلية داعمة</div><div id="home-content"></div></div>
       </div>
     </div>
 
@@ -1166,12 +1166,6 @@
     </div>
 
     <!-- HOME ACTIVITIES -->
-    <div class="tab-pane" id="tab-home">
-      <div class="s-card">
-        <div class="s-card-head">🏠 الواجبات والأنشطة المنزلية الداعمة</div>
-        <div id="home-content"></div>
-      </div>
-    </div>
 
     <!-- MEETINGS -->
     <div class="tab-pane" id="tab-meetings">
@@ -1608,6 +1602,7 @@ function openTab(id, btn) {
   btn.classList.add('active');
   if (id === 'progress') renderProgressTab();
   if (id === 'ws' && window.EIEP && EIEP.renderParentWS) EIEP.renderParentWS('ws-content', currentStudent, (currentStudent && currentStudent.pin) || window.__WS_PIN, 'dumaj');
+  if (id === 'ws') renderHomeTab();
   if (id === 'reinforce') renderReinforceTab();
   if (id === 'home') renderHomeTab();
   if (id === 'meetings') renderMeetingsTab();
