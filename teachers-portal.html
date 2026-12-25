@@ -1220,8 +1220,10 @@ async function openStudentDetail(program, pin) {
   if (window.DJT) DJT.reset();
   { const dj = program === 'dumaj' && !!window.DUMAJ;
     const eb = document.getElementById('eiep-detail-btn'); if (eb) eb.style.display = (program === 'yaseer' || dj) ? '' : 'none';
-    const wb = document.getElementById('ws-detail-btn'); if (wb) wb.style.display = program === 'yaseer' ? '' : 'none';
-    if ((program === 'yaseer' || dj) && window.EIEP) { try { EIEP.mountTeacher('eiep-host'); if (program === 'yaseer') EIEP.mountWS('ws-host'); } catch (e) { console.error(e); } } }
+    // أوراق العمل: يسير، ومعلم فصل الدمج (لغتي والرياضيات)
+    const djWS = dj && window.DJT && DJT.mySubjects().some(k => k === 'arabic' || k === 'math');
+    const wb = document.getElementById('ws-detail-btn'); if (wb) wb.style.display = (program === 'yaseer' || djWS) ? '' : 'none';
+    if ((program === 'yaseer' || dj) && window.EIEP) { try { EIEP.mountTeacher('eiep-host'); if (program === 'yaseer' || djWS) EIEP.mountWS('ws-host'); } catch (e) { console.error(e); } } }
   renderIEPEval();
   renderDiagEditor();
   renderPerformanceEditor();
@@ -2753,6 +2755,7 @@ function dgPrintResult() {
 <script src="assets/js/worksheets.js"></script>
 <script src="assets/js/qrcode.min.js"></script>
 <script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/dumaj-ws.js"></script>
 <script src="assets/js/iep-builder.js"></script>
 <script src="assets/js/dumaj-teacher.js"></script>
 <script src="assets/js/ann-admin.js"></script>

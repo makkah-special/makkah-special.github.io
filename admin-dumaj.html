@@ -955,7 +955,7 @@
       <div class="admin-badge" id="admin-student-count">— طالب</div>
       <button onclick="saveAllStudents()" id="btn-save-all" style="background:linear-gradient(135deg,#8B6ABF,#D7A24A);color:#fff;border:none;border-radius:10px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(224,112,32,0.4);display:flex;align-items:center;gap:6px;">💾 حفظ جميع البيانات</button>
       <button onclick="promoteYear1448()" id="btn-promote-1448" style="background:#fff;color:#0f766e;border:1.5px solid #14b8a6;border-radius:10px;padding:9px 16px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;" title="الثالث يتخرج، الثاني→الثالث، الأول→الثاني، وطلاب أول مؤقتون">🎓 ترحيل العام 1448</button>
-      <button onclick="applyPlans1448ToAll()" id="btn-apply-plans" style="background:#fff;color:#6B4C9A;border:1.5px solid #8B6ABF;border-radius:10px;padding:9px 16px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;" title="اعتماد خطط لغتي والرياضيات للأول والثاني المتوسط">📥 اعتماد خطط لغتي والرياضيات</button>
+      <button onclick="applyPlans1448ToAll()" id="btn-apply-plans" hidden style="background:#fff;color:#6B4C9A;border:1.5px solid #8B6ABF;border-radius:10px;padding:9px 16px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:800;cursor:pointer;display:flex;align-items:center;gap:6px;" title="اعتماد خطط لغتي والرياضيات للأول والثاني المتوسط">📥 اعتماد خطط لغتي والرياضيات</button>
       <button class="logout-btn" onclick="adminLogout()">🚪 خروج</button>
       <div id="revision-alert" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:10px;padding:8px 14px;font-size:0.82rem;font-weight:700;cursor:pointer;" onclick="showRevisionRequests()">🔄 <span id="revision-count">0</span> خطة تنتظر تعديل</div>
       <button onclick="window.open('attendance_dumaj.html','_blank')" style="background:linear-gradient(135deg,#129E7C,#8B6ABF);color:#fff;border:none;border-radius:10px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:6px;">📋 كشف الحضور</button>
@@ -971,7 +971,7 @@
       <button class="admin-tab-btn" onclick="openAdminTab('schedule',this)">📅 جدول الحصص</button>
       <button class="admin-tab-btn" onclick="openAdminTab('meetings',this);loadMeetingTab()">📹 الاستدعاءات</button>
       <button class="admin-tab-btn" onclick="openAdminTab('status',this);AdminStatus.render('dumaj','status-wrap')">📋 حالة الطلاب</button>
-      <button class="admin-tab-btn" onclick="openAdminTab('settings',this);renderStudentPinList();loadGradeTeachers();loadActingSupervisor()">⚙️ الإعدادات</button>
+      <button class="admin-tab-btn" onclick="openAdminTab('settings',this);renderStudentPinList();loadGradeTeachers();loadActingSupervisor();renderDumajRoles()">⚙️ الإعدادات</button>
     </div>
     <div id="dumaj-sup-ann-container"></div>
     <div class="admin-tab-pane active" id="admin-tab-dash"><div id="dj-dash-host" style="padding:4px 0"></div></div>
@@ -1113,29 +1113,11 @@
           <div id="dumaj-admin-pin-msg" style="font-size:0.78rem;margin-bottom:10px;min-height:18px"></div>
           <button onclick="changeAdminPin()" style="background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;border:none;border-radius:9px;padding:10px 24px;font-family:Cairo,sans-serif;font-weight:800;font-size:0.85rem;cursor:pointer">💾 تحديث رمز المشرف</button>
         </div>
-        <!-- إسناد المعلمين للصفوف -->
+        <!-- معلمو الفصول (من نظام الدمج الفكري) -->
         <div style="background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:20px 22px;margin-bottom:18px">
-          <div style="font-weight:900;font-size:1rem;margin-bottom:4px">👨‍🏫 إسناد المعلمين للصفوف</div>
-          <div style="font-size:0.78rem;color:#666;margin-bottom:14px">حدد المعلم المسؤول عن خطط كل صف دراسي</div>
-          <div style="display:flex;flex-direction:column;gap:12px;" id="grade-teachers-list">
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;background:#f9f9f9;border-radius:10px;padding:12px 14px;">
-              <div style="font-size:0.85rem;font-weight:800;color:var(--primary);">الأول المتوسط / ١</div>
-              <input type="text" id="teacher-grade-1" class="form-input" placeholder="اسم المعلم" style="padding:9px 12px;font-size:0.85rem;"
-                value="" oninput="previewTeacherSave()">
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;background:#f9f9f9;border-radius:10px;padding:12px 14px;">
-              <div style="font-size:0.85rem;font-weight:800;color:var(--primary);">الثاني المتوسط / ١</div>
-              <input type="text" id="teacher-grade-2" class="form-input" placeholder="اسم المعلم" style="padding:9px 12px;font-size:0.85rem;"
-                value="" oninput="previewTeacherSave()">
-            </div>
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center;background:#f9f9f9;border-radius:10px;padding:12px 14px;">
-              <div style="font-size:0.85rem;font-weight:800;color:var(--primary);">الثالث المتوسط / ١</div>
-              <input type="text" id="teacher-grade-3" class="form-input" placeholder="اسم المعلم" style="padding:9px 12px;font-size:0.85rem;"
-                value="" oninput="previewTeacherSave()">
-            </div>
-          </div>
-          <div id="teacher-save-msg" style="font-size:0.78rem;min-height:18px;margin:10px 0;"></div>
-          <button onclick="saveGradeTeachers()" style="background:linear-gradient(135deg,#129E7C,#8B6ABF);color:#fff;border:none;border-radius:9px;padding:10px 24px;font-family:Cairo,sans-serif;font-weight:800;font-size:0.85rem;cursor:pointer;">💾 حفظ المعلمين</button>
+          <div style="font-weight:900;font-size:1rem;margin-bottom:4px">👨‍🏫 معلمو الفصول والمعلمون المتجولون</div>
+          <div style="font-size:0.78rem;color:#666;margin-bottom:14px">معلم الفصل يدرّس لغتي والرياضيات لفصله، والمعلمون المتجولون يدرّسون بقية المواد للفصول الثلاثة.</div>
+          <div id="dj-roles-list" style="display:flex;flex-direction:column;gap:8px"></div>
         </div>
         <!-- رموز الطلاب -->
         <div style="background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:20px 22px">
@@ -5302,6 +5284,7 @@ function loadGradeTeachers() {
 }
 
 function getTeacherForGrade(grade) {
+  if (window.DUMAJ) { const ct = DUMAJ.classTeacher(DUMAJ.gradeOf(grade)); if (ct) return ct.name; }
   try {
     const saved = localStorage.getItem(GRADE_TEACHER_KEY);
     if (saved) {
@@ -5713,6 +5696,12 @@ async function deleteMeetingFromAdmin(id) {
 <script src="assets/js/dumaj-teacher.js"></script>
 <script>
 // لوحة برنامج الدمج الفكري: التقييم والخطط والإتقان لكل فصل وطالب
+function renderDumajRoles() {
+  const el = document.getElementById('dj-roles-list'); if (!el || !window.DUMAJ) return;
+  const row = (a, b) => `<div style="display:grid;grid-template-columns:1fr 1.4fr;gap:10px;align-items:center;background:#f9f9f9;border-radius:10px;padding:10px 14px;"><div style="font-size:0.85rem;font-weight:800;color:var(--primary);">${a}</div><div style="font-size:0.85rem;font-weight:700">${b}</div></div>`;
+  el.innerHTML = ['1','2','3'].map(g => { const ct = DUMAJ.classTeacher(g); return row('🏫 ' + DUMAJ.GRADES[g], (ct ? ct.name : '—') + ' <span style="color:#888;font-weight:600">· لغتي والرياضيات</span>'); }).join('') +
+    row('🚶 المعلمون المتجولون', DUMAJ.roamers().map(x => x.name).join('، ') + ' <span style="color:#888;font-weight:600">· ' + DUMAJ.ROAM_SUBJ.map(k => DUMAJ.SUBJ[k].name).join('، ') + '</span>');
+}
 function renderDumajDashboard() {
   if (!window.DJT) return;
   const students = Object.keys(STUDENTS).map(pin => ({ pin, name: STUDENTS[pin].name, grade: STUDENTS[pin].grade }));

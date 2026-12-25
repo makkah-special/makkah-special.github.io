@@ -456,6 +456,9 @@
     wi = wi || 0; nw = nw || 1; lesson = lesson || {};
     if (lesson.wsw && lesson.wsw[wi] && lesson.wsw[wi].parts) return lesson.wsw[wi];
     if (wi === 0 && lesson.ws && lesson.ws.parts) return lesson.ws;
+    // الدمج الفكري: ورقة من بنك مناهج التربية الفكرية (assets/js/dumaj-ws.js)
+    var dws = window.DWS_HOOK && window.DWS_HOOK(k, lesson, goal, gi, li, wi);
+    if (dws) { if (nw > 1 && wi === nw - 1) { dws.title = 'تقييم: ' + dws.title; dws.parts.forEach(function (p) { p.mode = 'ind'; }); dws.assess = true; } return dws; }
     var R = rng(hash(k + '|' + (goal && goal.text) + '|' + (lesson.topic + lesson.beh) + '|' + li + '|w' + wi));
     var parts = null;
     try { parts = (k === 'math' ? genMath : genArabic)(R, lesson, goal || {}, li || 0, wi); } catch (e) { if (window.console) console.error(e); }
@@ -529,9 +532,9 @@
   function sheetHTML(o) {
     // o = {k, ws, lesson, goal, gi, li, meta}
     var M = o.meta, R = rng(hash('p' + o.ws.title + o.gi + o.li));
-    var lvl = { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث' }[M.level] || '';
+    var lvl = M.levelName || { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث' }[M.level] || '';
     var tn = M.termName(o.date || o.lesson.from) || '', tcol = /الثاني/.test(tn) ? '#0B7A75' : '#6B4C9A';
-    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>متوسطة مكة المكرمة<br>برنامج يسير التعليمي</td>' +
+    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>متوسطة مكة المكرمة<br>' + (M.progName || 'برنامج يسير التعليمي') + '</td>' +
       '<td class="hc"><img src="' + M.base + 'assets/plans/img/moe.jpg" alt="وزارة التعليم"></td>' +
       '<td class="hl"><span class="tbx" style="background:' + tcol + '">' + esc(tn) + '</span><div class="hs">' + (o.k === 'math' ? 'الرياضيات' : 'لغتي') + (lvl ? ' — ' + lvl : '') + '</div></td></tr></table>';
     var n = maxScore(o.ws);

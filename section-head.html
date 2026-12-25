@@ -559,7 +559,7 @@ select.sel-inp:focus{ border-color:var(--lav-500); }
 </div></div></div></div>
 <div class="tab-pane" id="tab-curriculum">
       <div class="s-card">
-        <div class="s-card-head">📘 توزيع مناهج المعلمين — للاطلاع فقط</div>
+        <div class="s-card-head">📘 المناهج وتوزيعها — للاطلاع فقط</div>
         <div class="s-card-body" id="curriculum-content">
           <div class="teachers-grid" id="curr-teachers-grid"></div>
         </div>
@@ -1035,10 +1035,12 @@ h1{font-family:'Tajawal',sans-serif;color:#3F2E63;font-size:1.5rem;margin-bottom
 // ====================================================
 function switchCurriculumGrid() {
   const el = document.getElementById('curriculum-content');
-  el.innerHTML = `<div class="teachers-grid" id="curr-teachers-grid"></div>`;
+  // الدمج الفكري: المنهج موزّع من كتاب الطالب على الفصلين والأسابيع — ويسير: توزيع كل معلم
+  el.innerHTML = (window.DJT ? `<div style="font-weight:900;color:#3F2E63;margin:4px 0 8px">🧩 منهج الدمج الفكري — التربية الفكرية للمرحلة المتوسطة</div><div id="sh-dcur"></div><div style="font-weight:900;color:#3F2E63;margin:18px 0 8px">📘 برنامج يسير — توزيع المعلمين</div>` : '') + `<div class="teachers-grid" id="curr-teachers-grid"></div>`;
   el.style.paddingTop = '0';
+  if (window.DJT) DJT.renderCurriculum('sh-dcur', { all: true });
   const grid = document.getElementById('curr-teachers-grid');
-  grid.innerHTML = Object.entries(TEACHERS).map(([uname,t])=>`
+  grid.innerHTML = Object.entries(TEACHERS).filter(([u,t]) => !window.DJT || t.program !== 'dumaj').map(([uname,t])=>`
     <div class="t-card" style="cursor:pointer;" onclick="openTeacherCurriculum('${uname}')">
       <div class="t-avatar">${escHtml(t.avatar)}</div>
       <div>

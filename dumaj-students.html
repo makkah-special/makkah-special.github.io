@@ -1106,6 +1106,7 @@
       <button class="tab-btn active" onclick="openTab('info',this)">👤 البيانات</button>
       <button class="tab-btn" onclick="openTab('reports',this)">📊 التقارير</button>
       <button class="tab-btn" onclick="openTab('plan',this)">📋 الخطة الفردية</button>
+      <button class="tab-btn" onclick="openTab('ws',this)">📝 أوراق العمل</button>
       <button class="tab-btn" onclick="openTab('progress',this)">📏 المتابعة</button>
       <button class="tab-btn" onclick="openTab('home',this)">🏠 أنشطة منزلية</button>
       <button class="tab-btn" onclick="openTab('meetings',this)">📅 المواعيد</button>
@@ -1138,6 +1139,14 @@
     </div>
 
     <!-- PLAN -->
+    <!-- أوراق العمل للتدريب في البيت (لغتي والرياضيات) -->
+    <div class="tab-pane" id="tab-ws">
+      <div class="s-card">
+        <div class="s-card-head">📝 أوراق العمل — للتدريب في البيت مع ولي الأمر</div>
+        <div id="ws-content"></div>
+      </div>
+    </div>
+
     <div class="tab-pane" id="tab-plan">
       <div class="s-card">
         <div class="s-card-head">📋 الخطة التعليمية الفردية — العام الدراسي 1448هـ</div>
@@ -1406,7 +1415,6 @@ function loadStudent(pin) {
     </div>
   `;
 
-  renderGradePlans(s);
   // الخطة التربوية الفردية الإلكترونية (مبنية من تقييم الأداء الحالي ومناهج التربية الفكرية)
   if (window.EIEP && s.iepPlan) {
     const ehtml = EIEP.parentHTML({ iepPlan: s.iepPlan, name: s.name, grade: s.grade, info: s, program: 'dumaj' });
@@ -1576,6 +1584,8 @@ function loadStudent(pin) {
 
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('student-portal').style.display = 'block';
+  // رابط رمز QR في الخطة المطبوعة: dumaj-students.html#ws يفتح تبويب أوراق العمل مباشرة
+  if (location.hash === '#ws') { const wb = [...document.querySelectorAll('.tab-btn')].find(b => (b.getAttribute('onclick') || '').includes("'ws'")); if (wb) setTimeout(() => openTab('ws', wb), 50); }
   window.scrollTo(0, 0);
 }
 
@@ -1597,6 +1607,7 @@ function openTab(id, btn) {
   document.getElementById('tab-' + id).classList.add('active');
   btn.classList.add('active');
   if (id === 'progress') renderProgressTab();
+  if (id === 'ws' && window.EIEP && EIEP.renderParentWS) EIEP.renderParentWS('ws-content', currentStudent, (currentStudent && currentStudent.pin) || window.__WS_PIN, 'dumaj');
   if (id === 'reinforce') renderReinforceTab();
   if (id === 'home') renderHomeTab();
   if (id === 'meetings') renderMeetingsTab();
@@ -1914,6 +1925,7 @@ async function loadStudentDataFromStorage(pin) {
       STUDENTS[pin].reportFiles    = data.reportFiles || STUDENTS[pin].reportFiles || {};
       STUDENTS[pin].iep            = data.iep || STUDENTS[pin].iep || {};
       STUDENTS[pin].iepPlan        = data.iepPlan || STUDENTS[pin].iepPlan || null;
+      STUDENTS[pin].wsResults      = data.wsResults || STUDENTS[pin].wsResults || {};
       STUDENTS[pin].dumajAssess    = data.dumajAssess || STUDENTS[pin].dumajAssess || null;
       STUDENTS[pin].performance    = data.performance || STUDENTS[pin].performance || {};
       STUDENTS[pin].diagnostic     = data.diagnostic || STUDENTS[pin].diagnostic || null;
@@ -3035,6 +3047,8 @@ if ("serviceWorker" in navigator) {
 <script src="assets/js/arabic-tts.js"></script>
 <script src="assets/js/school-calendar.js"></script>
 <script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/worksheets.js"></script>
+<script src="assets/js/dumaj-ws.js"></script>
 <script src="assets/js/iep-builder.js"></script>
 </body>
 </html>

@@ -79,20 +79,21 @@
 
   // ---------- المنهج الدراسي ----------
   var CUR = { g: '', k: '', t: 0 };
-  function renderCurriculum(hostId) {
+  function renderCurriculum(hostId, opts) {
     css(); var host = document.getElementById(hostId); if (!host) return;
-    var r = role(); if (!CUR.g) CUR.g = r.grade || '1'; if (!CUR.k) CUR.k = mySubj()[0];
+    if (opts) CUR.all = !!opts.all;
+    var r = CUR.all ? { type: 'all', grade: '' } : role(); if (!CUR.g) CUR.g = r.grade || '1'; if (!CUR.k) CUR.k = CUR.all ? 'arabic' : mySubj()[0];
     var w = weekNow(); if (!CUR.t) CUR.t = (w && w.term) || 1;
     var L = DJ.lessons(CUR.g, CUR.k), list = L.filter(function (l) { return l.term === CUR.t; }), t = DJ.today();
-    var order = mySubj(), grades = r.type === 'class' && r.grade ? [r.grade] : ['1', '2', '3'];
+    var order = CUR.all ? DJ.ORDER.slice() : mySubj(), grades = r.type === 'class' && r.grade ? [r.grade] : ['1', '2', '3'];
     if (order.indexOf(CUR.k) < 0) CUR.k = order[0];
     if (grades.indexOf(CUR.g) < 0) CUR.g = grades[0];
     L = DJ.lessons(CUR.g, CUR.k); list = L.filter(function (l) { return l.term === CUR.t; });
-    var h = '<div class="dj-note">📚 <b>مناهج التربية الفكرية — المرحلة المتوسطة</b> (' + E(DJ.SOURCE) + '). الدروس موزعة على الفصلين الدراسيين وعلى أسابيع الدراسة الفعلية حسب تقويم 1448هـ. يظهر لك ' + (r.type === 'class' ? 'منهج فصلك في لغتي والرياضيات' : 'منهج موادك في الفصول الثلاثة') + '.</div>' +
+    var h = '<div class="dj-note">📚 <b>مناهج التربية الفكرية — المرحلة المتوسطة</b> (' + E(DJ.SOURCE) + '). الدروس موزعة على الفصلين الدراسيين وعلى أسابيع الدراسة الفعلية حسب تقويم 1448هـ. ' + (CUR.all ? 'جميع المواد والفصول.' : 'يظهر لك ' + (r.type === 'class' ? 'منهج فصلك في لغتي والرياضيات' : 'منهج موادك في الفصول الثلاثة') + '.') + '</div>' +
       '<div class="dj-chips">' + grades.map(function (g) { return '<button class="dj-chip' + (CUR.g === g ? ' on' : '') + '" data-cg="' + g + '">🏫 ' + E(DJ.GRADES[g]) + '' + '</button>'; }).join('') + '</div>' +
       '<div class="dj-chips">' + order.map(function (k) { return '<button class="dj-chip' + (CUR.k === k ? ' on' : '') + (mySubj().indexOf(k) >= 0 ? ' mine' : '') + '" data-ck="' + k + '">' + DJ.SUBJ[k].icon + ' ' + E(DJ.SUBJ[k].name) + '<span class="n">' + DJ.lessons(CUR.g, k).length + '</span></button>'; }).join('') + '</div>' +
       '<div class="dj-tt">' + [1, 2].map(function (x) { return '<button class="t' + x + (CUR.t === x ? ' on' : '') + '" data-ct="' + x + '">' + TERM_C[x][3] + ' (' + L.filter(function (l) { return l.term === x; }).length + ' درس)</button>'; }).join('') + '</div>' +
-      '<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px"><button class="btn-sm btn-sm-outline" data-cp="1">🖨️ طباعة توزيع ' + E(DJ.SUBJ[CUR.k].name) + ' — ' + E(DJ.GRADES[CUR.g]) + '</button></div>';
+      '<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px"><button class="dj-pbtn" data-cp="1">🖨️ طباعة توزيع ' + E(DJ.SUBJ[CUR.k].name) + ' — ' + E(DJ.GRADES[CUR.g]) + '</button></div>';
     h += list.map(function (l) {
       var now = l.from && t >= l.from && t <= l.to;
       return '<div class="dj-row' + (now ? ' now' : '') + '"><div class="num">' + (l.i + 1) + '</div><div class="t"><b>' + E(l.title) + '</b><span class="m">📖 ص ' + l.page + '</span>' + (now ? ' <span class="m" style="background:#FEF3C7;color:#92400E">📍 هذا الأسبوع</span>' : '') +

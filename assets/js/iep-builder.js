@@ -30,7 +30,8 @@
     var t = CT(); var mine = window.DUMAJ.subjectsFor(window.DUMAJ.roleOf(t && t.username));
     return mine.filter(function (k) { return SUBJ[k]; });
   }
-  function HASWS() { return !!window.WS && !isD(); }
+  // أوراق العمل: يسير (لغتي والرياضيات)، والدمج: لغتي والرياضيات من بنك مناهج التربية الفكرية
+  function HASWS(k) { k = k || ST.k; return !!window.WS && (!isD() || ((k === 'arabic' || k === 'math') && !!window.DWS_HOOK)); }
   function progName() { return isD() ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي'; }
   function lvLabel() { return isD() ? 'الصف' : 'مستوى الطالب'; }
   var SIGN_DEF = { principal: 'إبراهيم علي آل صمع', supervisor: 'أحمد سعيد الزهراني' };
@@ -273,7 +274,7 @@
   function name3(n) { var w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length > 3 ? [w[0], w[1], w[w.length - 1]].join(' ') : w.join(' '); }
   function assignedTeacher() { try { var c = CD(); if (!c) return ''; var u = ((typeof ASSIGNMENTS !== 'undefined' && ASSIGNMENTS[c.program]) || {})[c.pin]; if (u && typeof TEACHERS !== 'undefined' && TEACHERS[u]) return TEACHERS[u].name; } catch (e) {} return ''; }
   function termName(d) { var n = termNo(d); return n === 1 ? 'الفصل الدراسي الأول 1448هـ' : n === 2 ? 'الفصل الدراسي الثاني 1448هـ' : ''; }
-  function wsMeta(stu, P, teacher) { return { student: name3(stu.name), grade: stu.grade || '', teacher: teacher || P.assignedTeacher || (P.sign && P.sign.teacher) || '', principal: (P.sign && P.sign.principal) || SIGN_DEF.principal, level: P.level, hijri: hijri, termName: termName, base: location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') }; }
+  function wsMeta(stu, P, teacher) { return { progName: (isD() || P.prog === 'dumaj') ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي', levelName: (isD() || P.prog === 'dumaj') ? (LEVELS[P.level] || '') : '', student: name3(stu.name), grade: stu.grade || '', teacher: teacher || P.assignedTeacher || (P.sign && P.sign.teacher) || '', principal: (P.sign && P.sign.principal) || SIGN_DEF.principal, level: P.level, hijri: hijri, termName: termName, base: location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') }; }
   function lessonTerm(g, l) { return termNo(l.from) || g.term || termNo(g.from) || 0; }
   // أسابيع الخطة: كل أسبوع دراسي (بدون أسبوع الاختبارات) يُسند للخطة التعليمية التي تشغل أكثر أيامه — ورقة عمل لكل أسبوع
   function planWeeks(P) {
@@ -358,8 +359,9 @@
   function renderWST() {
     var h = ST.wsHost; if (!h) return; css();
     var k = ST.k, P = ST.D[k], D = (CD() && CD().data) || {};
-    var bar = '<div class="ei-bar">' + mySubjKeys().map(function (x) { return '<button type="button" class="ei-sub' + (x === k ? ' on' : '') + '" data-sub="' + x + '">' + SUBJ[x].icon + ' ' + SUBJ[x].name + '</button>'; }).join('') +
+    var bar = '<div class="ei-bar">' + mySubjKeys().filter(function (x) { return HASWS(x); }).map(function (x) { return '<button type="button" class="ei-sub' + (x === k ? ' on' : '') + '" data-sub="' + x + '">' + SUBJ[x].icon + ' ' + SUBJ[x].name + '</button>'; }).join('') +
       '<span style="flex:1"></span>' + (P ? '<span class="ei-dirty">' + (ST.dirty ? '● تعديلات غير محفوظة' : '') + '</span><button type="button" class="btn-sm btn-sm-primary" data-act="save">💾 حفظ</button>' : '') + '</div>';
+    if (isD() && !HASWS(k)) { var fk = mySubjKeys().filter(function (x) { return HASWS(x); })[0]; if (fk) { ST.k = fk; return renderWST(); } h.innerHTML = '<div class="ei-note">أوراق العمل الإلكترونية متاحة لمادتي لغتي والرياضيات.</div>'; return; }
     if (!P || !P.goals.length) { h.innerHTML = bar + '<div class="ei-note">لا توجد خطة تربوية فردية لهذه المادة بعد. ابنِ الخطة أولاً من تبويب «📘 الخطة التربوية الفردية»، وستظهر هنا ورقة عمل لكل أسبوع.</div>'; return; }
     if (!ST.wsT) ST.wsT = curTerm();
     var all = wsList(k, P, 0), t = ST.wsT, list = all.filter(function (o) { return (o.term || 1) === t; }), today = todayISO();
@@ -391,7 +393,7 @@
   function mountWS(hostId) { var h = document.getElementById(hostId); if (!h) return; ST.wsHost = h; ST.wsT = 0; if (!h.dataset.bound) { bind(h); h.dataset.bound = '1'; } renderWST(); }
   function wkCount(k, P, gi, li) { var ws = planWeeks(P).filter(function (o) { return o.x.gi === gi && o.x.li === li; }), l = P.goals[gi].lessons[li]; return { n: ws.length, hw: ws.some(function (o) { return isHw(hwOf(l, o.wi, o.nw)); }) }; }
   function wsWeeks(k, P, g, l, gi, li, D) {
-    if (!HASWS()) return '';
+    if (!HASWS(k)) return '';
     var key = gi + '-' + li, list = wsList(k, P, 0, key), sel = ST.wsSel[key], okey = 'ws' + key;
     var rows = list.map(function (o) {
       var hw = hwOf(l, o.wi, o.nw);
@@ -456,7 +458,7 @@
       '<div><label>مدير المدرسة</label><input class="ei-in" data-f="sign.principal" value="' + esc(P.sign.principal) + '"></div>' +
       '<div><label>المشرف التربوي</label><input class="ei-in" data-f="sign.supervisor" value="' + esc(P.sign.supervisor) + '"></div></div>' +
       '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" class="btn-sm btn-sm-outline" data-act="redist">🔁 إعادة توزيع التواريخ</button><button type="button" class="btn-sm btn-sm-outline" data-act="rebuild">🪄 إعادة البناء من الاحتياجات</button><button type="button" class="btn-sm btn-sm-outline" style="color:#B42318" data-act="delplan">🗑️ حذف الخطة</button>' +
-      (HASWS() ? '<button type="button" class="btn-sm btn-sm-outline" data-act="wstab">📝 أوراق العمل والواجبات ←</button>' : '') + '' +
+      (HASWS(k) ? '<button type="button" class="btn-sm btn-sm-outline" data-act="wstab">📝 أوراق العمل والواجبات ←</button>' : '') + '' +
       '<span style="font-size:.8rem;color:#6E5F82">' + P.goals.length + ' أهداف قصيرة · ' + nles + ' خطة تعليمية · ' + days + ' يوم دراسي</span></div></div>' +
       (needs.length ? '<div class="ei-box"><h4>🎯 تغطية جوانب الاحتياج</h4><div class="ei-chips">' + cov + '</div></div>' : '') +
       '<div class="ei-box"><h4>🏁 الهدف بعيد المدى <span class="ei-dates">' + hijri(P.start) + ' ← ' + hijri(P.end) + '</span></h4><textarea class="ei-in" rows="2" data-f="long.text">' + esc(P.long.text) + '</textarea></div>';
@@ -709,15 +711,15 @@
   function qrSVG(text) {
     try { if (!window.qrcode) return ''; var q = window.qrcode(0, 'M'); q.addData(text); q.make(); return q.createSvgTag({ cellSize: 2, margin: 0, scalable: true }); } catch (e) { return ''; }
   }
-  function parentLink() { return location.href.replace(/[^/]*$/, '') + 'students.html#ws'; }
+  function parentLink() { return location.href.replace(/[^/]*$/, '') + (isD() ? 'dumaj-students.html#ws' : 'students.html#ws'); }
   var HWP = { paper: 'ورقي', app: 'إلكتروني', both: 'إلكتروني وورقي', hide: 'لا يظهر للطالب', class: 'تقييم في الفصل', '': 'تدريب اختياري' };
   function hwBlock(stu, P, k, l) {
-    if (isD() || P.prog === 'dumaj') { var g0 = P.goals.filter(function (g) { return g.lessons.indexOf(l) >= 0; })[0] || {}; return { hw: '<b>📖 الواجب:</b> حل أنشطة درس «' + esc(l.topic || '') + '» في كتاب الطالب والأنشطة' + (g0.page ? ' (صفحة ' + g0.page + ')' : '') + ' مع ولي الأمر.' + (l.hw ? '<div class="hn">📝 ' + esc(l.hw) + '</div>' : ''), notes: '<b>ملاحظات المعلم:</b><div class="hl2"></div><div class="hl2"></div>' + (l.notes ? '<div>' + esc(l.notes) + '</div>' : '') }; }
+    if ((isD() || P.prog === 'dumaj') && k !== 'arabic' && k !== 'math') { var g0 = P.goals.filter(function (g) { return g.lessons.indexOf(l) >= 0; })[0] || {}; return { hw: '<b>📖 الواجب:</b> حل أنشطة درس «' + esc(l.topic || '') + '» في كتاب الطالب والأنشطة' + (g0.page ? ' (صفحة ' + g0.page + ')' : '') + ' مع ولي الأمر.' + (l.hw ? '<div class="hn">📝 ' + esc(l.hw) + '</div>' : ''), notes: '<b>ملاحظات المعلم:</b><div class="hl2"></div><div class="hl2"></div>' + (l.notes ? '<div>' + esc(l.notes) + '</div>' : '') }; }
     var D = (stu && stu.data) || {}, today = todayISO();
     var W = planWeeks(P).filter(function (o) { return o.x.l === l; });
     if (!W.length) return { hw: esc(l.hw), notes: esc(l.notes) };
     var rows = W.map(function (o) {
-      var m = hwOf(l, o.wi, o.nw), r = lastRes(D, k, l, o.wi), ws = HASWS() ? window.WS.forLesson(k, l, o.x.g, o.x.gi, o.x.li, o.wi, o.nw) : { title: l.topic };
+      var m = hwOf(l, o.wi, o.nw), r = lastRes(D, k, l, o.wi), ws = HASWS(k) ? window.WS.forLesson(k, l, o.x.g, o.x.gi, o.x.li, o.wi, o.nw) : { title: l.topic };
       var st = r ? (m === 'class' ? '<span class="hk">✓ قُيّم</span>' : r.paper ? '<span class="hk">✓ سُلِّم</span>' : '<span class="hk">✓ حُلّ</span>') : m === 'class' ? ((o.to && today > o.to) ? '<span class="hx">✗ لم يُقيَّم</span>' : '<span class="hm">في الفصل</span>') : !isHw(m) ? '<span class="hm">—</span>' : (o.to && today > o.to) ? '<span class="hx">✗ لم يُحل</span>' : (o.from && today < o.from) ? '<span class="hm">لم يحن</span>' : '<span class="hw">⏳ لم يُحل</span>';
       return { o: o, m: m, r: r, ws: ws, st: st };
     });
@@ -742,7 +744,7 @@
     var D = (stu && stu.data) || {}, today = todayISO(), base = (location.href.replace(/[^/]*$/, '')) + 'assets/plans/img/';
     var subj = SUBJ[k].name, lvl = LEVELS[P.level] || '';
     var W = planWeeks(P).filter(function (o) { return !term || o.term === term; }).map(function (o) {
-      var l = o.x.l, m = hwOf(l, o.wi, o.nw), r = lastRes(D, k, l, o.wi), ws = HASWS() ? window.WS.forLesson(k, l, o.x.g, o.x.gi, o.x.li, o.wi, o.nw) : { title: l.topic };
+      var l = o.x.l, m = hwOf(l, o.wi, o.nw), r = lastRes(D, k, l, o.wi), ws = HASWS(k) ? window.WS.forLesson(k, l, o.x.g, o.x.gi, o.x.li, o.wi, o.nw) : { title: l.topic };
       var due = o.to && today > o.to, cur = o.from <= today && today <= o.to, req = isHw(m) || m === 'class';
       var st = r ? 'done' : !req ? (m === 'hide' ? 'hid' : 'opt') : due ? 'miss' : cur ? 'now' : 'soon';
       return { o: o, l: l, g: o.x.g, gi: o.x.gi, m: m, r: r, ws: ws, st: st, due: due, req: req };
@@ -889,11 +891,12 @@
   // ---------- أوراق العمل في صفحة ولي الأمر (للتدريب في البيت) ----------
   var PW = { k: null, t: 0, s: null, pin: '', host: null };
   function todayISO() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-  function renderParentWS(hostId, stu, pin) {
+  function renderParentWS(hostId, stu, pin, prog) {
     var host = document.getElementById(hostId); if (!host) return; css();
+    if (prog) PW.prog = prog; setProg(PW.prog || 'yaseer');
     if (stu) { PW.s = stu; PW.pin = String(pin || stu.pin || ''); }
     PW.host = host; var st = PW.s || {}, plans = st.iepPlan || {};
-    var ks = Object.keys(SUBJ).filter(function (k) { return plans[k] && plans[k].goals && plans[k].goals.length; });
+    var ks = Object.keys(SUBJ).filter(function (k) { return plans[k] && plans[k].goals && plans[k].goals.length && HASWS(k); });
     if (!window.WS || !ks.length) { host.innerHTML = '<div class="ei-note" style="margin:16px">📝 لا توجد أوراق عمل بعد. ستظهر هنا بعد أن يبني المعلم الخطة التربوية الفردية الإلكترونية للطالب.</div>'; return; }
     if (ks.indexOf(PW.k) < 0) PW.k = ks[0];
     var today = todayISO();
@@ -956,7 +959,7 @@
   async function parentSave(k, l, res, wi) {
     try {
       if (typeof SB_URL === 'undefined' || typeof SB_KEY === 'undefined' || !PW.pin || !l.id) return false;
-      var path = 'reports/yaseer/data/student-' + PW.pin + '.json';
+      var path = 'reports/' + (PW.prog === 'dumaj' ? 'dumaj' : 'yaseer') + '/data/student-' + PW.pin + '.json';
       var r = await fetch(SB_URL + '/storage/v1/object/public/' + path + '?t=' + Date.now()); if (!r.ok) return false;
       var d = await r.json(); if (!d) return false;
       d.wsResults = addResult(d, k, l, res, wi);
