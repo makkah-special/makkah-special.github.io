@@ -144,3 +144,5 @@ textarea.f-input{resize:vertical;min-height:120px}
 .hours-badge{display:inline-block;background:#FBF7EC;border:1px solid #F0E2BE;color:#7A5A16;border-radius:999px;padding:3px 12px;font-size:.82rem}
 .success-toast{display:none;position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:9999;background:#0F7A62;color:#fff;font-weight:800;padding:12px 22px;border-radius:13px;box-shadow:0 12px 30px rgba(0,0,0,.2)}
 .info-value a[href^="mailto"],.info-value a[href^="tel"]{direction:ltr;unicode-bidi:isolate;display:inline-block}
+
+@media(max-width:640px){.topbar-dept,.mk-topbar-dept{display:none}}

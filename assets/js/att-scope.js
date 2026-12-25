@@ -28,7 +28,7 @@
   var css = document.createElement('style');
   css.textContent = '.att-scope{margin:0 auto 14px;max-width:1200px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:#fff;border:1.5px solid #E4DAF3;border-radius:16px;padding:12px 16px;font-family:Tajawal,Cairo,sans-serif;direction:rtl}' +
     '.att-scope b{color:#2E2148;font-size:1rem}.att-scope small{color:#6E5F82}.att-scope .ch{margin-right:auto;background:#EDE6F8;color:#4C2F7A;border-radius:999px;padding:5px 12px;font-weight:800;font-size:.85rem}' +
-    'body.att-embed .page-header,body.att-embed .mk-topbar,body.att-embed .mk-backtop{display:none!important}body.att-embed{padding-top:10px!important}body.att-view .pdf-btn-row .btn-success,body.att-view .sign-section,body.att-view #bulk-row,body.att-view .bulk-row{display:none!important}';
+    'body.att-embed .page-header,body.att-embed .mk-topbar,body.att-embed .mk-backtop{display:none!important}body.att-embed{padding-top:10px!important}body.att-view [onclick*="saveAttendance"],body.att-view [onclick*="markAllPresent"],body.att-view [onclick*="markDay"],body.att-view .pdf-btn-row .btn-success,body.att-view .sign-section,body.att-view #bulk-row,body.att-view .bulk-row{display:none!important}';
   document.head.appendChild(css);
 
   function SB() { return { url: window.SB_URL || 'https://pyrxwqgapwjwhiskowhk.supabase.co', key: window.SB_KEY || 'sb_publishable_bfe-B4f-Rag1SR0-PoIb9w_nMfA1Ere' }; }

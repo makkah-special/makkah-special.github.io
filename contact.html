@@ -161,12 +161,12 @@
     <div class="c-card-body" style="display:grid;grid-template-columns:repeat(3,1fr);gap:16px;text-align:center;">
       <div style="padding:14px;background:var(--lav-100);border-radius:12px;">
         <div style="font-size:1.8rem;margin-bottom:6px;">👨‍🎓</div>
-        <div style="font-size:1.4rem;font-weight:900;color:var(--lav-700);">21</div>
+        <div style="font-size:1.4rem;font-weight:900;color:var(--lav-700);" id="cnt-dj">—</div>
         <div style="font-size:.75rem;color:var(--muted);font-weight:700;">طالب دمج فكري</div>
       </div>
       <div style="padding:14px;background:rgba(26,158,124,.08);border-radius:12px;">
         <div style="font-size:1.8rem;margin-bottom:6px;">📘</div>
-        <div style="font-size:1.4rem;font-weight:900;color:var(--teal);">14</div>
+        <div style="font-size:1.4rem;font-weight:900;color:var(--teal);" id="cnt-ys">—</div>
         <div style="font-size:.75rem;color:var(--muted);font-weight:700;">طالب يسير</div>
       </div>
       <div style="padding:14px;background:var(--gold-soft);border-radius:12px;">
@@ -222,6 +222,11 @@ function sendEmail() {
 }
 var obs = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) e.target.classList.add('visible'); }); }, {threshold:0.08});
 document.querySelectorAll('.fade-in').forEach(function(el){ obs.observe(el); });
+</script>
+<script src="assets/js/roster.js"></script>
+<script>
+// عدد الطلاب يُقرأ من قوائم البرنامجين الحالية (بدون المتخرجين والمؤرشفين)
+['dumaj','yaseer'].forEach(function(p){Roster.load(p).then(function(l){var e=document.getElementById(p==='dumaj'?'cnt-dj':'cnt-ys');if(e&&l)e.textContent=l.length.toLocaleString('ar-SA');});});
 </script>
 <script src="assets/js/common-ui.js" defer></script>
 </body>

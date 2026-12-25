@@ -33,3 +33,17 @@ html body .mk-ucard .teacher-avatar,html body .mk-ucard .student-photo{backgroun
   html body .meeting-banner-inner>div[style*="flex:1"]{flex:1 1 calc(100% - 50px)!important}
   html body .meeting-banner-inner>a,html body .meeting-banner-inner>.meeting-banner-close{flex:1 1 auto;text-align:center;justify-content:center}
 }
+
+/* الجوال: بطاقة المستخدم عمودية في الوسط */
+@media(max-width:640px){
+  html body .mk-ucard .student-identity,html body .mk-ucard .teacher-identity{flex-direction:column!important;text-align:center;align-items:center!important;width:100%;gap:10px!important}
+  html body .mk-ucard .student-meta-display,html body .mk-ucard .teacher-meta-display{justify-content:center!important}
+  html body .mk-ucard .student-name-display,html body .mk-ucard .teacher-name-display{font-size:1.35rem!important;line-height:1.4}
+  html body .portal-banner.mk-ucard{justify-content:center!important;padding:22px 16px 18px!important}
+  html body .topbar-dept{display:none!important}
+  html body #main-tabs{flex-wrap:nowrap!important;overflow-x:auto;justify-content:flex-start!important;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  html body #main-tabs::-webkit-scrollbar{display:none}
+  html body #main-tabs .tab-btn{flex:0 0 auto!important;white-space:nowrap}
+}
+html body header.mk-head::after{display:none!important}
+html body header.mk-head .header-left{display:flex!important;align-items:center;gap:14px}html body header.mk-head .header-icon{flex:none}

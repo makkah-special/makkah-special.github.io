@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="assets/js/auth-gate.js"></script>
+<script>
+// ملف الإنجاز يُفتح من بوابة المعلمين فقط، وكل معلم يرى ملفه هو
+(function(){var s=AuthGate.get(),q=new URLSearchParams(location.search),k=q.get('teacher')||q.get('key')||q.get('k');
+ if(!s||s.kind!=='teacher'){document.documentElement.classList.add('mk-gate');location.replace('login.html?tab=teacher&to=teachers-portal.html');return;}
+ var mine=String(s.u||'').replace(/\./g,'-');
+ if(k!==mine||q.get('t')||q.get('p')){document.documentElement.classList.add('mk-gate');location.replace(location.pathname.split('/').pop()+'?teacher='+encodeURIComponent(mine));}})();
+</script>
+
 <script src="assets/js/app-window.js"></script>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -10,7 +19,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" type="image/png" href="mark.png">
-<meta name="theme-color" content="#6B4C9A">
+<meta name="theme-color" content="#160B29">
 <title>بوابة معلمي يسير التعليمي | مدرسة مكة المكرمة المتوسطة</title>
 <meta name="robots" content="noindex, nofollow">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -205,6 +214,9 @@ body.embed-mode .login-screen{ min-height:auto !important; padding-top:20px !imp
 body.embed-mode .portal{ padding-top:10px !important; }
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
+<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/maak-inner.css">
+<script src="assets/js/maak-inner.js" defer></script>
 </head>
 <body>
 <!-- الشريط العلوي الرسمي -->
@@ -224,21 +236,11 @@ body.embed-mode .portal{ padding-top:10px !important; }
 </div>
 
 <header>
-  <div class="header-top">
-    <div class="header-logo">
-      <div class="logo-circle">👨‍🏫</div>
-      <div class="header-info">
-        <div class="name">بوابة معلمي يسير التعليمي</div>
-        <div class="sub">مدرسة مكة المكرمة المتوسطة | قسم ذوي الإعاقة</div>
-      </div>
-    </div>
-    <a href="index.html" class="back-link">← الرئيسية</a>
+  <div class="header-left">
+    <div class="header-icon"></div>
+    <div><div class="header-title">ملف إنجاز المعلم — برنامج يسير التعليمي</div><div class="header-sub">سجل الإنجازات المهنية والتطوير التدريبي والأنشطة خلال العام الدراسي</div></div>
   </div>
-  <div class="hero">
-    <div class="hero-badge">👨‍🏫 بوابة المعلمين</div>
-    <h1>ملف إنجاز <span>المعلم</span></h1>
-    <p>سجل إنجازاتك المهنية وتطورك التدريبي وأنشطتك خلال العام الدراسي</p>
-  </div>
+  <a href="index.html">الرئيسية</a>
 </header>
 
 <div class="login-screen" id="login-screen">
