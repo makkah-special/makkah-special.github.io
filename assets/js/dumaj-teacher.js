@@ -84,10 +84,13 @@
     var r = role(); if (!CUR.g) CUR.g = r.grade || '1'; if (!CUR.k) CUR.k = mySubj()[0];
     var w = weekNow(); if (!CUR.t) CUR.t = (w && w.term) || 1;
     var L = DJ.lessons(CUR.g, CUR.k), list = L.filter(function (l) { return l.term === CUR.t; }), t = DJ.today();
-    var order = mySubj().concat(DJ.ORDER.filter(function (k) { return mySubj().indexOf(k) < 0; }));
-    var h = '<div class="dj-note">📚 <b>مناهج التربية الفكرية — المرحلة المتوسطة</b> (' + E(DJ.SOURCE) + '). الدروس موزعة على الفصلين الدراسيين وعلى أسابيع الدراسة الفعلية حسب تقويم 1448هـ. ⭐ = موادك.</div>' +
-      '<div class="dj-chips">' + ['1', '2', '3'].map(function (g) { return '<button class="dj-chip' + (CUR.g === g ? ' on' : '') + '" data-cg="' + g + '">🏫 ' + E(DJ.GRADES[g]) + (r.grade === g ? ' ⭐' : '') + '</button>'; }).join('') + '</div>' +
-      '<div class="dj-chips">' + order.map(function (k) { return '<button class="dj-chip' + (CUR.k === k ? ' on' : '') + (mySubj().indexOf(k) >= 0 ? ' mine' : '') + '" data-ck="' + k + '">' + DJ.SUBJ[k].icon + ' ' + E(DJ.SUBJ[k].name) + (mySubj().indexOf(k) >= 0 ? ' ⭐' : '') + '<span class="n">' + DJ.lessons(CUR.g, k).length + '</span></button>'; }).join('') + '</div>' +
+    var order = mySubj(), grades = r.type === 'class' && r.grade ? [r.grade] : ['1', '2', '3'];
+    if (order.indexOf(CUR.k) < 0) CUR.k = order[0];
+    if (grades.indexOf(CUR.g) < 0) CUR.g = grades[0];
+    L = DJ.lessons(CUR.g, CUR.k); list = L.filter(function (l) { return l.term === CUR.t; });
+    var h = '<div class="dj-note">📚 <b>مناهج التربية الفكرية — المرحلة المتوسطة</b> (' + E(DJ.SOURCE) + '). الدروس موزعة على الفصلين الدراسيين وعلى أسابيع الدراسة الفعلية حسب تقويم 1448هـ. يظهر لك ' + (r.type === 'class' ? 'منهج فصلك في لغتي والرياضيات' : 'منهج موادك في الفصول الثلاثة') + '.</div>' +
+      '<div class="dj-chips">' + grades.map(function (g) { return '<button class="dj-chip' + (CUR.g === g ? ' on' : '') + '" data-cg="' + g + '">🏫 ' + E(DJ.GRADES[g]) + '' + '</button>'; }).join('') + '</div>' +
+      '<div class="dj-chips">' + order.map(function (k) { return '<button class="dj-chip' + (CUR.k === k ? ' on' : '') + (mySubj().indexOf(k) >= 0 ? ' mine' : '') + '" data-ck="' + k + '">' + DJ.SUBJ[k].icon + ' ' + E(DJ.SUBJ[k].name) + '<span class="n">' + DJ.lessons(CUR.g, k).length + '</span></button>'; }).join('') + '</div>' +
       '<div class="dj-tt">' + [1, 2].map(function (x) { return '<button class="t' + x + (CUR.t === x ? ' on' : '') + '" data-ct="' + x + '">' + TERM_C[x][3] + ' (' + L.filter(function (l) { return l.term === x; }).length + ' درس)</button>'; }).join('') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:8px;margin-bottom:8px"><button class="btn-sm btn-sm-outline" data-cp="1">🖨️ طباعة توزيع ' + E(DJ.SUBJ[CUR.k].name) + ' — ' + E(DJ.GRADES[CUR.g]) + '</button></div>';
     h += list.map(function (l) {
@@ -146,10 +149,11 @@
       bindAssess(box); return;
     }
     var g = AS.g, k = AS.k, S = AS.d.subjects[k] || { marks: {} }, L = DJ.lessons(g, k), fake = { dumajAssess: AS.d }, st = DJ.stats(fake, g, k);
-    var order = mySubj().concat(DJ.ORDER.filter(function (x) { return mySubj().indexOf(x) < 0; }));
-    var h = '<div class="dj-note">🧪 <b>تقييم الأداء الحالي من منهج ' + E(DJ.GRADES[g]) + '</b>: حدّد مستوى الطالب في هدف كل درس. الأهداف التي يُحدَّد فيها «جزئياً» أو «لا يتقن» تصير أهدافاً في <b>الخطة التربوية الفردية</b> عند بنائها. ⭐ = موادك' + (role().type === 'class' ? ' (معلم الفصل)' : ' (المعلم المتجول)') + '.' +
+    var order = mySubj();
+    if (order.indexOf(k) < 0) { AS.k = k = order[0]; S = AS.d.subjects[k] || { marks: {} }; L = DJ.lessons(g, k); st = DJ.stats(fake, g, k); }
+    var h = '<div class="dj-note">🧪 <b>تقييم الأداء الحالي من منهج ' + E(DJ.GRADES[g]) + '</b>: حدّد مستوى الطالب في هدف كل درس. الأهداف التي يُحدَّد فيها «جزئياً» أو «لا يتقن» تصير أهدافاً في <b>الخطة التربوية الفردية</b> عند بنائها. يظهر لك ' + (role().type === 'class' ? 'لغتي والرياضيات (معلم الفصل)' : 'موادك (المعلم المتجول)') + '.' +
       ' <button class="btn-sm btn-sm-outline" style="margin-inline-start:6px" data-ag="x">تغيير الصف</button></div>' +
-      '<div class="dj-chips">' + order.map(function (x) { var s2 = DJ.stats(fake, g, x); return '<button class="dj-chip' + (x === k ? ' on' : '') + (mySubj().indexOf(x) >= 0 ? ' mine' : '') + '" data-ak="' + x + '">' + DJ.SUBJ[x].icon + ' ' + E(DJ.SUBJ[x].name) + (mySubj().indexOf(x) >= 0 ? ' ⭐' : '') + '<span class="n">' + (s2.complete ? '✓' : s2.done + '/' + s2.total) + '</span></button>'; }).join('') + '</div>';
+      '<div class="dj-chips">' + order.map(function (x) { var s2 = DJ.stats(fake, g, x); return '<button class="dj-chip' + (x === k ? ' on' : '') + '" data-ak="' + x + '">' + DJ.SUBJ[x].icon + ' ' + E(DJ.SUBJ[x].name) + '<span class="n">' + (s2.complete ? '✓' : s2.done + '/' + s2.total) + '</span></button>'; }).join('') + '</div>';
     var pc = function (v) { return st.total ? (v * 100 / st.total) : 0; };
     var TT = DJ.testOf && DJ.testOf(g, k);
     if (TT) h += '<div class="dj-row" style="border:2px solid #C4B5FD;background:linear-gradient(135deg,#F5F3FF,#fff);align-items:center;flex-wrap:wrap"><div style="font-size:1.8rem">🧪</div><div class="t"><b>الاختبار الإلكتروني — ' + E(DJ.SUBJ[k].name) + '</b><div class="o">' + TT.test.items.length + ' سؤال مبنية على أنشطة دروس ' + E(DJ.GRADES[g]) + '، سؤال أو أكثر لكل درس. بعد الاعتماد يُعبّأ «يتقن / جزئياً / لا يتقن» لكل درس، ويمكنك تعديله.</div>' +

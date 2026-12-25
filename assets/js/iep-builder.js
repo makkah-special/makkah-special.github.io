@@ -24,6 +24,12 @@
     SUBJ = isD() ? window.DUMAJ.SUBJ : SUBJ_Y; LEVELS = isD() ? window.DUMAJ.GRADES : LEVELS_Y;
   }
   function LIB() { if (isD()) { if (!DLIB) DLIB = window.DUMAJ.lib(); return DLIB; } return window.EIEP_LIB || {}; }
+  // الدمج: يظهر لكل معلم مواده فقط (معلم الفصل: لغتي والرياضيات، والمتجول: بقية المواد)
+  function mySubjKeys() {
+    if (!isD()) return Object.keys(SUBJ);
+    var t = CT(); var mine = window.DUMAJ.subjectsFor(window.DUMAJ.roleOf(t && t.username));
+    return mine.filter(function (k) { return SUBJ[k]; });
+  }
   function HASWS() { return !!window.WS && !isD(); }
   function progName() { return isD() ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي'; }
   function lvLabel() { return isD() ? 'الصف' : 'مستوى الطالب'; }
@@ -352,7 +358,7 @@
   function renderWST() {
     var h = ST.wsHost; if (!h) return; css();
     var k = ST.k, P = ST.D[k], D = (CD() && CD().data) || {};
-    var bar = '<div class="ei-bar">' + Object.keys(SUBJ).map(function (x) { return '<button type="button" class="ei-sub' + (x === k ? ' on' : '') + '" data-sub="' + x + '">' + SUBJ[x].icon + ' ' + SUBJ[x].name + '</button>'; }).join('') +
+    var bar = '<div class="ei-bar">' + mySubjKeys().map(function (x) { return '<button type="button" class="ei-sub' + (x === k ? ' on' : '') + '" data-sub="' + x + '">' + SUBJ[x].icon + ' ' + SUBJ[x].name + '</button>'; }).join('') +
       '<span style="flex:1"></span>' + (P ? '<span class="ei-dirty">' + (ST.dirty ? '● تعديلات غير محفوظة' : '') + '</span><button type="button" class="btn-sm btn-sm-primary" data-act="save">💾 حفظ</button>' : '') + '</div>';
     if (!P || !P.goals.length) { h.innerHTML = bar + '<div class="ei-note">لا توجد خطة تربوية فردية لهذه المادة بعد. ابنِ الخطة أولاً من تبويب «📘 الخطة التربوية الفردية»، وستظهر هنا ورقة عمل لكل أسبوع.</div>'; return; }
     if (!ST.wsT) ST.wsT = curTerm();
@@ -418,7 +424,7 @@
   function render() {
     var h = ST.host; if (!h) { renderWST(); return; } css();
     var k = ST.k, P = ST.D[k], needs = needsOf(k), lv = studentLevel(), dd = termsRange('both');
-    var bar = '<div class="ei-bar">' + Object.keys(SUBJ).map(function (s) { return '<button type="button" class="ei-sub' + (s === k ? ' on' : '') + '" data-sub="' + s + '">' + SUBJ[s].icon + ' ' + SUBJ[s].name + (ST.D[s] ? ' ✓' : '') + '</button>'; }).join('') +
+    var bar = '<div class="ei-bar">' + mySubjKeys().map(function (s) { return '<button type="button" class="ei-sub' + (s === k ? ' on' : '') + '" data-sub="' + s + '">' + SUBJ[s].icon + ' ' + SUBJ[s].name + (ST.D[s] ? ' ✓' : '') + '</button>'; }).join('') +
       '<span style="flex:1"></span>' + (P ? '<span class="ei-dirty" id="ei-dirty">' + (ST.dirty ? '● تعديلات غير محفوظة' : '') + '</span>' +
       '<button type="button" class="btn-sm btn-sm-primary" data-act="save">💾 حفظ الخطة</button><button type="button" class="btn-sm btn-sm-outline" data-act="print">🖨️ معاينة وطباعة</button>' : '') + '</div>';
     var needHTML = needs.length ? '<div class="ei-chips">' + needs.map(function (n) { return '<span class="ei-chip">' + esc(n) + '</span>'; }).join('') + '</div>'
@@ -690,7 +696,7 @@
     ST.host = h; ST.dirty = false;
     ST.D = clone((currentDetail.data && currentDetail.data.iepPlan) || {});
     setProg(currentDetail.program);
-    if (isD()) { var mine = window.DUMAJ.subjectsFor(window.DUMAJ.roleOf((CT() || {}).username)); ST.k = Object.keys(ST.D).filter(function (x) { return SUBJ[x] && mine.indexOf(x) >= 0; })[0] || mine[0] || 'arabic'; }
+    if (isD()) { var mine = mySubjKeys(); ST.k = Object.keys(ST.D).filter(function (x) { return mine.indexOf(x) >= 0; })[0] || mine[0] || 'arabic'; }
     else ST.k = ST.D.arabic || !ST.D.math ? 'arabic' : 'math';
     if (!h.dataset.bound) { bind(h); h.dataset.bound = '1'; }
     render();
