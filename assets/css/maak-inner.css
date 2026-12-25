@@ -27,3 +27,9 @@ html body .mk-ucard [class*="meta-display"]{opacity:1!important}
 html body .mk-ucard .meta-chip{background:#F1EBFA!important;border:1px solid #E6DEF2!important;color:#5B3F8C!important;font-weight:800}
 html body .mk-ucard .teacher-avatar,html body .mk-ucard .student-photo{background:linear-gradient(135deg,#F1C470,#D7A24A)!important;border:3px solid #fff!important;box-shadow:0 0 0 2px #D7A24A,0 8px 18px rgba(215,162,74,.3);color:#241503!important}
 @media(max-width:1088px){html body .portal-banner.mk-ucard{margin:16px 16px 0!important}}
+/* بطاقة استدعاء الاجتماع في الجوال: النص بعرض كامل والأزرار تحته */
+@media(max-width:640px){
+  html body .meeting-banner-inner{padding:14px!important;gap:10px!important}
+  html body .meeting-banner-inner>div[style*="flex:1"]{flex:1 1 calc(100% - 50px)!important}
+  html body .meeting-banner-inner>a,html body .meeting-banner-inner>.meeting-banner-close{flex:1 1 auto;text-align:center;justify-content:center}
+}
