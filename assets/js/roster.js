@@ -3,6 +3,16 @@
 (function () {
   var SB = 'https://pyrxwqgapwjwhiskowhk.supabase.co';
   var cache = {};
+  // الطالب المتخرّج أو المنقول للأرشيف لا يظهر في أي قائمة تشغيلية
+  function isArchived(s, cfg) {
+    if (!s) return true;
+    if (s.status === 'archived' || s.status === 'graduated' || s.graduated) return true;
+    if (s.status === 'active') return false;
+    if (s.archived_at) return true;
+    var A = cfg && Array.isArray(cfg.archived) ? cfg.archived : [];
+    return A.some(function (a) { return a && String(a.pin) === String(s.pin); });
+  }
+  function active(cfg) { return ((cfg && Array.isArray(cfg.students)) ? cfg.students : []).filter(function (s) { return s && s.pin && !isArchived(s, cfg); }); }
   function load(prog) {
     if (!cache[prog]) {
       cache[prog] = fetch(SB + '/storage/v1/object/public/reports/admin-' + prog + '-config.json?t=' + Date.now())
@@ -10,7 +20,7 @@
         .then(function (c) {
           var list = c && Array.isArray(c.students) ? c.students : null;
           if (!list || !list.length) return null;
-          return list.filter(function (s) { return s && s.pin && s.status !== 'archived'; })
+          return list.filter(function (s) { return s && s.pin && !isArchived(s, c); })
             .map(function (s) { return { pin: String(s.pin), name: s.name || '', grade: s.grade || '', phone: s.phone || '' }; });
         })
         .catch(function () { return null; });
@@ -52,5 +62,5 @@
       return true;
     });
   }
-  window.Roster = { load: load, syncArray: syncArray, syncObject: syncObject, fillSelect: fillSelect };
+  window.Roster = { isArchived: isArchived, active: active, load: load, syncArray: syncArray, syncObject: syncObject, fillSelect: fillSelect };
 })();

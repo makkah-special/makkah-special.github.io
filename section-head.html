@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="assets/js/auth-gate.js"></script>
+<script>
+var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyle(e).display!=='none';};AuthGate.guard({kind:'lead',role:'head',tab:'admin',run:function(c){document.getElementById('login-username').value=c.u;document.getElementById('login-password').value=c.p;doLogin();},ok:function(){return V('portal');},fail:function(){var e=document.getElementById('login-err');return e&&e.textContent.trim().length>0;}});AuthGate.hookLogout(['doLogout']);
+</script>
+
 <script src="assets/js/app-window.js"></script>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -722,8 +727,9 @@ async function loadAllStudents() {
     sbGet('reports/admin-dumaj-config.json'),
     sbGet('reports/admin-yaseer-config.json'),
   ]);
-  allStudents.dumaj  = djCfg?.students  || [];
-  allStudents.yaseer = yCfg?.students || [];
+  const act = (c) => window.Roster ? Roster.active(c) : ((c && c.students) || []).filter(s => s && s.status !== 'archived');
+  allStudents.dumaj  = act(djCfg);
+  allStudents.yaseer = act(yCfg);
 }
 
 // ====================================================
@@ -1236,7 +1242,7 @@ async function openDumajDash() {
   if (!window.DJT) return;
   const pub = async p => { try { const r = await fetch(`${SB_URL}/storage/v1/object/public/${p}?t=${Date.now()}`); return r.ok ? r.json() : null; } catch (e) { return null; } };
   const cfg = await pub('reports/admin-dumaj-config.json');
-  const students = ((cfg && cfg.students) || []).map(s => ({ pin: s.pin, name: s.name, grade: s.grade }));
+  const students = (window.Roster ? Roster.active(cfg) : ((cfg && cfg.students) || []).filter(s => s && s.status !== 'archived')).map(s => ({ pin: s.pin, name: s.name, grade: s.grade }));
   DJT.renderDashboard('dj-dash-host', { students, load: pin => pub(`reports/dumaj/data/student-${pin}.json`) });
 }
 </script>
@@ -1245,25 +1251,19 @@ async function openDumajDash() {
 <script src="assets/js/qrcode.min.js"></script>
 <script src="assets/js/iep-builder.js"></script>
 <script src="assets/js/consents.js"></script>
+<script src="assets/js/roster.js"></script>
 <script src="assets/js/leader-hub.js"></script>
 <script>
 LeaderHub.auto({ role: 'head', icon: '🧭', when: '#portal', after: '.topbar',
   hide: ['.portal-header', '#portal'], paneSel: '.tab-pane', panePrefix: 'tab-',
   openLegacy: function (id) { switchTab(id, {classList:{add(){},remove(){},toggle(){}}}); },
   userName: function () { try { return (currentUser && currentUser.name) || ''; } catch (e) { return ''; } },
-  logout: function () { try { doLogout(); } catch (e) {} location.reload(); },
+  logout: function () { AuthGate.logout(); },
   nav: [
     { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
     { group: 'الاطلاع', items: [{ id: 'l-tch', icon: '👨‍🏫', label: 'المعلمون', legacy: 'teachers' }, { id: 'l-meet', icon: '📹', label: 'سجل الاستدعاءات', legacy: 'meetings' }, { id: 'l-cur', icon: '📚', label: 'المناهج وتوزيعها', legacy: 'curriculum' }] },
     { group: 'التقارير', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }] }
   ] });
-</script>
-<script>
-// الدخول الموحّد من الصفحة الرئيسية: تُفتح اللوحة مباشرة ثم تُمسح بيانات الدخول المؤقتة
-(function () { var L = null; try { L = JSON.parse(sessionStorage.getItem('mk_lead') || 'null'); sessionStorage.removeItem('mk_lead'); } catch (e) {}
-  if (!L || Date.now() - (L.t || 0) > 120000) return;
-  var run = function () { try { if (L.role === 'head') { document.getElementById('login-username').value = L.u; document.getElementById('login-password').value = L.p; doLogin(); } } catch (e) {} };
-  if (document.readyState === 'complete') setTimeout(run, 50); else window.addEventListener('load', function () { setTimeout(run, 50); }); })();
 </script>
 </body>
 </html>

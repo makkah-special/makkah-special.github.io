@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="assets/js/auth-gate.js"></script>
+<script>
+AuthGate.onlyEmbedded('teachers-portal.html');
+</script>
+
 <script src="assets/js/app-window.js"></script>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -1018,7 +1023,7 @@
       <button onclick="saveAllStudents()" id="btn-save-all" style="background:linear-gradient(135deg,#D7A24A,#E8C27A);color:#3F2E63;border:none;border-radius:10px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:800;cursor:pointer;box-shadow:0 3px 12px rgba(215,162,74,0.4);">💾 حفظ جميع البيانات</button>
       <button class="logout-btn" onclick="adminLogout()">🚪 خروج</button>
       <div id="revision-alert" style="display:none;background:#fef3c7;border:1px solid #f59e0b;color:#92400e;border-radius:10px;padding:8px 14px;font-size:0.82rem;font-weight:700;cursor:pointer;" onclick="showRevisionRequests()">🔄 <span id="revision-count">0</span> خطة تنتظر تعديل</div>
-      <button onclick="window.open('attendance_yaseer.html','_blank')" style="background:#129E7C;color:#fff;border:none;border-radius:10px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;gap:6px;">📋 كشف الحضور</button>
+      <button onclick="(function(){try{localStorage.setItem('mk_att_view',Date.now())}catch(e){}window.open('attendance_yaseer.html?view=1','_blank')})()" style="background:#129E7C;color:#fff;border:none;border-radius:10px;padding:9px 18px;font-family:'Tajawal',sans-serif;font-size:0.85rem;font-weight:700;cursor:pointer;gap:6px;">📋 كشف الحضور</button>
     </div>
   </div>
 

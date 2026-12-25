@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="assets/js/auth-gate.js"></script>
+<script>
+var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyle(e).display!=='none';};AuthGate.guard({kind:'teacher',tab:'teacher',run:function(c){document.getElementById('username-input').value=c.u;document.getElementById('pin-input').value=c.p;doLogin();},ok:function(){return V('teacher-portal');},fail:function(){var e=document.getElementById('login-error');return e&&e.classList.contains('show');}});AuthGate.hookLogout(['doLogout']);
+</script>
+
 <script src="assets/js/app-window.js"></script>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -527,10 +532,16 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
     <div class="tabs" id="main-tabs">
       <button class="tab-btn active" onclick="openMainTab('students',this)">👥 طلابي</button>
       <button class="tab-btn" onclick="openMainTab('schedule',this)">📅 جدولي</button>
+      <button class="tab-btn" id="att-tab-btn" style="display:none;" onclick="openMainTab('att',this);mountAttendance()">🗓️ التحضير</button>
       <button class="tab-btn" id="dcur-tab-btn" style="display:none;" onclick="openMainTab('dcur',this)">📚 المنهج الدراسي</button>
       <button class="tab-btn" onclick="openPortfolioFull()">📁 ملف الإنجاز ↗</button>
       <button class="tab-btn" id="assign-tab-btn" style="display:none;" onclick="openMainTab('assign',this)">📋 إسناد الطلاب</button>
       <button class="tab-btn" id="admin-tab-btn" style="display:none;" onclick="openMainTab('admin',this);mountProgramAdmin()">⚙️ إدارة البرنامج</button>
+    </div>
+
+    <!-- ===== التحضير: كل معلم على طلابه ===== -->
+    <div class="tab-pane" id="main-tab-att">
+      <div id="att-host" style="background:#fff;border:1px solid var(--border);border-radius:16px;overflow:hidden;"></div>
     </div>
 
     <!-- ===== إدارة البرنامج (للمعلم المشرف) ===== -->
@@ -954,7 +965,7 @@ function doLogin() {
 }
 
 function doLogout() {
-  window.__MK_SUP = null; { const h = document.getElementById('prog-admin-host'); if (h) { h.innerHTML = ''; h.dataset.prog = ''; } }
+  window.__MK_SUP = null; window.__MK_ATT = null; { const a = document.getElementById('att-host'); if (a) { a.innerHTML = ''; a.dataset.user = ''; } } { const h = document.getElementById('prog-admin-host'); if (h) { h.innerHTML = ''; h.dataset.prog = ''; } }
   currentTeacher = null;
   currentDetail = null;
   document.getElementById('teacher-portal').style.display = 'none';
@@ -1004,6 +1015,30 @@ async function applyActingSupervisor() {
   } catch (e) {}
 }
 
+// ===== التحضير =====
+// يسير: كل معلم يحضّر طلابه المسندين له · الدمج الفكري: معلم الفصل يحضّر طلاب صفّه
+function attendanceAllowed() {
+  if (!currentTeacher) return false;
+  if (currentTeacher.program === 'yaseer') return true;
+  const r = (currentTeacher.program === 'dumaj' && window.DUMAJ) ? DUMAJ.roleOf(currentTeacher.username) : null;
+  return !!(r && r.type === 'class');
+}
+async function attendanceStudents() {
+  const prog = currentTeacher.program, list = await loadStudentConfig(prog);
+  if (prog === 'dumaj') { const r = DUMAJ.roleOf(currentTeacher.username); return list.filter(s => r && r.type === 'class' && DUMAJ.gradeOf(s.grade) === r.grade); }
+  return list.filter(s => ASSIGNMENTS.yaseer && ASSIGNMENTS.yaseer[s.pin] === currentTeacher.username);
+}
+async function mountAttendance() {
+  const host = document.getElementById('att-host'); if (!host || !attendanceAllowed()) return;
+  if (host.dataset.user === currentTeacher.username) return;
+  host.innerHTML = '<div class="empty-state"><div class="es-icon">⏳</div><div class="es-title">جارٍ تجهيز كشف طلابك...</div></div>';
+  const studs = await attendanceStudents();
+  if (!studs.length) { host.innerHTML = '<div class="empty-state"><div class="es-icon">📭</div><div class="es-title">لا يوجد طلاب مسندون إليك للتحضير</div><div class="es-sub">يُسند الطلاب من مشرف البرنامج.</div></div>'; return; }
+  window.__MK_ATT = { user: currentTeacher.username, name: currentTeacher.name, prog: currentTeacher.program, students: studs.map(s => ({ pin: String(s.pin), name: s.name || '' })) };
+  host.dataset.user = currentTeacher.username;
+  host.innerHTML = `<iframe id="att-frame" src="attendance_${currentTeacher.program}.html?embed=1" title="التحضير" style="width:100%;height:88vh;border:0;display:block;"></iframe>`;
+}
+
 // ===== إدارة البرنامج: لوحة مشرف البرنامج داخل البوابة =====
 function mountProgramAdmin() {
   const host = document.getElementById('prog-admin-host');
@@ -1026,6 +1061,7 @@ async function openPortal() {
   document.getElementById('t-role').textContent = '🎓 ' + currentTeacher.role;
 
   document.getElementById('admin-tab-btn').style.display = currentTeacher.isSupervisor ? 'flex' : 'none';
+  { const ab = document.getElementById('att-tab-btn'); if (ab) ab.style.display = attendanceAllowed() ? 'flex' : 'none'; }
   { const dcb = document.getElementById('dcur-tab-btn'); if (dcb) dcb.style.display = (currentTeacher.program === 'dumaj' && window.DJT) ? 'flex' : 'none'; }
   window.__MK_SUP = currentTeacher.isSupervisor ? { program: currentTeacher.program, username: currentTeacher.username, name: currentTeacher.name } : null;
   if (currentTeacher.isSupervisor) {
@@ -1071,7 +1107,7 @@ async function loadStudentConfig(program) {
   if (STUDENT_CONFIGS[program]) return STUDENT_CONFIGS[program];
   const cfg = await sbGetJSON(`reports/admin-${program}-config.json`);
   const list = (cfg && Array.isArray(cfg.students)) ? cfg.students : [];
-  STUDENT_CONFIGS[program] = list;
+  STUDENT_CONFIGS[program] = list.filter(s => s && s.pin && !(window.Roster ? Roster.isArchived(s, cfg) : s.status === 'archived'));
   return list;
 }
 
@@ -1168,6 +1204,7 @@ function openMainTab(name, btn) {
   document.getElementById('main-tab-curriculum').classList.toggle('active', name === 'curriculum');
   document.getElementById('main-tab-assign').classList.toggle('active', name === 'assign');
   { const a = document.getElementById('main-tab-admin'); if (a) a.classList.toggle('active', name === 'admin'); }
+  { const at = document.getElementById('main-tab-att'); if (at) at.classList.toggle('active', name === 'att'); }
   { const d = document.getElementById('main-tab-diag'); if (d) d.classList.toggle('active', name === 'diag'); }
   if (name === 'diag') renderDiagLibrary();
   { const l = document.getElementById('main-tab-lvl'); if (l) l.classList.toggle('active', name === 'lvl'); }
@@ -2754,6 +2791,7 @@ function dgPrintResult() {
 <script src="assets/js/school-calendar.js"></script>
 <script src="assets/js/worksheets.js"></script>
 <script src="assets/js/qrcode.min.js"></script>
+<script src="assets/js/roster.js"></script>
 <script src="assets/js/dumaj-curriculum.js"></script>
 <script src="assets/js/dumaj-ws.js"></script>
 <script src="assets/js/iep-builder.js"></script>

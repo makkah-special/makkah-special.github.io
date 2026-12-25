@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="assets/js/auth-gate.js"></script>
+<script>
+var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyle(e).display!=='none';};AuthGate.guard({kind:'student',prog:'yaseer',tab:'student',run:function(c){document.getElementById('pin-input').value=c.p;checkPin();},ok:function(){return V('student-portal');},fail:function(){var e=document.getElementById('error-msg');return e&&e.classList.contains('show');}});AuthGate.hookLogout(['logout']);
+</script>
+
 <script src="assets/js/app-window.js"></script>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">

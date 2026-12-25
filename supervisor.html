@@ -1,6 +1,11 @@
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
+<script src="assets/js/auth-gate.js"></script>
+<script>
+var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyle(e).display!=='none';};AuthGate.guard({kind:'lead',role:'supervisor',tab:'admin',run:function(c){document.getElementById('sup-pin').value=c.p;checkPin();},ok:function(){return V('portal');},fail:function(){var e=document.getElementById('pin-error');return e&&e.style.display==='block';}});
+</script>
+
 <script src="assets/js/app-window.js"></script>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
@@ -1989,7 +1994,7 @@ async function openDumajDash() {
   if (!document.getElementById('dj-dash-inner')) host.innerHTML = '<div id="dj-dash-inner"></div><div style="font-weight:900;color:#3F2E63;margin:18px 0 8px">📚 المنهج الدراسي — التربية الفكرية للمرحلة المتوسطة</div><div id="dj-dash-cur" style="background:#fff;border:1px solid #E6DDF3;border-radius:16px;padding:14px"></div>';
   const pub = async p => { try { const r = await fetch(`${SUPABASE_URL}/storage/v1/object/public/${p}?t=${Date.now()}`); return r.ok ? r.json() : null; } catch (e) { return null; } };
   const cfg = await pub('reports/admin-dumaj-config.json');
-  const students = ((cfg && cfg.students) || []).map(s => ({ pin: s.pin, name: s.name, grade: s.grade }));
+  const students = (window.Roster ? Roster.active(cfg) : ((cfg && cfg.students) || []).filter(s => s && s.status !== 'archived')).map(s => ({ pin: s.pin, name: s.name, grade: s.grade }));
   DJT.renderDashboard('dj-dash-inner', { students, load: pin => pub(`reports/dumaj/data/student-${pin}.json`) });
   DJT.renderCurriculum('dj-dash-cur', { all: true });
 }
@@ -2005,19 +2010,12 @@ LeaderHub.auto({ role: 'supervisor', icon: '🏛️', when: '#portal', after: '.
   hide: ['header', '#portal'], paneSel: '.main-tab-pane', panePrefix: 'tab-',
   openLegacy: function (id) { openTab(id, {classList:{add(){},remove(){},toggle(){}}}); },
   userName: function () { try { return SUPERVISOR_NAME; } catch (e) { return ''; } },
-  logout: function () { location.reload(); },
+  logout: function () { AuthGate.logout(); },
   nav: [
     { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط والاعتماد', badge: 'mine' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
     { group: 'المتابعة الميدانية', items: [{ id: 'l-vis', icon: '🏫', label: 'تقارير الزيارة', legacy: 'visits' }, { id: 'l-rep', icon: '📈', label: 'التقارير والنتائج', legacy: 'reports' }, { id: 'l-meet', icon: '📹', label: 'استدعاء اجتماع', legacy: 'meeting' }] },
     { group: 'التقارير والإعدادات', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }, { id: 'l-set', icon: '⚙️', label: 'الإشعارات والإعدادات', legacy: 'settings' }] }
   ] });
-</script>
-<script>
-// الدخول الموحّد من الصفحة الرئيسية: تُفتح اللوحة مباشرة ثم تُمسح بيانات الدخول المؤقتة
-(function () { var L = null; try { L = JSON.parse(sessionStorage.getItem('mk_lead') || 'null'); sessionStorage.removeItem('mk_lead'); } catch (e) {}
-  if (!L || Date.now() - (L.t || 0) > 120000) return;
-  var run = function () { try { if (L.role === 'supervisor') { document.getElementById('sup-pin').value = L.p; checkPin(); } } catch (e) {} };
-  if (document.readyState === 'complete') setTimeout(run, 50); else window.addEventListener('load', function () { setTimeout(run, 50); }); })();
 </script>
 </body>
 </html>

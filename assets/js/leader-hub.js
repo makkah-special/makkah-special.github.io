@@ -88,13 +88,14 @@
     var cfgs = await Promise.all([pub('reports/admin-yaseer-config.json'), pub('reports/admin-dumaj-config.json'), pub('reports/approvals.json'), pub('reports/teacher-assignments.json')]);
     H.approvals = cfgs[2] || {}; H.assign = cfgs[3] || {};
     var list = [];
-    [['yaseer', cfgs[0]], ['dumaj', cfgs[1]]].forEach(function (x) { ((x[1] && x[1].students) || []).forEach(function (s) { list.push({ prog: x[0], s: s }); }); });
+    [['yaseer', cfgs[0]], ['dumaj', cfgs[1]]].forEach(function (x) { (window.Roster ? Roster.active(x[1]) : ((x[1] && x[1].students) || []).filter(function (s) { return s && s.status !== 'archived'; })).forEach(function (s) { list.push({ prog: x[0], s: s }); }); });
     await Promise.all(list.map(async function (r) {
       var a = await Promise.all([pub('reports/' + r.prog + '/data/student-' + r.s.pin + '.json'), pub('reports/' + r.prog + '/revisions/revision-' + r.s.pin + '.json'), pub('reports/' + r.prog + '/consents/consent-' + r.s.pin + '.json')]);
       r.d = a[0] || {}; r.rev = a[1]; r.c = a[2] || { forms: {} }; r.g = gradeOf(r.d.grade || r.s.grade);
       var u = ((H.assign || {})[r.prog] || {})[r.s.pin]; r.teacher = u ? (TEACHERS[u] || u) : '';
       if (r.prog === 'dumaj' && window.DUMAJ) { var ct = DUMAJ.classTeacher(r.g); if (ct && !r.teacher) r.teacher = ct.name; }
     }));
+    list = list.filter(function (r) { return !(r.d && (r.d.status === 'archived' || r.d.graduated)); });
     list.sort(function (a, b) { return a.prog.localeCompare(b.prog) || (a.g || '9').localeCompare(b.g || '9') || String(a.s.name).localeCompare(String(b.s.name), 'ar'); });
     H.rows = list; H.loaded = true;
   }

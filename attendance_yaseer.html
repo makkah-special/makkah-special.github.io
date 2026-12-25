@@ -435,7 +435,7 @@ tbody tr:last-child { border-bottom:none; }
     <h1>📘 كشف حضور — برنامج يسير التعليمي</h1>
     <p>مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة</p>
   </div>
-  <a href="students.html" class="back-btn">← العودة</a>
+  <a href="teachers-portal.html" class="back-btn">← العودة</a>
 </div>
 
 <!-- TOOLBAR -->
@@ -567,6 +567,7 @@ tbody tr:last-child { border-bottom:none; }
 <div class="toast" id="toast"></div>
 
 <script src="assets/js/roster.js"></script>
+<script src="assets/js/att-scope.js"></script>
 <script>
 // ===== CONFIG =====
 const PROGRAM   = 'yaseer';
@@ -612,7 +613,7 @@ function getThisSunday() {
   return d;
 }
 function weekKey(d) {
-  return d.toISOString().slice(0,10);
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 function formatDate(d) {
   return d.toLocaleDateString('ar-SA-u-nu-latn', {day:'numeric',month:'numeric'});
