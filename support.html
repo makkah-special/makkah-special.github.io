@@ -104,15 +104,6 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   <!-- الأمان -->
   <section class="pane" id="p-sec">
     <div class="card">
-      <h2>نقل بيانات مَعَاك إلى مخزن خاص</h2>
-      <p class="d">ينسخ كل ملفات مَعَاك إلى مخزن خاص مقفل اسمه <b>maak</b>، ويترك ملفات بوابة المدرسة في مكانها بدون أي تغيير. يمكن تكراره بأمان؛ يكمل من حيث توقف.</p>
-      <div class="row"><button class="btn" id="mv">١) نسخ البيانات للمخزن الخاص</button><button class="btn l" id="mvr">تحديث النسخ (الملفات المعدّلة)</button></div>
-      <div id="mvR" style="margin-top:8px;color:var(--mut)"></div>
-      <div class="row" style="margin-top:12px"><button class="btn r" id="pg">٣) حذف نسخ مَعَاك من المخزن العام</button></div>
-      <p class="d" style="margin-top:6px">الخطوة ٢ (تحويل الخادم للمخزن الخاص) تتم من GitHub. الخطوة ٣ لا تعمل إلا بعد التحويل، وتتأكد أن كل ملف موجود في المخزن الخاص قبل حذفه.</p>
-      <div id="pgR" style="margin-top:8px;color:var(--mut)"></div>
-    </div>
-    <div class="card">
       <h2>تنظيف الرموز القديمة</h2>
       <p class="d">يحذف رموز الدخول القديمة المكتوبة في ملفات الإعداد (رمز المشرف ورموز البرامج وبصمات المدير ورئيس القسم) بعد حفظ نسخة خاصة منها للطوارئ. شغّله بعد إنشاء الحسابات والتأكد من الدخول.</p>
       <button class="btn w" id="mig">تنظيف الرموز القديمة</button> <span id="migR"></span>
@@ -279,19 +270,6 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
         '<table style="margin-top:8px"><tr><th>الموظف</th><th>آخر دخول</th><th>مرات الدخول</th></tr>' + r.staff.map(function (s) { return '<tr><td>' + E(s.name) + '</td><td>' + (s.last ? new Date(s.last).toLocaleString('ar-SA') : '—') + '</td><td>' + (s.logins || 0) + '</td></tr>'; }).join('') + '</table>';
     } catch (e) { $('#stR').textContent = '❌ ' + e.message; }
   };
-
-  async function loop(action, body, out, done) {
-    var total = 0;
-    for (var i = 0; i < 60; i++) {
-      var r = await MAAK.json(action, body);
-      total += (r.copied || r.deleted || 0);
-      out.textContent = '⏳ ' + total + ' ملف — المتبقي: ' + (r.remaining || 0) + (r.failed && r.failed.length ? ' — تعذّر: ' + r.failed.join('، ') : '');
-      if (!r.remaining) return done(r, total);
-    }
-  }
-  $('#mv').onclick = function () { var o = $('#mvR'); loop('bucket_migrate', { dest: 'maak' }, o, function (r, t) { o.textContent = '✅ اكتمل النسخ: ' + r.total + ' ملف موجود في المخزن الخاص (الخادم يعمل حالياً على: ' + r.bucket + ')'; }).catch(function (e) { o.textContent = '❌ ' + e.message; }); };
-  $('#mvr').onclick = function () { var o = $('#mvR'); loop('bucket_migrate', { dest: 'maak', refresh: true }, o, function (r) { o.textContent = '✅ تم تحديث النسخ (' + r.total + ' ملف)'; }).catch(function (e) { o.textContent = '❌ ' + e.message; }); };
-  $('#pg').onclick = function () { if (!confirm('حذف نسخ ملفات مَعَاك من المخزن العام؟ (بوابة المدرسة لا تتأثر)')) return; var o = $('#pgR'); loop('bucket_purge_public', {}, o, function (r, t) { o.textContent = '✅ تم: حُذف ' + t + ' ملف من المخزن العام' + (r.missingCount ? ' — ملفات لم تُنسخ بعد: ' + r.missingCount : ''); }).catch(function (e) { o.textContent = '❌ ' + e.message; }); };
 
   loadAcc();
 })();
