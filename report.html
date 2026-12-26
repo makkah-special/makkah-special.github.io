@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script src="assets/js/maak-secure.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>التقرير الشهري — مَعَاك</title>
+<link rel="icon" href="icon-192.png">
+<script>
+(function () {
+  var s = window.MAAK && MAAK.session();
+  var r = (s && s.user && s.user.roles) || [];
+  var ok = s && (s.kind === 'lead' || r.indexOf('admin') >= 0 || r.indexOf('supervisor_dumaj') >= 0 || r.indexOf('supervisor_yaseer') >= 0);
+  if (!ok) location.replace('login.html?tab=admin');
+})();
+</script>
+<script src="assets/js/roster.js"></script>
+<script src="assets/js/school-calendar.js"></script>
+<style>
+:root{--ink:#1E1430;--mut:#6E5F82;--deep:#1C1033;--p:#3F2E63;--p2:#5B3F8C;--p3:#8B6ABF;--p1:#F1EBFA;--line:#E6DEF2;--gold:#D7A24A;--gold2:#F1C470;--ok:#0F7A62;--bad:#C0392B}
+*{box-sizing:border-box}
+body{margin:0;background:#EEEAF5;font-family:Tajawal,Cairo,'Segoe UI',Tahoma,sans-serif;color:var(--ink)}
+.bar{position:sticky;top:0;z-index:5;background:linear-gradient(135deg,var(--deep),var(--p));color:#fff;padding:10px 14px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.bar img{width:36px;height:36px;border-radius:10px;background:#160B29}
+.bar b{font-size:16px}.bar small{display:block;opacity:.7;font-size:11.5px}
+.bar .sp{flex:1}
+.bar select,.bar button,.bar a{font:800 13px Tajawal,Cairo,sans-serif;border-radius:11px;padding:8px 12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.1);color:#fff;cursor:pointer;text-decoration:none}
+.bar select option{color:#1E1430}
+.bar .pr{background:linear-gradient(135deg,var(--gold),var(--gold2));color:#2A1A4A;border:0}
+.paper{width:210mm;max-width:calc(100% - 20px);min-height:297mm;margin:16px auto;background:#fff;box-shadow:0 10px 40px rgba(28,16,51,.18);padding:14mm 13mm;font-size:12.5px}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:10px;border-bottom:3px solid var(--p);padding-bottom:10px;margin-bottom:12px}
+.hd .t{text-align:center;flex:1}.hd h1{margin:0;color:var(--p);font-size:19px}.hd p{margin:3px 0 0;color:var(--mut);font-size:12px;line-height:1.6}
+.hd img{height:54px}
+.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;background:var(--p1);border-radius:10px;padding:8px 12px;margin-bottom:12px;font-size:12px;font-weight:700;color:var(--p2)}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.kp div{border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center}
+.kp b{display:block;font-size:22px;color:var(--p);line-height:1.3}.kp span{font-size:11px;color:var(--mut);font-weight:700}
+h2{font-size:14px;color:var(--p);margin:16px 0 8px;display:flex;align-items:center;gap:6px}
+h2:before{content:"";width:5px;height:16px;border-radius:3px;background:var(--gold)}
+.tw{overflow-x:auto;margin-bottom:6px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+th{background:var(--p);color:#fff;padding:7px 8px;text-align:center;font-weight:800}
+th:first-child,td:first-child{text-align:right}
+td{padding:7px 8px;border-bottom:1px solid #EEE8F7;text-align:center}
+tr:nth-child(even) td{background:#FBF9FE}
+tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
+.chart{display:flex;gap:14px;align-items:flex-end;height:150px;padding:8px 10px 0;border-bottom:1px solid #ccc;margin-top:8px}
+.wkc{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.wkc .bs{display:flex;gap:4px;align-items:flex-end;height:100%}
+.wkc .b{width:18px;border-radius:5px 5px 0 0;background:linear-gradient(180deg,var(--p3),var(--p));position:relative}
+.wkc .b.g{background:linear-gradient(180deg,var(--gold2),var(--gold))}
+.wkc .b span{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:9.5px;font-weight:800;color:var(--p2);white-space:nowrap}
+.wkl{display:flex;gap:14px;padding:4px 10px 0}.wkl div{flex:1;text-align:center;font-size:10.5px;color:var(--mut);font-weight:700}
+.lg{font-size:11px;color:var(--mut);margin-top:6px}.lg i{display:inline-block;width:10px;height:10px;border-radius:3px;vertical-align:middle;margin:0 4px 0 2px}
+.note{font-size:11.5px;color:var(--mut);line-height:1.8;margin-top:6px}
+.sig{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:26px;text-align:center;font-size:12px;font-weight:800;color:var(--p)}
+.sig div{border-top:1px dashed #bbb;padding-top:8px}
+.ft{margin-top:20px;text-align:center;font-size:10.5px;color:var(--mut)}
+.load{padding:60px 10px;text-align:center;color:var(--mut);font-size:14px}
+.empty{color:var(--mut);font-size:12px;padding:6px 0}
+@media(max-width:700px){.tw table{min-width:620px}.paper{padding:16px 12px;min-height:0}.kp{grid-template-columns:repeat(2,1fr)}.hd img{height:38px}.chart{gap:6px}.wkc .b{width:12px}table{font-size:11px}th,td{padding:6px 4px}}
+@media print{
+  @page{size:A4;margin:10mm}
+  body{background:#fff}.bar{display:none}
+  .paper{box-shadow:none;margin:0;width:auto;max-width:none;min-height:0;padding:0}
+  th{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .kp div,.meta,.wkc .b,tfoot td,tr:nth-child(even) td,h2:before{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="bar">
+  <img src="mark.png" alt="">
+  <div><b>التقرير الشهري</b><small>منصة مَعَاك · قسم ذوي الإعاقة</small></div>
+  <span class="sp"></span>
+  <select id="month" aria-label="الشهر"></select>
+  <select id="prog" aria-label="البرنامج"><option value="all">البرنامجان</option><option value="dumaj">الدمج الفكري</option><option value="yaseer">يسير التعليمي</option></select>
+  <button class="pr" id="print">🖨️ طباعة / حفظ PDF</button>
+  <a href="javascript:history.back()">↩ رجوع</a>
+</div>
+<div class="paper" id="paper"><div class="load">⏳ جارٍ تجهيز التقرير…</div></div>
+
+<script>
+(function () {
+  var PN = { dumaj: 'الدمج الفكري', yaseer: 'يسير التعليمي' };
+  var SUBJ = { arabic: 'لغتي', math: 'الرياضيات', islamic: 'التربية الإسلامية', science: 'العلوم', life: 'المهارات الحياتية' };
+  function AR(v) { return String(v).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function iso(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()).toLocaleDateString('en-CA'); }
+  function pc(a, b) { return b ? Math.round(a * 100 / b) : 0; }
+  function get(p) { return MAAK.json('get', { path: p }).catch(function () { return null; }); }
+  function hj(d, o) { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-arab', o).format(d); } catch (e) { return ''; } }
+  function gName(d) { try { return new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-arab', { month: 'long', year: 'numeric' }).format(d); } catch (e) { return iso(d).slice(0, 7); } }
+  function gradeOf(s) { s = String(s || '').replace(/\/.*$/, ''); return /ثالث|3|٣/.test(s) ? 'الثالث' : /ثاني|2|٢/.test(s) ? 'الثاني' : /أول|اول|1|١/.test(s) ? 'الأول' : 'أخرى'; }
+
+  var ses = MAAK.session() || {}, roles = (ses.user && ses.user.roles) || [];
+  var lead = ses.kind === 'lead' || roles.indexOf('admin') >= 0 || roles.indexOf('principal') >= 0 || roles.indexOf('general_supervisor') >= 0 || roles.indexOf('section_head') >= 0;
+  var allowed = lead ? ['dumaj', 'yaseer'] : ['dumaj', 'yaseer'].filter(function (p) { return roles.indexOf('supervisor_' + p) >= 0; });
+  var selP = document.getElementById('prog');
+  if (allowed.length < 2) { selP.innerHTML = allowed.map(function (p) { return '<option value="' + p + '">' + PN[p] + '</option>'; }).join(''); }
+
+  var selM = document.getElementById('month'), now = new Date();
+  for (var i = 0; i < 8; i++) {
+    var d = new Date(now.getFullYear(), now.getMonth() - i, 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+    var o = document.createElement('option'); o.value = iso(d).slice(0, 7);
+    o.textContent = gName(d) + ' (' + hj(d, { month: 'long' }) + (hj(d, { month: 'long' }) !== hj(e, { month: 'long' }) ? ' – ' + hj(e, { month: 'long' }) : '') + ' ' + hj(e, { year: 'numeric' }).replace(/[^\d٠-٩]/g, '') + 'هـ)';
+    selM.appendChild(o);
+  }
+  var q = new URLSearchParams(location.search); if (q.get('m')) selM.value = q.get('m'); if (q.get('p') && allowed.indexOf(q.get('p')) >= 0) selP.value = q.get('p');
+  document.getElementById('print').onclick = function () { window.print(); };
+
+  var cache = {};
+  async function loadProg(P) {
+    if (cache[P]) return cache[P];
+    var cfg = await get('admin-' + P + '-config.json');
+    var studs = window.Roster ? Roster.active(cfg) : ((cfg && cfg.students) || []).filter(function (s) { return s && s.pin && s.status !== 'archived'; });
+    var out = [];
+    for (var i = 0; i < studs.length; i += 8) {
+      var part = await Promise.all(studs.slice(i, i + 8).map(async function (s) {
+        var r = await Promise.all([get(P + '/data/student-' + s.pin + '.json'), get(P + '/consents/consent-' + s.pin + '.json')]);
+        return { s: s, d: r[0] || {}, c: r[1] || {} };
+      }));
+      out = out.concat(part);
+    }
+    return (cache[P] = out);
+  }
+  var attCache = {};
+  function att(P, wk) { var k = P + wk; if (!(k in attCache)) attCache[k] = get(P + '/attendance/attendance-' + wk + '.json'); return attCache[k]; }
+
+  async function build() {
+    var paper = document.getElementById('paper'); paper.innerHTML = '<div class="load">⏳ جارٍ تجهيز التقرير…</div>';
+    var ym = selM.value.split('-'), mS = new Date(+ym[0], +ym[1] - 1, 1), mE = new Date(+ym[0], +ym[1], 0), today = new Date(); today.setHours(0, 0, 0, 0);
+    var progs = selP.value === 'all' ? allowed : [selP.value];
+    var appr = (await get('approvals.json')) || {};
+    var weeks = []; var w0 = new Date(mS); w0.setDate(w0.getDate() - w0.getDay());
+    for (var w = new Date(w0); w <= mE; w.setDate(w.getDate() + 7)) weeks.push(new Date(w));
+    var res = {}, sMs = mS.getTime(), eMs = mE.getTime() + 864e5;
+    for (var pi = 0; pi < progs.length; pi++) {
+      var P = progs[pi], rows = await loadProg(P);
+      var R = { n: rows.length, pres: 0, cnt: 0, weeks: [], plans: 0, apprd: 0, withPlan: 0, gDone: 0, gAll: 0, wsN: 0, wsSum: 0, certs: 0, cons: 0, grades: {} };
+      for (var wi = 0; wi < weeks.length; wi++) {
+        var ws = weeks[wi], A = await att(P, iso(ws)), wp = 0, wc = 0;
+        if (A && A.data) rows.forEach(function (x) {
+          var row = A.data[x.s.pin]; if (!row) return;
+          for (var di = 0; di < 5; di++) {
+            var day = new Date(ws); day.setDate(day.getDate() + di);
+            if (day < mS || day > mE || day > today) continue;
+            var dIso = iso(day); if (window.SCHOOL_CAL && SCHOOL_CAL.HOLIDAYS && SCHOOL_CAL.HOLIDAYS.some(function (h) { return dIso >= h.from && dIso <= h.to; })) continue;
+            var v = row['d' + di] || 'p'; if (v === 'h' || v === 's') continue;
+            wc++; if (v === 'p' || v === 'l' || v === 'n') wp++;
+            var g = gradeOf(x.s.grade); R.grades[g] = R.grades[g] || { n: 0, pres: 0, cnt: 0 }; R.grades[g].cnt++; if (v === 'p' || v === 'l' || v === 'n') R.grades[g].pres++;
+          }
+        });
+        R.weeks.push(wc ? pc(wp, wc) : null); R.pres += wp; R.cnt += wc;
+      }
+      rows.forEach(function (x) {
+        var g = gradeOf(x.s.grade); R.grades[g] = R.grades[g] || { n: 0, pres: 0, cnt: 0 }; R.grades[g].n++;
+        var Pl = x.d.iepPlan || {}, ks = Object.keys(Pl).filter(function (k) { return Pl[k] && Pl[k].goals && Pl[k].goals.length; });
+        if (ks.length) R.withPlan++;
+        ks.forEach(function (k) {
+          R.plans++; var a = appr[P + ':' + x.s.pin + ':' + k] || {}; if (a.principal) R.apprd++;
+          Pl[k].goals.forEach(function (gl) { if (gl.to && gl.to >= iso(mS) && gl.to <= iso(mE)) { R.gAll++; if (gl.to < iso(today)) R.gDone++; } });
+        });
+        var W = x.d.wsResults || {};
+        Object.keys(W).forEach(function (k) { Object.keys(W[k] || {}).forEach(function (kk) { (W[k][kk] || []).forEach(function (r) { var t = Date.parse(r && r.date || ''); if (t >= sMs && t < eMs) { R.wsN++; R.wsSum += (+r.pct || 0); } }); }); });
+        (x.d.reinforcements || []).forEach(function (r) { var t = Date.parse(r.date || ''); if (t >= sMs && t < eMs) R.certs++; });
+        if (x.c && x.c.forms && Object.keys(x.c.forms).length) R.cons++;
+      });
+      res[P] = R;
+    }
+    render(res, progs, weeks, mS, mE);
+  }
+
+  function render(res, progs, weeks, mS, mE) {
+    var T = { n: 0, pres: 0, cnt: 0, plans: 0, apprd: 0, withPlan: 0, gDone: 0, gAll: 0, wsN: 0, wsSum: 0, certs: 0, cons: 0 };
+    progs.forEach(function (P) { Object.keys(T).forEach(function (k) { T[k] += res[P][k]; }); });
+    var title = progs.length > 1 ? 'برنامجا الدمج الفكري ويسير التعليمي' : 'برنامج ' + PN[progs[0]];
+    var hRange = hj(mS, { day: 'numeric', month: 'long' }) + ' – ' + hj(mE, { day: 'numeric', month: 'long', year: 'numeric' });
+    var who = (ses.user && ses.user.name) || '';
+    var h = '<div class="hd"><img src="moe-logo.png" alt="وزارة التعليم"><div class="t"><h1>التقرير الشهري — قسم ذوي الإعاقة</h1><p>الإدارة العامة للتعليم بمحافظة جدة · متوسطة مكة المكرمة<br>' + E(title) + '</p></div><img src="mark.png" alt="مَعَاك" style="border-radius:12px;background:#1C1033"></div>' +
+      '<div class="meta"><span>📅 ' + E(gName(mS)) + ' · ' + E(hRange) + '</span><span>🕒 أُعدّ في ' + E(hj(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })) + '</span></div>' +
+      '<div class="kp"><div><b>' + AR(T.n) + '</b><span>طالب</span></div><div><b>' + (T.cnt ? AR(pc(T.pres, T.cnt)) + '٪' : '—') + '</b><span>نسبة الحضور</span></div><div><b>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</b><span>خطط معتمدة نهائياً</span></div><div><b>' + AR(pc(T.cons, T.n)) + '٪</b><span>موافقات أولياء الأمور</span></div></div>';
+    h += '<h2>ملخص البرامج</h2><div class="tw"><table><thead><tr><th>البرنامج</th><th>الطلاب</th><th>الحضور</th><th>طلاب لديهم خطة</th><th>خطط معتمدة</th><th>أهداف انتهت هذا الشهر</th><th>أوراق عمل</th><th>متوسط النتائج</th><th>شهادات شكر</th></tr></thead><tbody>' +
+      progs.map(function (P) { var R = res[P]; return '<tr><td>' + PN[P] + '</td><td>' + AR(R.n) + '</td><td>' + (R.cnt ? AR(pc(R.pres, R.cnt)) + '٪' : '—') + '</td><td>' + AR(R.withPlan) + '</td><td>' + AR(R.apprd) + ' / ' + AR(R.plans) + '</td><td>' + AR(R.gDone) + (R.gAll > R.gDone ? ' <small style="color:#6E5F82">(+' + AR(R.gAll - R.gDone) + ' قادم)</small>' : '') + '</td><td>' + AR(R.wsN) + '</td><td>' + (R.wsN ? AR(Math.round(R.wsSum / R.wsN)) + '٪' : '—') + '</td><td>' + AR(R.certs) + '</td></tr>'; }).join('') + '</tbody>' +
+      (progs.length > 1 ? '<tfoot><tr><td>الإجمالي</td><td>' + AR(T.n) + '</td><td>' + (T.cnt ? AR(pc(T.pres, T.cnt)) + '٪' : '—') + '</td><td>' + AR(T.withPlan) + '</td><td>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</td><td>' + AR(T.gDone) + '</td><td>' + AR(T.wsN) + '</td><td>' + (T.wsN ? AR(Math.round(T.wsSum / T.wsN)) + '٪' : '—') + '</td><td>' + AR(T.certs) + '</td></tr></tfoot>' : '') + '</table></div>';
+    // الرسم
+    var hasAtt = progs.some(function (P) { return res[P].weeks.some(function (v) { return v != null; }); });
+    h += '<h2>نسبة الحضور حسب الأسبوع</h2>';
+    if (hasAtt) {
+      h += '<div class="chart">' + weeks.map(function (w, i) { return '<div class="wkc"><div class="bs">' + progs.map(function (P, j) { var v = res[P].weeks[i]; return '<div class="b' + (j ? ' g' : '') + '" style="height:' + (v == null ? 0 : Math.max(v, 4)) + '%">' + (v != null ? '<span>' + AR(v) + '٪</span>' : '') + '</div>'; }).join('') + '</div></div>'; }).join('') + '</div>' +
+        '<div class="wkl">' + weeks.map(function (w) { var a = new Date(Math.max(w, mS)), b = new Date(w); b.setDate(b.getDate() + 4); if (b > mE) b = mE; return '<div>' + AR(a.getDate()) + '–' + AR(b.getDate()) + '</div>'; }).join('') + '</div>' +
+        '<div class="lg">' + progs.map(function (P, j) { return '<i style="background:' + (j ? '#D7A24A' : '#3F2E63') + '"></i>' + PN[P]; }).join(' &nbsp; ') + '</div>';
+    } else h += '<div class="empty">لا يوجد تحضير مسجّل في هذا الشهر.</div>';
+    // حسب الصف
+    progs.forEach(function (P) {
+      var G = res[P].grades, ks = ['الأول', 'الثاني', 'الثالث', 'أخرى'].filter(function (k) { return G[k] && G[k].n; });
+      if (!ks.length) return;
+      h += '<h2>' + PN[P] + ' — حسب الصف</h2><table><thead><tr><th>الصف</th><th>عدد الطلاب</th><th>نسبة الحضور</th></tr></thead><tbody>' + ks.map(function (k) { return '<tr><td>الصف ' + k + (k === 'أخرى' ? '' : ' المتوسط') + '</td><td>' + AR(G[k].n) + '</td><td>' + (G[k].cnt ? AR(pc(G[k].pres, G[k].cnt)) + '٪' : '—') + '</td></tr>'; }).join('') + '</tbody></table>';
+    });
+    h += '<div class="note">• نسبة الحضور = (حاضر + متأخر) ÷ أيام الدراسة المسجّلة، دون الإجازات والتعليق. • «خطط معتمدة» = اعتماد المدير النهائي. • الأرقام تُحسب آلياً من بيانات المنصة وقت إعداد التقرير.</div>';
+    h += '<div class="sig"><div>رئيس قسم ذوي الإعاقة</div><div>مشرف ذوي الإعاقة</div><div>مدير المدرسة</div></div>';
+    h += '<div class="ft">أُعدّ آلياً من منصة مَعَاك' + (who ? ' · بواسطة: ' + E(who) : '') + '</div>';
+    document.getElementById('paper').innerHTML = h;
+  }
+  selM.onchange = build; selP.onchange = build;
+  build();
+})();
+</script>
+</body>
+</html>

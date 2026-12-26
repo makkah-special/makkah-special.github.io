@@ -57,6 +57,8 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     <button data-t="acc" class="on">👥 الحسابات</button>
     <button data-t="par">🔑 رموز أولياء الأمور</button>
     <button data-t="as">🛠️ الدخول كمستخدم</button>
+    <button data-t="log">📋 سجل الدخول</button>
+    <button data-t="bk">💾 النسخ الاحتياطية</button>
     <button data-t="sec">🛡️ الأمان والطوارئ</button>
   </div>
 
@@ -102,6 +104,37 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   </section>
 
   <!-- الأمان -->
+  <section class="pane" id="p-log">
+    <div class="card">
+      <h2>سجل الدخول</h2>
+      <p class="d">مين دخل ومتى ومن أي جهاز، والمحاولات الفاشلة. يُحفظ آخر ٣٠ يوماً.</p>
+      <div class="row" style="margin-bottom:10px"><select id="logDays" class="s" style="min-width:0;border:1.5px solid var(--line);border-radius:11px;padding:8px 10px;font:inherit"><option value="1">اليوم</option><option value="7" selected>آخر ٧ أيام</option><option value="30">آخر ٣٠ يوماً</option></select><input class="s" id="logQ" placeholder="بحث باسم أو مستخدم…"><button class="btn l" id="logR">↻ تحديث</button></div>
+      <div class="grid" id="logK" style="margin-bottom:12px"></div>
+      <div id="logLock"></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>الوقت</th><th>المستخدم</th><th>النوع</th><th>الجهاز</th><th>النتيجة</th></tr></thead><tbody id="logT"><tr><td colspan="5">—</td></tr></tbody></table></div>
+    </div>
+    <div class="card">
+      <h2>لم يدخلوا أبداً</h2>
+      <p class="d">أولياء أمور لديهم رموز ولم يسجلوا دخولاً، وموظفون لم يدخلوا بعد — لتذكيرهم.</p>
+      <div id="logNever">—</div>
+    </div>
+  </section>
+
+  <section class="pane" id="p-bk">
+    <div class="card">
+      <h2>النسخ الاحتياطية</h2>
+      <p class="d">نسخة كاملة من بيانات الموقع (ملفات الطلاب، الإعدادات، التواقيع، ملفات الإنجاز) في مخزن خاص مقفل. تُحفظ تلقائياً كل خميس ١١ مساءً، ويبقى آخر ٨ نسخ.</p>
+      <div class="row" style="margin-bottom:10px"><button class="btn" id="bkNow">💾 نسخة احتياطية الآن</button><button class="btn l" id="bkR">↻ تحديث</button><span id="bkMsg" style="color:var(--mut);font-size:.88rem"></span></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>التاريخ</th><th>عدد الملفات</th><th>النوع</th><th></th></tr></thead><tbody id="bkT"><tr><td colspan="4">—</td></tr></tbody></table></div>
+    </div>
+    <div class="card" id="bkFilesCard" style="display:none">
+      <h2>استرجاع ملف من نسخة <span id="bkId" class="code"></span></h2>
+      <p class="d">ابحث عن الملف (مثلاً رقم الطالب الداخلي أو اسم الملف)، ثم اضغط «استرجاع». تُحفظ النسخة الحالية من الملف احتياطياً قبل الاستبدال.</p>
+      <div class="row" style="margin-bottom:10px"><input class="s" id="bkQ" placeholder="بحث: student-3101 أو config…"><button class="btn l" id="bkS">بحث</button></div>
+      <div style="overflow-x:auto"><table><tbody id="bkF"></tbody></table></div>
+    </div>
+  </section>
+
   <section class="pane" id="p-sec">
     <div class="card">
       <h2>تنظيف الرموز القديمة</h2>
@@ -140,6 +173,8 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
       document.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('on', p.id === 'p-' + b.dataset.t); });
       if (b.dataset.t === 'par') loadStudents();
       if (b.dataset.t === 'as') loadAs();
+      if (b.dataset.t === 'log') loadLog();
+      if (b.dataset.t === 'bk') loadBk();
     };
   });
 
@@ -270,6 +305,81 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
         '<table style="margin-top:8px"><tr><th>الموظف</th><th>آخر دخول</th><th>مرات الدخول</th></tr>' + r.staff.map(function (s) { return '<tr><td>' + E(s.name) + '</td><td>' + (s.last ? new Date(s.last).toLocaleString('ar-SA') : '—') + '</td><td>' + (s.logins || 0) + '</td></tr>'; }).join('') + '</table>';
     } catch (e) { $('#stR').textContent = '❌ ' + e.message; }
   };
+
+  // ---------------- سجل الدخول
+  var LOGD = null;
+  var DEV = { m: '📱 جوال', d: '💻 كمبيوتر', t: '📱 جهاز لوحي' };
+  function fmtT(iso) { try { return new Intl.DateTimeFormat('ar-SA-u-nu-arab', { weekday: 'short', day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }).format(new Date(iso)); } catch (e) { return iso; } }
+  function whyTxt(w) { return { pass: 'كلمة مرور خاطئة', nouser: 'اسم مستخدم غير موجود', disabled: 'حساب معطّل' }[w] || (String(w || '').indexOf('restore:') === 0 ? 'استرجاع ملف: ' + String(w).slice(8) : 'رمز خاطئ'); }
+  function paintLog() {
+    if (!LOGD) return;
+    var q = ($('#logQ').value || '').trim();
+    var rows = LOGD.rows.filter(function (e) { return !q || (e.u || '').indexOf(q) >= 0 || (e.name || '').indexOf(q) >= 0; });
+    $('#logT').innerHTML = rows.slice(0, 300).map(function (e) {
+      var who = e.k === 's' ? '<b>' + E(e.name || e.u) + '</b> <span class="code" style="font-size:.78rem">' + E(e.u) + '</span>' : (e.ok ? '<b>' + E(e.name || 'ولي أمر') + '</b>' : 'ولي أمر');
+      var kind = e.k === 's' ? 'موظف' : 'ولي أمر — ' + (e.prog === 'dumaj' ? 'الدمج' : 'يسير');
+      var res = e.ok ? (e.why ? '<span class="chip">' + E(whyTxt(e.why)) + '</span>' : '<span class="chip ok">ناجح</span>') : '<span class="chip bad">' + E(whyTxt(e.why)) + '</span>';
+      return '<tr><td style="white-space:nowrap">' + E(fmtT(e.at)) + '</td><td>' + who + '</td><td>' + kind + '</td><td style="white-space:nowrap">' + (DEV[e.dev] || '—') + '</td><td>' + res + '</td></tr>';
+    }).join('') || '<tr><td colspan="5" style="color:var(--mut)">لا توجد عمليات دخول في هذه الفترة</td></tr>';
+  }
+  function loadLog() {
+    $('#logT').innerHTML = '<tr><td colspan="5">⏳ جارٍ التحميل…</td></tr>';
+    MAAK.json('login_log', { days: +$('#logDays').value }).then(function (r) {
+      LOGD = r;
+      var nv = r.never || [], sn = r.staffNever || [];
+      $('#logK').innerHTML = '<div class="card" style="margin:0;padding:12px 14px"><b style="font-size:1.4rem;color:var(--p)">' + r.today.ok + '</b> <span style="color:var(--mut)">دخول ناجح اليوم</span></div>' +
+        '<div class="card" style="margin:0;padding:12px 14px"><b style="font-size:1.4rem;color:var(--bad)">' + r.today.fail + '</b> <span style="color:var(--mut)">محاولة فاشلة اليوم</span></div>' +
+        '<div class="card" style="margin:0;padding:12px 14px"><b style="font-size:1.4rem;color:var(--warn)">' + nv.length + '</b> <span style="color:var(--mut)">ولي أمر لم يدخل أبداً</span></div>';
+      $('#logLock').innerHTML = (r.locked || []).length ? '<div class="note r">🔒 مقفل مؤقتاً (١٥ دقيقة) بسبب محاولات خاطئة: <b>' + r.locked.map(E).join('، ') + '</b> — يُفتح تلقائياً، أو أعد تعيين كلمة المرور من «الحسابات».</div>' : '';
+      $('#logNever').innerHTML = (nv.length ? '<b style="color:var(--p)">أولياء الأمور (' + nv.length + ')</b><div class="row" style="margin:6px 0 12px">' + nv.map(function (x) { return '<span class="chip">' + E(x.name) + ' · ' + (x.program === 'dumaj' ? 'الدمج' : 'يسير') + '</span>'; }).join('') + '</div>' : '<div style="color:var(--ok);font-weight:800">✅ كل أولياء الأمور اللي عندهم رموز دخلوا</div>') +
+        (sn.length ? '<b style="color:var(--p)">الموظفون (' + sn.length + ')</b><div class="row" style="margin-top:6px">' + sn.map(function (x) { return '<span class="chip w">' + E(x.name) + '</span>'; }).join('') + '</div>' : '');
+      paintLog();
+    }).catch(function (e) { $('#logT').innerHTML = '<tr><td colspan="5" style="color:var(--bad)">❌ ' + E(e.message) + '</td></tr>'; });
+  }
+  $('#logR').onclick = loadLog; $('#logDays').onchange = loadLog; $('#logQ').oninput = paintLog;
+
+  // ---------------- النسخ الاحتياطية
+  var BKID = '';
+  function bkLabel(id) { var m = String(id).match(/^(\d{4})-(\d{2})-(\d{2})_(\d{2})(\d{2})$/); if (!m) return id; try { return new Intl.DateTimeFormat('ar-SA-u-nu-arab', { weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5])); } catch (e) { return id; } }
+  function loadBk() {
+    $('#bkT').innerHTML = '<tr><td colspan="4">⏳ جارٍ التحميل…</td></tr>';
+    MAAK.json('backup_list').then(function (r) {
+      $('#bkT').innerHTML = (r.list || []).map(function (b) {
+        return '<tr><td>' + E(bkLabel(b.id)) + '</td><td>' + (b.files != null ? b.files : '—') + '</td><td>' + (b.partial ? '<span class="chip w">غير مكتملة</span>' : b.kind === 'auto' ? '<span class="chip">تلقائي</span>' : '<span class="chip ok">يدوي</span>') + '</td><td>' + (b.partial ? '' : '<button class="btn l" data-bk="' + E(b.id) + '" style="padding:6px 12px">↩ استرجاع ملف</button>') + '</td></tr>';
+      }).join('') || '<tr><td colspan="4" style="color:var(--mut)">لا توجد نسخ بعد — اضغط «نسخة احتياطية الآن»</td></tr>';
+    }).catch(function (e) { $('#bkT').innerHTML = '<tr><td colspan="4" style="color:var(--bad)">❌ ' + E(e.message) + '</td></tr>'; });
+  }
+  $('#bkR').onclick = loadBk;
+  $('#bkNow').onclick = async function () {
+    var btn = this; btn.disabled = true; var id = '', done = 0;
+    try {
+      for (var i = 0; i < 60; i++) {
+        var r = await MAAK.json('backup', id ? { id: id } : {}); id = r.id; done += r.copied || 0;
+        $('#bkMsg').textContent = '⏳ ' + done + ' / ' + r.total + ' ملف…';
+        if (!r.remaining) { $('#bkMsg').textContent = '✅ تمت النسخة (' + r.total + ' ملف)'; break; }
+      }
+      loadBk();
+    } catch (e) { $('#bkMsg').textContent = '❌ ' + e.message; }
+    btn.disabled = false;
+  };
+  document.getElementById('bkT').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-bk]'); if (!b) return; BKID = b.dataset.bk;
+    $('#bkId').textContent = bkLabel(BKID); $('#bkFilesCard').style.display = ''; $('#bkF').innerHTML = ''; $('#bkQ').value = ''; $('#bkQ').focus();
+    $('#bkFilesCard').scrollIntoView({ behavior: 'smooth' });
+  });
+  function bkSearch() {
+    var q = ($('#bkQ').value || '').trim(); $('#bkF').innerHTML = '<tr><td>⏳</td></tr>';
+    MAAK.json('backup_files', { id: BKID, q: q }).then(function (r) {
+      $('#bkF').innerHTML = r.files.map(function (p) { return '<tr><td class="code" style="font-size:.82rem;letter-spacing:0">' + E(p) + '</td><td style="width:1%"><button class="btn w" data-rs="' + E(p) + '" style="padding:6px 12px">استرجاع</button></td></tr>'; }).join('') + (r.total > r.files.length ? '<tr><td colspan="2" style="color:var(--mut)">… ' + (r.total - r.files.length) + ' ملف آخر — ضيّق البحث</td></tr>' : '') || '<tr><td style="color:var(--mut)">لا نتائج</td></tr>';
+    }).catch(function (e) { $('#bkF').innerHTML = '<tr><td style="color:var(--bad)">❌ ' + E(e.message) + '</td></tr>'; });
+  }
+  $('#bkS').onclick = bkSearch; $('#bkQ').onkeydown = function (e) { if (e.key === 'Enter') bkSearch(); };
+  document.getElementById('bkF').addEventListener('click', function (e) {
+    var b = e.target.closest('[data-rs]'); if (!b) return;
+    if (!confirm('استرجاع «' + b.dataset.rs + '» من نسخة ' + bkLabel(BKID) + '؟\nالنسخة الحالية من الملف تُحفظ احتياطياً قبل الاستبدال.')) return;
+    b.disabled = true;
+    MAAK.json('backup_restore', { id: BKID, path: b.dataset.rs }).then(function () { b.textContent = '✅ تم'; }).catch(function (er) { b.disabled = false; alert('❌ ' + er.message); });
+  });
 
   loadAcc();
 })();

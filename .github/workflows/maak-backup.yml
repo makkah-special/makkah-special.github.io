@@ -1,0 +1,37 @@
+# نسخة احتياطية أسبوعية لبيانات مَعَاك في مخزن خاص (backups) — كل خميس ١١ مساءً بتوقيت الرياض
+name: maak-backup
+
+on:
+  schedule:
+    - cron: "7 20 * * 4"
+  workflow_dispatch:
+
+concurrency:
+  group: maak-backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: pyrxwqgapwjwhiskowhk
+    steps:
+      - name: Backup
+        run: |
+          set -e
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::SUPABASE_ACCESS_TOKEN missing"; exit 1; }
+          KEY=$(curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true" | jq -r '.[] | select(.name=="service_role") | .api_key' | head -1)
+          echo "::add-mask::$KEY"
+          test -n "$KEY" && [ "$KEY" != "null" ] || { echo "::error::could not read service key"; exit 1; }
+          FN="https://$PROJECT_REF.supabase.co/functions/v1/maak"
+          ID=""
+          for i in $(seq 1 60); do
+            BODY=$(jq -nc --arg id "$ID" '{action:"backup"} + (if $id=="" then {} else {id:$id} end)')
+            R=$(curl -s -X POST "$FN" -H "Content-Type: application/json" -H "x-maak-service: $KEY" --data "$BODY")
+            ID=$(echo "$R" | jq -r '.id // empty'); REM=$(echo "$R" | jq -r '.remaining // empty')
+            echo "round $i: id=$ID total=$(echo "$R" | jq -r '.total // "?"') copied=$(echo "$R" | jq -r '.copied // "?"') remaining=$REM"
+            [ -n "$ID" ] || { echo "::error::$(echo "$R" | jq -r '.error // "unexpected response"')"; exit 1; }
+            [ "$REM" = "0" ] && { echo "✅ backup $ID complete"; exit 0; }
+          done
+          echo "::error::backup did not finish"; exit 1
