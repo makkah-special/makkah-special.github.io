@@ -1,0 +1,216 @@
+/* منصة مَعَاك — طبقة الحماية في المتصفح
+   كل قراءة أو كتابة لبيانات Supabase (التخزين والجداول) تُحوَّل إلى بوابة الحماية (الدالة maak)
+   مع رمز جلسة المستخدم. الخادم هو من يقرر الصلاحية، فلا تكفي معرفة رابط الملف للوصول إليه.
+   يُحمَّل هذا الملف أول شيء في كل صفحة. */
+(function () {
+  var SB = 'https://pyrxwqgapwjwhiskowhk.supabase.co';
+  var FN = SB + '/functions/v1/maak';
+  var BUCKET = 'reports';
+  var KEY = 'mk_sess';
+  var origFetch = window.fetch.bind(window);
+
+  function sess() { try { var s = JSON.parse(sessionStorage.getItem(KEY) || 'null'); return s && s.token && (!s.exp || s.exp * 1000 > Date.now()) ? s : null; } catch (e) { return null; } }
+  function token() { var s = sess(); return s ? s.token : ''; }
+  function relogin() {
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
+    if (!/login\.html/.test(location.pathname) && !/[?&]embed=1/.test(location.search)) location.replace('login.html?exp=1');
+  }
+
+  async function call(action, data) {
+    var h = { 'Content-Type': 'application/json' }, t = token();
+    if (t) h['x-maak-token'] = t;
+    var r = await origFetch(FN, { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ action: action }, data || {})) });
+    if (r.status === 401) { var c = r.clone(); try { var j = await c.json(); if (j && j.relogin) relogin(); } catch (e) {} }
+    return r;
+  }
+  async function callJSON(action, data) {
+    var r = await call(action, data), j = null;
+    try { j = await r.json(); } catch (e) {}
+    if (!r.ok) { var err = new Error((j && j.error) || ('خطأ ' + r.status)); err.status = r.status; err.data = j; throw err; }
+    return j;
+  }
+
+  // ---------------------------------------------------------------- تحليل روابط Supabase
+  function parse(url) {
+    var u; try { u = new URL(url, location.href); } catch (e) { return null; }
+    if (u.origin !== SB) return null;
+    var p = decodeURIComponent(u.pathname), m;
+    if ((m = p.match(/^\/storage\/v1\/object\/list\/([^/]+)\/?(.*)$/))) return { kind: 'list', bucket: m[1], path: m[2] };
+    if ((m = p.match(/^\/storage\/v1\/object\/sign\/([^/]+)\/(.+)$/))) return { kind: 'sign', bucket: m[1], path: m[2], q: u.search };
+    if ((m = p.match(/^\/storage\/v1\/object\/upload\/sign\/([^/]+)\/(.+)$/))) return { kind: 'upsign', bucket: m[1], path: m[2], q: u.search };
+    if ((m = p.match(/^\/storage\/v1\/object\/(copy|move)$/))) return { kind: m[1] };
+    if ((m = p.match(/^\/storage\/v1\/object\/(?:public\/|authenticated\/)?([^/]+)\/?(.*)$/))) return { kind: 'obj', bucket: m[1], path: m[2] };
+    if ((m = p.match(/^\/rest\/v1\/([a-z_]+)$/))) return { kind: 'db', table: m[1], query: u.search.replace(/^\?/, '') };
+    if (/^\/functions\//.test(p)) return null;
+    return { kind: 'other' };
+  }
+  function isStorageUrl(url) { var p = parse(url); return !!(p && p.kind === 'obj' && p.bucket === BUCKET && p.path); }
+
+  function b64(buf) { var s = '', a = new Uint8Array(buf), n = 0x8000; for (var i = 0; i < a.length; i += n) s += String.fromCharCode.apply(null, a.subarray(i, i + n)); return btoa(s); }
+  async function bodyOf(body, ct) {
+    if (body == null) return { text: '' };
+    if (typeof body === 'string') return { text: body, contentType: ct };
+    if (body instanceof URLSearchParams) return { text: body.toString(), contentType: ct };
+    if (typeof FormData !== 'undefined' && body instanceof FormData) {
+      var f = null; body.forEach(function (v) { if (!f && v instanceof Blob) f = v; });
+      if (f) return bodyOf(f, ct || f.type);
+      return { text: '' };
+    }
+    if (body instanceof Blob) {
+      var type = ct || body.type || '';
+      if (/json|text/.test(type)) return { text: await body.text(), contentType: type };
+      return { blob: body, contentType: type || 'application/octet-stream' };
+    }
+    if (body instanceof ArrayBuffer || ArrayBuffer.isView(body)) return { blob: new Blob([body]), contentType: ct || 'application/octet-stream' };
+    return { text: String(body), contentType: ct };
+  }
+  function hdr(init, name) {
+    var h = init && init.headers; if (!h) return '';
+    if (typeof Headers !== 'undefined' && h instanceof Headers) return h.get(name) || '';
+    for (var k in h) if (k.toLowerCase() === name.toLowerCase()) return h[k];
+    return '';
+  }
+
+  async function putObject(path, init) {
+    var b = await bodyOf(init.body, hdr(init, 'content-type'));
+    if (b.blob) {
+      if (b.blob.size > 1024 * 1024) {
+        // الملفات الكبيرة ترفع مباشرة برابط رفع مؤقت يصدره الخادم بعد التحقق من الصلاحية
+        var j = await callJSON('upload_url', { path: path });
+        return origFetch(j.url, { method: 'PUT', headers: { 'Content-Type': b.contentType, 'x-upsert': 'true' }, body: b.blob });
+      }
+      return call('put', { path: path, base64: b64(await b.blob.arrayBuffer()), contentType: b.contentType });
+    }
+    return call('put', { path: path, text: b.text, contentType: b.contentType || (path.endsWith('.json') ? 'application/json' : 'text/plain') });
+  }
+
+  // ---------------------------------------------------------------- اعتراض fetch
+  window.fetch = async function (input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url) || String(input);
+    var p = parse(url);
+    if (!p || p.kind === 'other') return origFetch(input, init);
+    init = init || {};
+    if (typeof input !== 'string' && input instanceof Request && !init.method) init = { method: input.method, headers: input.headers, body: input.method === 'GET' || input.method === 'HEAD' ? undefined : await input.clone().blob() };
+    var method = String(init.method || 'GET').toUpperCase();
+    try {
+      if (p.kind === 'db') {
+        var body = null; if (init.body != null) { var t = (await bodyOf(init.body)).text; try { body = JSON.parse(t); } catch (e) { body = t; } }
+        return await call('db', { table: p.table, method: method, query: p.query, body: body, prefer: hdr(init, 'prefer') || undefined });
+      }
+      if (p.kind === 'list') {
+        var o = {}; try { o = JSON.parse((await bodyOf(init.body)).text || '{}'); } catch (e) {}
+        var pre = o.prefix != null ? o.prefix : p.path; delete o.prefix;
+        return await call('list', { prefix: (p.path && o.prefix == null && pre === p.path) ? p.path : pre, options: o });
+      }
+      if (p.kind === 'sign') {
+        var r = await call('sign', { path: p.path }); if (!r.ok) return r;
+        var j2 = await r.json();
+        return new Response(JSON.stringify({ signedURL: j2.url.replace(SB + '/storage/v1', ''), signedUrl: j2.url }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
+      if (p.kind === 'copy' || p.kind === 'move') {
+        var cj = {}; try { cj = JSON.parse((await bodyOf(init.body)).text || '{}'); } catch (e) {}
+        var src = await call('get', { path: cj.sourceKey }); if (!src.ok) return src;
+        var blob = await src.blob();
+        var put = await putObject(cj.destinationKey, { body: blob, headers: { 'content-type': blob.type } });
+        if (put.ok && p.kind === 'move') await call('delete', { paths: [cj.sourceKey] });
+        return put;
+      }
+      if (p.kind === 'obj') {
+        if (p.bucket !== BUCKET) return origFetch(input, init);
+        if (!p.path && method === 'DELETE') {
+          var dj = {}; try { dj = JSON.parse((await bodyOf(init.body)).text || '{}'); } catch (e) {}
+          return await call('delete', { paths: dj.prefixes || [] });
+        }
+        if (method === 'GET') return await call('get', { path: p.path });
+        if (method === 'HEAD') { var hr = await call('head', { path: p.path }); return new Response(null, { status: hr.status }); }
+        if (method === 'DELETE') return await call('delete', { paths: [p.path] });
+        if (method === 'POST' || method === 'PUT') return await putObject(p.path, init);
+      }
+      return origFetch(input, init);
+    } catch (e) {
+      return new Response(JSON.stringify({ error: e.message || 'تعذر الاتصال' }), { status: e.status || 503, headers: { 'Content-Type': 'application/json' } });
+    }
+  };
+
+  // ---------------------------------------------------------------- الصور والملفات المعروضة مباشرة بروابطها
+  var BLANK = 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+  var blobs = {};
+  async function blobUrl(url) {
+    var p = parse(url); if (!p) return null;
+    if (blobs[p.path]) return blobs[p.path];
+    var r = await call('get', { path: p.path }); if (!r.ok) return null;
+    var u = URL.createObjectURL(await r.blob()); blobs[p.path] = u; return u;
+  }
+  async function signedUrl(url) { var p = parse(url); if (!p) return url; try { var j = await callJSON('sign', { path: p.path }); return j.url; } catch (e) { return null; } }
+
+  var srcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src');
+  function fixImg(img, url) {
+    if (!isStorageUrl(url)) return false;
+    img.removeAttribute('src'); // بدون صورة مؤقتة حتى لا تنطلق أحداث load/error قبل وصول الصورة الحقيقية
+    blobUrl(url).then(function (u) {
+      if (u) srcDesc.set.call(img, u);
+      else { srcDesc.set.call(img, 'data:,'); } // يطلق onerror كما لو كان الملف غير موجود
+    });
+    return true;
+  }
+  Object.defineProperty(HTMLImageElement.prototype, 'src', {
+    configurable: true, enumerable: srcDesc.enumerable,
+    get: function () { return srcDesc.get.call(this); },
+    set: function (v) { if (!fixImg(this, String(v))) srcDesc.set.call(this, v); }
+  });
+  var setAttr = Element.prototype.setAttribute;
+  Element.prototype.setAttribute = function (n, v) {
+    if (this instanceof HTMLImageElement && String(n).toLowerCase() === 'src' && fixImg(this, String(v))) return;
+    return setAttr.call(this, n, v);
+  };
+  function scan(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('img[src*="/storage/v1/object/"]').forEach(function (img) { fixImg(img, img.getAttribute('src')); });
+    root.querySelectorAll('iframe[src*="/storage/v1/object/"],embed[src*="/storage/v1/object/"]').forEach(function (el) {
+      var s = el.getAttribute('src'); if (!isStorageUrl(s)) return; setAttr.call(el, 'src', 'about:blank');
+      signedUrl(s).then(function (u) { if (u) setAttr.call(el, 'src', u); });
+    });
+  }
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      if (m.type === 'attributes') { var el = m.target; if (el.tagName === 'IMG' && isStorageUrl(el.getAttribute('src'))) fixImg(el, el.getAttribute('src')); else if (/IFRAME|EMBED/.test(el.tagName)) scan(el.parentNode); }
+      else m.addedNodes.forEach(function (n) { if (n.nodeType === 1) { if (n.tagName === 'IMG') { if (isStorageUrl(n.getAttribute('src'))) fixImg(n, n.getAttribute('src')); } else scan(n); } });
+    });
+  }).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] });
+  document.addEventListener('DOMContentLoaded', function () { scan(document); });
+
+  // روابط الملفات (PDF وغيرها) تُفتح برابط مؤقت موقّع
+  function openSigned(url, target) {
+    var w = window.__mkOpen('', target || '_blank');
+    signedUrl(url).then(function (u) { if (!u) { if (w) w.close(); alert('الملف غير متاح أو لا تملك صلاحية فتحه'); return; } if (w) w.location.href = u; else location.href = u; });
+    return w;
+  }
+  window.__mkOpen = window.open.bind(window);
+  window.open = function (url, target, f) { if (url && isStorageUrl(String(url))) return openSigned(String(url), target); return window.__mkOpen(url, target, f); };
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    var href = a.getAttribute('href'); if (!isStorageUrl(href)) return;
+    e.preventDefault();
+    if (a.hasAttribute('download')) { blobUrl(href).then(function (u) { if (!u) return; var t = document.createElement('a'); t.href = u; t.download = a.getAttribute('download') || ''; document.body.appendChild(t); t.click(); t.remove(); }); return; }
+    openSigned(href, a.target || '_blank');
+  }, true);
+
+  // ---------------------------------------------------------------- واجهة للصفحات
+  window.MAAK = {
+    secure: true, fn: FN, call: call, json: callJSON, session: sess,
+    roles: function () { var s = sess(); return (s && s.user && s.user.roles) || []; },
+    can: function () { var r = this.roles(); if (r.indexOf('admin') >= 0) return true; for (var i = 0; i < arguments.length; i++) if (r.indexOf(arguments[i]) >= 0) return true; return false; },
+    support: function () { var s = sess(); return !!(s && s.support); },
+    relogin: relogin
+  };
+
+  // شريط وضع الدعم الفني
+  function supportBar() {
+    var s = sess(); if (!s || !s.support || /[?&]embed=1/.test(location.search)) return;
+    var b = document.createElement('div');
+    b.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2147483000;background:#B45309;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;font:800 13px Tajawal,Cairo,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3)';
+    b.innerHTML = '<span>🛠️ وضع الدعم الفني — تتصفح كـ: ' + String(s.as || s.u || s.p || '').replace(/[<>&]/g, '') + '</span><a href="support.html" style="background:#fff;color:#B45309;text-decoration:none;border-radius:999px;padding:5px 12px">↩ لوحة الدعم</a>';
+    document.body.appendChild(b);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', supportBar); else supportBar();
+})();
