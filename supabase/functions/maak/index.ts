@@ -220,6 +220,8 @@ async function canWrite(tok: Tok | null, path: string): Promise<boolean> {
     if (sup.some((p) => path.startsWith(p + "/"))) return true;
     if (sup.includes("yaseer") && /^[a-z0-9]+-\d+\.[a-z0-9]+$/i.test(path)) return true;
   }
+  // اضطرابات النطق واللغة: معلم البرنامج يعمل على مجلد speech/ كاملاً
+  if (has(tok, "teacher") && (tok.pr || []).includes("speech") && path.startsWith("speech/")) return true;
   if (has(tok, "teacher")) {
     if (new RegExp(`^curriculum/(dumaj|yaseer)/${tok.u}\\.json$`).test(path)) return true;
     if (/^(dumaj|yaseer)\/meeting-invites?\.json$/.test(path)) return true;
@@ -512,7 +514,7 @@ async function handle(req: Request): Promise<Response> {
         const rec: Staff = cur ? { ...cur } : { name: "", roles: [], programs: [], salt: "", hash: "" } as Staff;
         rec.name = String(x.name || rec.name || u);
         rec.roles = x.mergeRoles && cur ? Array.from(new Set([...(cur.roles || []), ...roles])) : roles;
-        const progs = (Array.isArray(x.programs) ? x.programs : rec.programs || []).filter((p: string) => PROGRAMS.includes(p as any));
+        const progs = (Array.isArray(x.programs) ? x.programs : rec.programs || []).filter((p: string) => [...PROGRAMS, "speech"].includes(p));
         rec.programs = x.mergeRoles && cur ? Array.from(new Set([...(cur.programs || []), ...progs])) : progs;
         if (Array.isArray(x.portfolioKeys)) rec.portfolioKeys = x.portfolioKeys.map(String);
         if (typeof x.disabled === "boolean") rec.disabled = x.disabled;
