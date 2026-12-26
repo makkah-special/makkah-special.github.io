@@ -35,7 +35,8 @@ jobs:
       - name: Secrets (created once, never printed)
         run: |
           set -e
-          LIST=$(supabase secrets list --project-ref "$PROJECT_REF" 2>/dev/null || true)
+          # لو تعذّرت قراءة القائمة نتوقف، حتى لا يُستبدل MAAK_SECRET الموجود بالخطأ
+          LIST=$(supabase secrets list --project-ref "$PROJECT_REF")
           ARGS=""
           if ! echo "$LIST" | grep -q "MAAK_SECRET"; then
             ARGS="$ARGS MAAK_SECRET=$(openssl rand -hex 32)"
@@ -44,11 +45,11 @@ jobs:
             echo "MAAK_SECRET: already set (kept)"
           fi
           ARGS="$ARGS MAAK_BOOTSTRAP_HASH=$(tr -d ' \n' < supabase/bootstrap.sha256)"
-          supabase secrets set --project-ref "$PROJECT_REF" $ARGS > /dev/null
+          supabase secrets set --yes --project-ref "$PROJECT_REF" $ARGS > /dev/null
           echo "secrets updated"
 
       - name: Deploy function
-        run: supabase functions deploy maak --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
+        run: supabase functions deploy maak --yes --project-ref "$PROJECT_REF" --no-verify-jwt --use-api
 
       - name: Health check
         run: |
