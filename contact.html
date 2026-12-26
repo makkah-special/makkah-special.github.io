@@ -6,6 +6,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 <meta charset="UTF-8">
+<script src="assets/js/maak-secure.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>خدمة المستفيد | مدرسة مكة المكرمة المتوسطة</title>
 <link rel="icon" type="image/png" href="mark.png">
@@ -223,10 +224,9 @@ function sendEmail() {
 var obs = new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting) e.target.classList.add('visible'); }); }, {threshold:0.08});
 document.querySelectorAll('.fade-in').forEach(function(el){ obs.observe(el); });
 </script>
-<script src="assets/js/roster.js"></script>
 <script>
 // عدد الطلاب يُقرأ من قوائم البرنامجين الحالية (بدون المتخرجين والمؤرشفين)
-['dumaj','yaseer'].forEach(function(p){Roster.load(p).then(function(l){var e=document.getElementById(p==='dumaj'?'cnt-dj':'cnt-ys');if(e&&l)e.textContent=l.length.toLocaleString('ar-SA');});});
+MAAK.json('counts').then(function(c){[['dumaj','cnt-dj'],['yaseer','cnt-ys']].forEach(function(x){var e=document.getElementById(x[1]);if(e&&c&&c[x[0]]!=null)e.textContent=Number(c[x[0]]).toLocaleString('ar-SA');});}).catch(function(){});
 </script>
 <script src="assets/js/common-ui.js" defer></script>
 </body>

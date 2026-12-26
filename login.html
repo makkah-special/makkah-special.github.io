@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script src="assets/js/maak-secure.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>تسجيل الدخول — منصة مَعَاك</title>
 <meta name="robots" content="noindex">
@@ -79,8 +80,8 @@ button,input{font:inherit}
 .progs input:focus-visible+span{outline:2px solid var(--p3);outline-offset:2px}
 .progs small{display:block;font-weight:600;color:var(--mut);font-size:.74rem;margin-top:1px}
 
-.otp{display:flex;gap:10px;direction:ltr;justify-content:center}
-.otp input{width:62px;height:62px;text-align:center;font-size:1.6rem;font-weight:900;border:1.5px solid var(--line);border-radius:14px;background:#fff;outline:none;color:var(--p);transition:.15s}
+.otp{display:flex;gap:8px;direction:ltr;justify-content:center}
+.otp input{width:54px;height:60px;text-align:center;font-size:1.6rem;font-weight:900;border:1.5px solid var(--line);border-radius:14px;background:#fff;outline:none;color:var(--p);transition:.15s}
 .otp input:focus{border-color:var(--p3);box-shadow:0 0 0 4px rgba(139,106,191,.15)}
 .hint{font-size:.82rem;color:var(--mut);text-align:center;margin-top:2px}
 
@@ -117,7 +118,8 @@ button,input{font:inherit}
   .card{margin:6px auto auto}
 }
 @media (max-width:480px){.seg button{font-size:.78rem;white-space:nowrap;padding:10px 2px}}
-@media (max-width:380px){.otp input{width:54px;height:56px}.seg button{font-size:.8rem}}
+@media (max-width:420px){.otp input{width:44px;height:52px;font-size:1.35rem}}
+@media (max-width:380px){.otp{gap:6px}.otp input{width:40px;height:50px}.seg button{font-size:.8rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -176,18 +178,20 @@ button,input{font:inherit}
       <form class="form" id="f-student" role="tabpanel" aria-labelledby="t-student" novalidate>
         <div class="fld"><span class="lbl">برنامج الطالب</span>
           <div class="progs">
-            <label><input type="radio" name="prog" value="dumaj"><span><i style="background:#EFE6FB">🧩</i><span>الدمج الفكري<small>التربية الفكرية</small></span></span></label>
+            <label><input type="radio" name="prog" value="dumaj"><span><i style="background:#EFE6FB">🧩</i><span>الدمج الفكري<small>الإعاقة الفكرية</small></span></span></label>
             <label><input type="radio" name="prog" value="yaseer"><span><i style="background:#E0F3EC">📘</i><span>يسير التعليمي<small>بطء التعلم</small></span></span></label>
           </div>
         </div>
         <div class="fld"><span class="lbl" id="otp-l">رمز الدخول</span>
           <div class="otp" role="group" aria-labelledby="otp-l">
-            <input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="الرقم الأول">
-            <input inputmode="numeric" maxlength="1" aria-label="الرقم الثاني">
-            <input inputmode="numeric" maxlength="1" aria-label="الرقم الثالث">
-            <input inputmode="numeric" maxlength="1" aria-label="الرقم الرابع">
+            <input inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="الرقم ١">
+            <input inputmode="numeric" maxlength="1" aria-label="الرقم ٢">
+            <input inputmode="numeric" maxlength="1" aria-label="الرقم ٣">
+            <input inputmode="numeric" maxlength="1" aria-label="الرقم ٤">
+            <input inputmode="numeric" maxlength="1" aria-label="الرقم ٥">
+            <input inputmode="numeric" maxlength="1" aria-label="الرقم ٦">
           </div>
-          <div class="hint">آخر ٤ أرقام من السجل المدني للطالب</div>
+          <div class="hint">رمز من ٦ أرقام في بطاقة ولي الأمر التي تسلّمتها من المدرسة</div>
         </div>
         <button class="go" type="submit"><span class="spin"></span><span class="t">دخول ملف الطالب</span></button>
       </form>
@@ -196,9 +200,9 @@ button,input{font:inherit}
       <form class="form" id="f-teacher" role="tabpanel" aria-labelledby="t-teacher" novalidate>
         <div class="fld"><label for="tu">اسم المستخدم</label>
           <div class="inp"><svg class="ic"><use href="#i-user"/></svg><input id="tu" class="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="اسم المستخدم"></div></div>
-        <div class="fld"><label for="tp">الرمز السري</label>
-          <div class="inp"><svg class="ic"><use href="#i-lock"/></svg><input id="tp" type="password" class="ltr" autocomplete="current-password" placeholder="••••"><button class="eye" type="button" aria-label="إظهار الرمز"><svg><use href="#i-eye"/></svg></button></div></div>
-        <div class="row"><label class="chk"><input type="checkbox" id="tr">تذكّر اسم المستخدم</label><a href="contact.html">نسيت الرمز؟</a></div>
+        <div class="fld"><label for="tp">كلمة المرور</label>
+          <div class="inp"><svg class="ic"><use href="#i-lock"/></svg><input id="tp" type="password" class="ltr" autocomplete="current-password" placeholder="••••••••"><button class="eye" type="button" aria-label="إظهار الرمز"><svg><use href="#i-eye"/></svg></button></div></div>
+        <div class="row"><label class="chk"><input type="checkbox" id="tr">تذكّر اسم المستخدم</label><a href="contact.html">نسيت كلمة المرور؟</a></div>
         <button class="go" type="submit"><span class="spin"></span><span class="t">دخول بوابة المعلمين</span></button>
       </form>
 
@@ -206,20 +210,29 @@ button,input{font:inherit}
       <form class="form" id="f-admin" role="tabpanel" aria-labelledby="t-admin" novalidate>
         <div class="fld"><label for="au">اسم المستخدم</label>
           <div class="inp"><svg class="ic"><use href="#i-user"/></svg><input id="au" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="اسم المستخدم"></div></div>
-        <div class="fld"><label for="ap">رمز الدخول</label>
-          <div class="inp"><svg class="ic"><use href="#i-lock"/></svg><input id="ap" type="password" class="ltr" autocomplete="current-password" placeholder="••••"><button class="eye" type="button" aria-label="إظهار الرمز"><svg><use href="#i-eye"/></svg></button></div></div>
+        <div class="fld"><label for="ap">كلمة المرور</label>
+          <div class="inp"><svg class="ic"><use href="#i-lock"/></svg><input id="ap" type="password" class="ltr" autocomplete="current-password" placeholder="••••••••"><button class="eye" type="button" aria-label="إظهار الرمز"><svg><use href="#i-eye"/></svg></button></div></div>
         <div class="row"><label class="chk"><input type="checkbox" id="ar">تذكّر اسم المستخدم</label><a href="contact.html">تحتاج مساعدة؟</a></div>
         <button class="go" type="submit"><span class="spin"></span><span class="t">دخول اللوحة</span></button>
       </form>
 
       <!-- تعيين رمز جديد (أول دخول) -->
       <form class="form" id="f-new" novalidate>
-        <div class="note"><svg><use href="#i-key"/></svg><span>هذا أول دخول لحسابك. اختر رمزاً خاصاً بك (٤ أحرف أو أرقام على الأقل). سيتوقف الرمز الأولي بعد الحفظ.</span></div>
-        <div class="fld"><label for="np">الرمز الجديد</label>
+        <div class="note"><svg><use href="#i-key"/></svg><span id="new-note">هذا أول دخول لحسابك. اختر كلمة مرور خاصة بك (٨ أحرف على الأقل). كلمة المرور المؤقتة تتوقف بعد الحفظ.</span></div>
+        <div class="fld"><label for="np">كلمة المرور الجديدة</label>
           <div class="inp"><svg class="ic"><use href="#i-lock"/></svg><input id="np" type="password" class="ltr" autocomplete="new-password"><button class="eye" type="button" aria-label="إظهار الرمز"><svg><use href="#i-eye"/></svg></button></div></div>
-        <div class="fld"><label for="np2">تأكيد الرمز</label>
+        <div class="fld"><label for="np2">تأكيدها</label>
           <div class="inp"><svg class="ic"><use href="#i-lock"/></svg><input id="np2" type="password" class="ltr" autocomplete="new-password"></div></div>
-        <button class="go" type="submit"><span class="spin"></span><span class="t">حفظ الرمز والدخول</span></button>
+        <button class="go" type="submit"><span class="spin"></span><span class="t">حفظ والدخول</span></button>
+      </form>
+      <!-- الإعداد لأول مرة -->
+      <form class="form" id="f-setup" novalidate>
+        <div class="note"><svg><use href="#i-key"/></svg><span>إعداد المنصة لأول مرة: أنشئ حساب مدير المنصة (الدعم الفني). يُستخدم رمز الإعداد مرة واحدة فقط.</span></div>
+        <div class="fld"><label for="sc">رمز الإعداد</label><div class="inp"><svg class="ic"><use href="#i-key"/></svg><input id="sc" class="ltr" autocomplete="off"></div></div>
+        <div class="fld"><label for="sn">الاسم</label><div class="inp"><svg class="ic"><use href="#i-user"/></svg><input id="sn" value="سعد سالم الزهراني"></div></div>
+        <div class="fld"><label for="su">اسم المستخدم</label><div class="inp"><svg class="ic"><use href="#i-user"/></svg><input id="su" class="ltr" value="saad.z" autocapitalize="off"></div></div>
+        <div class="fld"><label for="sp">كلمة المرور (١٢ حرفاً أو أكثر)</label><div class="inp"><svg class="ic"><use href="#i-lock"/></svg><input id="sp" type="password" class="ltr" autocomplete="new-password"><button class="eye" type="button" aria-label="إظهار"><svg><use href="#i-eye"/></svg></button></div></div>
+        <button class="go" type="submit"><span class="spin"></span><span class="t">إنشاء الحساب</span></button>
       </form>
     </div>
 
@@ -227,10 +240,8 @@ button,input{font:inherit}
   </section>
 </main>
 
-<script src="assets/js/pin-check.js"></script>
 <script>
 (function () {
-  var SB = 'https://pyrxwqgapwjwhiskowhk.supabase.co';
   var Q = new URLSearchParams(location.search);
   var TABS = ['student', 'teacher', 'admin'];
   var LEAD_PAGE = { principal: 'principal-dashboard.html', supervisor: 'supervisor.html', head: 'section-head.html' };
@@ -267,90 +278,134 @@ button,input{font:inherit}
   // خانات رمز الطالب
   var otp = $$('.otp input');
   otp.forEach(function (inp, i) {
-    inp.addEventListener('input', function () { inp.value = inp.value.replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).slice(-1); if (inp.value && otp[i + 1]) otp[i + 1].focus(); if (otp.every(function (x) { return x.value; })) $('#f-student').requestSubmit ? $('#f-student').requestSubmit() : null; });
+    inp.addEventListener('input', function () { inp.value = inp.value.replace(/[^0-9٠-٩]/g, '').replace(/[٠-٩]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(d); }).slice(-1); if (inp.value && otp[i + 1]) otp[i + 1].focus(); if (otp.every(function (x) { return x.value; }) && $('#f-student').requestSubmit) $('#f-student').requestSubmit(); });
     inp.addEventListener('keydown', function (e) { if (e.key === 'Backspace' && !inp.value && otp[i - 1]) { otp[i - 1].focus(); otp[i - 1].value = ''; } });
-    inp.addEventListener('paste', function (e) { var t = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '').slice(0, 4); if (!t) return; e.preventDefault(); otp.forEach(function (x, k) { x.value = t[k] || ''; }); (otp[Math.min(t.length, 3)]).focus(); if (t.length === 4) $('#f-student').requestSubmit && $('#f-student').requestSubmit(); });
+    inp.addEventListener('paste', function (e) { var t = (e.clipboardData || window.clipboardData).getData('text').replace(/[^0-9]/g, '').slice(0, 6); if (!t) return; e.preventDefault(); otp.forEach(function (x, k) { x.value = t[k] || ''; }); (otp[Math.min(t.length, 5)]).focus(); if (t.length === 6) $('#f-student').requestSubmit && $('#f-student').requestSubmit(); });
     inp.addEventListener('focus', function () { inp.select(); });
   });
   $$('input[name=prog]').forEach(function (r) { r.addEventListener('change', function () { LS.set('mk_last_prog', r.value); otp[0].focus(); }); });
 
-  function go(sess, url) { sess.t = Date.now(); try { sessionStorage.setItem('mk_sess', JSON.stringify(sess)); } catch (e) {} location.href = url; }
+  // ===================== الدخول عبر بوابة الحماية =====================
+  function save(sess) { try { sessionStorage.setItem('mk_sess', JSON.stringify(sess)); } catch (e) {} }
   function hashFor(page) { var to = Q.get('to') || ''; return to.split('#')[0] === page && to.indexOf('#') > 0 ? to.slice(to.indexOf('#')) : ''; }
+  function fail(form, e, field) { busy(form, false); if (field) { field.value = ''; field.focus(); } msg(e && e.message ? e.message : 'تعذّر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى'); }
+  var ALIAS = { 'مدير': 'principal', 'مدير المدرسه': 'principal', 'principal': 'principal', 'مشرف': 'supervisor', 'مشرف ذوي الاعاقه': 'supervisor', 'supervisor': 'supervisor', 'رئيس': 'section.head', 'رئيس القسم': 'section.head', 'رئيس قسم ذوي الاعاقه': 'section.head' };
+  var N = function (x) { return String(x || '').trim().toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').replace(/^ال/, ''); };
+  function leadOf(roles) {
+    if (roles.indexOf('principal') >= 0) return 'principal';
+    if (roles.indexOf('general_supervisor') >= 0) return 'supervisor';
+    if (roles.indexOf('section_head') >= 0) return 'head';
+    if (roles.indexOf('admin') >= 0) return 'admin';
+    return null;
+  }
+  function finishStaff(r, tab, typed) {
+    var u = r.user, roles = u.roles || [];
+    if (tab === 'teacher') {
+      if (roles.indexOf('teacher') < 0) throw new Error('هذا الحساب ليس حساب معلم — ادخل من تبويب «الإدارة والإشراف»');
+      save({ kind: 'teacher', u: u.username, user: u, token: r.token, exp: r.exp, t: Date.now() });
+      location.href = 'teachers-portal.html'; return;
+    }
+    var role = leadOf(roles);
+    if (!role) throw new Error('هذا حساب معلم — ادخل من تبويب «المعلم»');
+    save({ kind: 'lead', role: role, u: u.username, user: u, token: r.token, exp: r.exp, t: Date.now() });
+    location.href = { principal: 'principal-dashboard.html', supervisor: 'supervisor.html', head: 'section-head.html', admin: 'support.html' }[role];
+  }
+  var pending = null;
+  async function staffLogin(form, tab, username, password, field) {
+    busy(form, true);
+    try {
+      var r = await MAAK.json('staff_login', { username: username, password: password });
+      if (r.user.mustChange) { busy(form, false); pending = { r: r, tab: tab, old: password }; save({ kind: 'pending', token: r.token, exp: r.exp, t: Date.now() }); return showNew(); }
+      finishStaff(r, tab);
+    } catch (e) {
+      if (tab === 'teacher') { try { sessionStorage.setItem('mk_try_u', JSON.stringify({ tab: 'teacher', u: username })); } catch (x) {} }
+      fail(form, e, field);
+    }
+  }
 
   // ولي الأمر
-  $('#f-student').addEventListener('submit', function (e) {
+  $('#f-student').addEventListener('submit', async function (e) {
     e.preventDefault(); msg('');
-    var pr = $('input[name=prog]:checked'), p = otp.map(function (x) { return x.value; }).join('');
+    var form = this, pr = $('input[name=prog]:checked'), code = otp.map(function (x) { return x.value; }).join('');
     if (!pr) return msg('اختر برنامج الطالب أولاً');
-    if (p.length !== 4) { msg('أدخل رمز الدخول المكوّن من ٤ أرقام'); return otp[p.length].focus(); }
-    busy(this, true); var page = STU_PAGE[pr.value];
-    go({ kind: 'student', prog: pr.value, p: p }, page + hashFor(page));
+    if (code.length !== 6) { msg('أدخل رمز الدخول المكوّن من ٦ أرقام'); return otp[code.length].focus(); }
+    busy(form, true);
+    try {
+      var r = await MAAK.json('parent_login', { program: pr.value, code: code });
+      save({ kind: 'student', prog: r.program, p: r.key, token: r.token, exp: r.exp, t: Date.now() });
+      var page = STU_PAGE[r.program]; location.href = page + hashFor(page);
+    } catch (err) { busy(form, false); otp.forEach(function (x) { x.value = ''; }); otp[0].focus(); msg(err.message || 'تعذّر الاتصال بالخادم'); }
   });
 
   // المعلم
   $('#f-teacher').addEventListener('submit', function (e) {
     e.preventDefault(); msg('');
-    var u = $('#tu').value.trim().toLowerCase(), p = $('#tp').value.trim();
-    if (!u || !p) return msg('أدخل اسم المستخدم والرمز السري');
+    var u = $('#tu').value.trim().toLowerCase(), p = $('#tp').value;
+    if (!u || !p) return msg('أدخل اسم المستخدم وكلمة المرور');
     LS.set('mk_last_tu', $('#tr').checked ? u : null);
-    busy(this, true); go({ kind: 'teacher', u: u, p: p }, 'teachers-portal.html');
+    staffLogin(this, 'teacher', u, p, $('#tp'));
   });
 
-  // الإدارة والإشراف: النظام يتعرّف على الحساب ويفتح لوحته
-  var get = function (f) { return fetch(SB + '/storage/v1/object/public/reports/' + f + '?t=' + Date.now()).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }); };
-  var N = function (x) { return String(x || '').trim().toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').replace(/^ال/, ''); };
-  $('#f-admin').addEventListener('submit', async function (e) {
+  // الإدارة والإشراف
+  $('#f-admin').addEventListener('submit', function (e) {
     e.preventDefault(); msg('');
-    var form = this, u = $('#au').value.trim(), p = $('#ap').value;
-    if (!u || !p) return msg('أدخل اسم المستخدم ورمز الدخول');
-    busy(form, true);
-    var un = N(u), ul = u.toLowerCase(), role = null, first = false;
-    var isP = ['مدير', 'مدير المدرسه', 'principal'].indexOf(un) >= 0, isS = ['مشرف', 'مشرف ذوي الاعاقه', 'supervisor'].indexOf(un) >= 0, isH = ['رئيس', 'رئيس القسم', 'رئيس قسم ذوي الاعاقه'].indexOf(un) >= 0;
-    try {
-      var ha = await get('section-head-account.json'), hu = isH ? ((ha && ha.user) || 'section.head') : u;
-      var h = await PinCheck.checkAccount('section-head-account.json', hu, p);
-      if (h.ok) role = 'head'; else if (h.missing && hu === 'section.head' && p === 'sh2024') { role = 'head'; first = true; }
-      if (role === 'head') u = hu;
-      if (!role) {
-        var pa = await get('principal-account.json');
-        if (isP || ul === String((pa && pa.user) || 'principal').toLowerCase()) { var r = await PinCheck.checkAccount('principal-account.json', null, p); if (r.ok) role = 'principal'; else if (r.missing && p === '9999') { role = 'principal'; first = true; } }
-      }
-      if (!role) { var sc = await get('supervisor-config.json'); if (sc && sc.pin && (isS || ul === String(sc.user || 'supervisor').toLowerCase()) && p === String(sc.pin)) role = 'supervisor'; }
-    } catch (err) { busy(form, false); return msg('تعذّر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى'); }
-    if (!role) { busy(form, false); $('#ap').value = ''; $('#ap').focus(); return msg('اسم المستخدم أو رمز الدخول غير صحيح'); }
-    LS.set('mk_last_au', $('#ar').checked ? $('#au').value.trim() : null);
-    if (first) { busy(form, false); pendingNew = { role: role, u: u }; return showNew(); }
-    go({ kind: 'lead', role: role, u: u, p: p }, LEAD_PAGE[role]);
+    var typed = $('#au').value.trim(), p = $('#ap').value;
+    if (!typed || !p) return msg('أدخل اسم المستخدم وكلمة المرور');
+    LS.set('mk_last_au', $('#ar').checked ? typed : null);
+    staffLogin(this, 'admin', ALIAS[N(typed)] || ALIAS[typed.toLowerCase()] || typed.toLowerCase(), p, $('#ap'));
   });
 
+  // تغيير كلمة المرور المؤقتة عند أول دخول
   function showNew() {
     $('#seg').style.display = 'none'; $$('.form').forEach(function (f) { f.classList.toggle('on', f.id === 'f-new'); });
-    $('#h').textContent = 'تعيين رمز جديد'; $('#lead').textContent = pendingNew.role === 'principal' ? 'حساب مدير المدرسة' : 'حساب رئيس قسم ذوي الإعاقة';
+    $('#h').textContent = 'كلمة مرور جديدة'; $('#lead').textContent = pending && pending.r.user.name ? pending.r.user.name : '';
     setTimeout(function () { $('#np').focus(); }, 30);
   }
   $('#f-new').addEventListener('submit', async function (e) {
     e.preventDefault(); msg('');
-    var a = $('#np').value.trim(), b = $('#np2').value.trim();
-    if (a.length < 4) return msg('الرمز قصير — ٤ أحرف أو أرقام على الأقل');
-    if (a === '9999' || a === 'sh2024') return msg('اختر رمزاً مختلفاً عن الرمز الأولي');
-    if (a !== b) return msg('الرمزان غير متطابقين');
-    busy(this, true);
-    var file = pendingNew.role === 'principal' ? 'principal-account.json' : 'section-head-account.json';
-    var ok = await PinCheck.setAccount(file, pendingNew.role === 'principal' ? null : pendingNew.u, a);
-    if (!ok) { busy(this, false); return msg('تعذّر حفظ الرمز، حاول مرة أخرى'); }
-    msg('تم حفظ رمزك الجديد', true);
-    go({ kind: 'lead', role: pendingNew.role, u: pendingNew.u, p: a }, LEAD_PAGE[pendingNew.role]);
+    var a = $('#np').value, b = $('#np2').value, form = this;
+    if (a.length < 8) return msg('كلمة المرور قصيرة — ٨ أحرف على الأقل');
+    if (a !== b) return msg('كلمتا المرور غير متطابقتين');
+    if (!pending) return show('student');
+    busy(form, true);
+    try {
+      var r = await MAAK.json('change_password', { old: pending.old, new: a });
+      pending.r.token = r.token; pending.r.user.mustChange = false;
+      msg('تم حفظ كلمة المرور الجديدة', true);
+      finishStaff(pending.r, pending.tab);
+    } catch (err) { fail(form, err); }
+  });
+
+  // الإعداد لأول مرة (login.html?setup)
+  $('#f-setup').addEventListener('submit', async function (e) {
+    e.preventDefault(); msg('');
+    var form = this, code = $('#sc').value.trim(), name = $('#sn').value.trim(), u = $('#su').value.trim().toLowerCase(), p = $('#sp').value;
+    if (!code || !u || p.length < 12) return msg('أكمل البيانات — كلمة المرور ١٢ حرفاً على الأقل');
+    busy(form, true);
+    try {
+      await MAAK.json('bootstrap', { code: code, username: u, name: name, password: p });
+      var r = await MAAK.json('staff_login', { username: u, password: p });
+      save({ kind: 'lead', role: 'admin', u: u, user: r.user, token: r.token, exp: r.exp, t: Date.now() });
+      location.href = 'support.html?first=1';
+    } catch (err) { fail(form, err); }
   });
 
   // الحالة الأولى من الرابط
   var lp = Q.get('prog') || LS.get('mk_last_prog'); if (lp) { var rr = $('input[name=prog][value="' + lp + '"]'); if (rr) rr.checked = true; }
   var tu = LS.get('mk_last_tu'); if (tu) { $('#tu').value = tu; $('#tr').checked = true; }
   var au = LS.get('mk_last_au'); if (au) { $('#au').value = au; $('#ar').checked = true; }
-  var t0 = Q.get('tab'); if (!t0) { var to = (Q.get('to') || '').split('#')[0]; t0 = /students/.test(to) ? 'student' : /teachers|admin-|attendance/.test(to) ? 'teacher' : /principal|supervisor|section-head/.test(to) ? 'admin' : 'student'; }
-  show(t0);
-  if (Q.get('err')) msg(t0 === 'student' ? 'رمز الدخول غير صحيح، تأكد من آخر ٤ أرقام من السجل المدني' : t0 === 'teacher' ? 'اسم المستخدم أو الرمز السري غير صحيح' : 'تعذّر فتح اللوحة، سجّل الدخول مرة أخرى');
-  else if (Q.get('out')) msg('تم تسجيل الخروج بنجاح', true);
-  else if (Q.get('exp')) msg('انتهت الجلسة، سجّل الدخول مرة أخرى');
+  if (Q.get('err')) { try { var tr = JSON.parse(sessionStorage.getItem('mk_try_u') || 'null'); if (tr && tr.u && tr.tab === 'teacher') $('#tu').value = tr.u; } catch (e) {} }
+  try { sessionStorage.removeItem('mk_try_u'); } catch (e) {}
+  if (Q.has('setup')) {
+    $('#seg').style.display = 'none'; $$('.form').forEach(function (f) { f.classList.toggle('on', f.id === 'f-setup'); });
+    $('#h').textContent = 'إعداد المنصة'; $('#lead').textContent = 'خطوة واحدة لمرة واحدة';
+  } else {
+    var t0 = Q.get('tab'); if (!t0) { var to = (Q.get('to') || '').split('#')[0]; t0 = /students/.test(to) ? 'student' : /teachers|admin-|attendance/.test(to) ? 'teacher' : /principal|supervisor|section-head|support/.test(to) ? 'admin' : 'student'; }
+    show(t0);
+    if (Q.get('err')) msg(t0 === 'student' ? 'انتهت الجلسة أو تعذّر فتح الملف، سجّل الدخول مرة أخرى' : t0 === 'teacher' ? 'تعذّر فتح البوابة، سجّل الدخول مرة أخرى' : 'تعذّر فتح اللوحة، سجّل الدخول مرة أخرى');
+    else if (Q.get('out')) msg('تم تسجيل الخروج بنجاح', true);
+    else if (Q.get('exp')) msg('انتهت الجلسة، سجّل الدخول مرة أخرى');
+  }
   try { sessionStorage.removeItem('mk_sess'); } catch (e) {}
 })();
 </script>

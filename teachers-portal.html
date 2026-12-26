@@ -11,6 +11,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 <meta charset="UTF-8">
+<script src="assets/js/maak-secure.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -563,7 +564,7 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
 
     <!-- ===== المنهج الدراسي (الدمج الفكري) ===== -->
     <div class="tab-pane" id="main-tab-dcur">
-      <div class="s-card"><div class="s-card-head"><span>📚 المنهج الدراسي — التربية الفكرية للمرحلة المتوسطة</span></div><div class="s-card-body" id="dcur-host"></div></div>
+      <div class="s-card"><div class="s-card-head"><span>📚 منهج الدمج الفكري للمرحلة المتوسطة</span></div><div class="s-card-body" id="dcur-host"></div></div>
     </div>
 
     <!-- ===== جدولي ===== -->
@@ -820,15 +821,15 @@ const PROGRAM_INFO = {
 // قاعدة بيانات المعلمين (موحّدة للبرنامجين)
 // ===================================================
 const TEACHERS = {
-  "m.suhayymi": { name:"محمد أحمد السهيمي",   pin:"1234", role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"س",  isSupervisor:false },
-  "z.qarni":    { name:"زين العابدين القرني", pin:"6789", role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"ز",  isSupervisor:false },
-  "a.ghamdi":   { name:"علي سعيد الغامدي",    pin:"3456", role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"غ",  isSupervisor:false },
-  "a.malki":    { name:"علي محمد المالكي",    pin:"4567", role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"م",  isSupervisor:false },
-  "h.ulyani":   { name:"حسن علي العلياني",    pin:"5678", role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"ع",  isSupervisor:false },
+  "m.suhayymi": { name:"محمد أحمد السهيمي",   role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"س",  isSupervisor:false },
+  "z.qarni":    { name:"زين العابدين القرني", role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"ز",  isSupervisor:false },
+  "a.ghamdi":   { name:"علي سعيد الغامدي",    role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"غ",  isSupervisor:false },
+  "a.malki":    { name:"علي محمد المالكي",    role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"م",  isSupervisor:false },
+  "h.ulyani":   { name:"حسن علي العلياني",    role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"ع",  isSupervisor:false },
 
-  "h.kubaishi": { name:"حسين منصور الكبيشي",  pin:"1111", role:"معلم ذوي الإعاقة — يسير",         program:"yaseer", avatar:"ك",  isSupervisor:false },
-  "saad.z":     { name:"سعد سالم الزهراني",   pin:"2222", role:"مشرف برنامج يسير التعليمي",      program:"yaseer", avatar:"ز",  isSupervisor:true  },
-  "r.malki":    { name:"رامي المالكي",        pin:"3333", role:"معلم ذوي الإعاقة — يسير",         program:"yaseer", avatar:"ر",  isSupervisor:false },
+  "h.kubaishi": { name:"حسين منصور الكبيشي",  role:"معلم ذوي الإعاقة — يسير",         program:"yaseer", avatar:"ك",  isSupervisor:false },
+  "saad.z":     { name:"سعد سالم الزهراني",   role:"مشرف برنامج يسير التعليمي",      program:"yaseer", avatar:"ز",  isSupervisor:true  },
+  "r.malki":    { name:"رامي المالكي",        role:"معلم ذوي الإعاقة — يسير",         program:"yaseer", avatar:"ر",  isSupervisor:false },
 };
 
 // ===================================================
@@ -949,7 +950,10 @@ function doLogin() {
   const t = TEACHERS[username];
 
   if (t && t.disabled) { errEl.textContent = '⚠️ هذا الحساب موقوف (المعلم منقول). تواصل مع إدارة القسم.'; errEl.classList.add('show'); return; }
-  if (!t || t.pin !== pin) {
+  // الدخول يتحقق منه الخادم؛ الصفحة تقبل فقط الحساب الموقَّع في جلسة هذا التبويب
+  const ses = window.MAAK && MAAK.session();
+  const okSes = !!(ses && ses.kind === 'teacher' && ses.u === username);
+  if (!t || !okSes) {
     if (errEl.dataset.def) errEl.textContent = errEl.dataset.def; else errEl.dataset.def = errEl.textContent;
     errEl.classList.add('show');
     document.getElementById('pin-input').classList.add('error');
@@ -2574,7 +2578,7 @@ function dgPlacementBanner() {
 }
 function renderDiagEditor() {
   const box = document.getElementById('diag-content');
-  { const hd = box && box.parentElement.querySelector('.s-card-head span'); if (hd) hd.textContent = (currentDetail && currentDetail.program === 'dumaj') ? '🧪 تقييم الأداء الحالي — من مناهج التربية الفكرية' : '🧪 اختبار تحديد مستوى الأداء الحالي'; }
+  { const hd = box && box.parentElement.querySelector('.s-card-head span'); if (hd) hd.textContent = (currentDetail && currentDetail.program === 'dumaj') ? '🧪 تقييم الأداء الحالي — من منهج الدمج الفكري' : '🧪 اختبار تحديد مستوى الأداء الحالي'; }
   if (box && currentDetail && currentDetail.program === 'dumaj' && window.DJT) { DJT.renderAssess(box); return; }
   if (!box || !window.DIAG || !currentDetail) return;
   DG_DRAFT = dgState();

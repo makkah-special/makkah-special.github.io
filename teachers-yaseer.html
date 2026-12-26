@@ -15,6 +15,7 @@
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 <meta charset="UTF-8">
+<script src="assets/js/maak-secure.js"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -285,7 +286,7 @@ body.embed-mode .portal{ padding-top:10px !important; }
           <span class="badge badge-green" id="t-entries-badge">0 إنجاز</span>
         </div>
       </div>
-      <button class="btn-logout" onclick="doLogout()">🚪 خروج</button>
+      <a class="btn-logout" href="teachers-portal.html" style="text-decoration:none">↩ بوابة المعلمين</a>
     </div>
 
     <div class="stats-row">
@@ -623,7 +624,7 @@ async function sbSet(key, data) {
 // ============================================================
 const TEACHERS = {
   "حسين منصور الكبيشي": {
-    pin:"1111", role:"معلم ذوي الإعاقة — برنامج يسير التعليمي", avatar:"حك",
+    role:"معلم ذوي الإعاقة — برنامج يسير التعليمي", avatar:"حك",
     profile:{name:"حسين منصور الكبيشي",major:"تربية خاصة",degree:"بكالوريوس",exp:"8",
       email:"h.kubaishi@school.edu.sa",phone:"0541112001",
       bio:"معلم ذوي الإعاقة متخصص في دعم طلاب البطء التعليمي وتطوير خطط التدخل الفردية.",
@@ -635,7 +636,7 @@ const TEACHERS = {
     witnesses:[]
   },
   "سعد سالم الزهراني": {
-    pin:"2222", role:"مشرف برنامج يسير التعليمي", avatar:"سز",
+    role:"مشرف برنامج يسير التعليمي", avatar:"سز",
     profile:{name:"سعد سالم الزهراني",major:"إدارة تربوية",degree:"بكالوريوس",exp:"10",
       email:"saad.z@school.edu.sa",phone:"0542223002",
       bio:"مشرف برنامج يسير التعليمي ومطوّر المنصة الرقمية لقسم ذوي الإعاقة.",
@@ -653,7 +654,7 @@ const TEACHERS = {
     witnesses:[]
   },
   "رامي المالكي": {
-    pin:"3333", role:"معلم ذوي الإعاقة — برنامج يسير التعليمي", avatar:"رم",
+    role:"معلم ذوي الإعاقة — برنامج يسير التعليمي", avatar:"رم",
     profile:{name:"رامي المالكي",major:"تربية خاصة",degree:"بكالوريوس",exp:"",
       email:"",phone:"",bio:"معلم ذوي الإعاقة في برنامج يسير التعليمي.",
       students:"",subjects:"اللغة العربية، الرياضيات",photo:null},
@@ -745,7 +746,7 @@ async function openPortal(t) {
   // Avatar click
   document.getElementById('avatar-wrap').onclick = () => document.getElementById('avatar-file').click();
 }
-function doLogout() {
+function doLogout() { location.href = "teachers-portal.html"; return;
   currentTeacher = null;
   document.getElementById('portal').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
