@@ -257,6 +257,22 @@ function stripLegacy(path: string, data: any) {
   return data;
 }
 
+// قائمة كل الملفات في مخزن (مع تاريخ آخر تعديل)
+async function listTree(bucket: string, root: string) {
+  const files: { path: string; updated: string }[] = [], queue = [root];
+  while (queue.length) {
+    const pre = queue.shift() as string;
+    for (let off = 0; ; off += 1000) {
+      const r = await fetch(`${SB_URL}/storage/v1/object/list/${bucket}`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ prefix: pre, limit: 1000, offset: off, sortBy: { column: "name", order: "asc" } }) });
+      if (!r.ok) return files;
+      const items: any[] = await r.json();
+      for (const e of items) { const full = pre ? pre + "/" + e.name : e.name; if (e.id === null || e.id === undefined) queue.push(full); else files.push({ path: full, updated: e.updated_at || e.created_at || "" }); }
+      if (items.length < 1000) break;
+    }
+  }
+  return files;
+}
+
 // ------------------------------------------------------------------ الإجراءات
 async function handle(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
@@ -569,6 +585,37 @@ async function handle(req: Request): Promise<Response> {
         }));
       }
       return J(req, { total: src.length, done: src.length - todo.length + batch.length - failed.length, remaining: todo.length - batch.length, failed: failed.slice(0, 10), failedCount: failed.length });
+    }
+    case "bucket_migrate": {
+      // نقل بيانات مَعَاك إلى مخزن خاص مستقل (maak) مع ترك بوابة المدرسة في المخزن العام كما هي
+      if (!tok || !has(tok)) return J(req, { error: "هذا الإجراء لمدير المنصة فقط" }, 403);
+      const SRC = "reports", DEST = String(b.dest || "maak"), SKIP = /^school-portal\//;
+      if (DEST === SRC) return J(req, { error: "المخزن الهدف لازم يختلف" }, 400);
+      await fetch(`${SB_URL}/storage/v1/bucket`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ id: DEST, name: DEST, public: false }) });
+      const src = (await listTree(SRC, "")).filter((x) => !SKIP.test(x.path));
+      const dst = new Map((await listTree(DEST, "")).map((x) => [x.path, x.updated] as [string, string]));
+      const todo = src.filter((x) => !dst.has(x.path) || (b.refresh && x.updated > (dst.get(x.path) || "")));
+      const batch = todo.slice(0, 150), failed: string[] = [];
+      for (let i = 0; i < batch.length; i += 8) {
+        await Promise.all(batch.slice(i, i + 8).map(async (x) => {
+          if (dst.has(x.path)) await fetch(`${SB_URL}/storage/v1/object/${DEST}`, { method: "DELETE", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [x.path] }) });
+          const r = await fetch(`${SB_URL}/storage/v1/object/copy`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ bucketId: SRC, sourceKey: x.path, destinationBucket: DEST, destinationKey: x.path }) });
+          if (!r.ok && r.status !== 409) failed.push(x.path + " (" + r.status + ")");
+        }));
+      }
+      return J(req, { bucket: BUCKET, total: src.length, remaining: todo.length - batch.length + failed.length, copied: batch.length - failed.length, failed: failed.slice(0, 10) });
+    }
+    case "bucket_purge_public": {
+      // بعد التحويل للمخزن الخاص: حذف نسخ ملفات مَعَاك من المخزن العام (عدا بوابة المدرسة). يتأكد أولاً أن كل ملف موجود في المخزن الخاص.
+      if (!tok || !has(tok)) return J(req, { error: "هذا الإجراء لمدير المنصة فقط" }, 403);
+      if (BUCKET === "reports") return J(req, { error: "حوّل الدالة للمخزن الخاص أولاً" }, 400);
+      const SRC = "reports", SKIP = /^school-portal\//;
+      const src = (await listTree(SRC, "")).filter((x) => !SKIP.test(x.path));
+      const have = new Set((await listTree(BUCKET, "")).map((x) => x.path));
+      const ready = src.filter((x) => have.has(x.path)).map((x) => x.path), missing = src.filter((x) => !have.has(x.path)).map((x) => x.path);
+      const batch = ready.slice(0, 300);
+      if (batch.length) await fetch(`${SB_URL}/storage/v1/object/${SRC}`, { method: "DELETE", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: batch }) });
+      return J(req, { deleted: batch.length, remaining: ready.length - batch.length, missingInPrivate: missing.slice(0, 20), missingCount: missing.length });
     }
     case "restore_legacy": {
       // للرجوع للنظام القديم فقط: يرجّع الرموز القديمة لملفات الإعداد مع الإبقاء على قائمة الطلاب الحالية
