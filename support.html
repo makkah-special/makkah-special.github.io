@@ -162,7 +162,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   var E = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function toast(m) { var t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(function () { t.style.display = 'none'; }, 3500); }
   var ROLE = { admin: 'مدير المنصة', principal: 'مدير المدرسة', section_head: 'رئيس القسم', general_supervisor: 'مشرف ذوي الإعاقة', supervisor_dumaj: 'مشرف الدمج', supervisor_yaseer: 'مشرف يسير', teacher: 'معلم' };
-  var PROG = { dumaj: 'الدمج الفكري', yaseer: 'يسير التعليمي' };
+  var PROG = { dumaj: 'الدمج الفكري', yaseer: 'يسير التعليمي' , speech: 'اضطرابات النطق واللغة' };
 
   var ME = MAAK.session();
   if (/first=1/.test(location.search)) $('#first').style.display = 'block';
@@ -190,7 +190,8 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     { username: 'r.malki', name: 'رامي المالكي', roles: ['teacher'], programs: ['yaseer'], portfolioKeys: ['yaseer_رامي المالكي'] },
     { username: 'principal', name: 'أ. إبراهيم علي آل صمع', roles: ['principal'], programs: ['dumaj', 'yaseer'] },
     { username: 'supervisor', name: 'مشرف ذوي الإعاقة', roles: ['general_supervisor'], programs: ['dumaj', 'yaseer'] },
-    { username: 'section.head', name: 'رئيس قسم ذوي الإعاقة', roles: ['section_head'], programs: ['dumaj', 'yaseer'] }
+    { username: 'section.head', name: 'رئيس قسم ذوي الإعاقة', roles: ['section_head'], programs: ['dumaj', 'yaseer'] },
+    { username: 'n.zahrani', name: 'نايف محمد الزهراني', roles: ['teacher'], programs: ['speech'] }
   ];
   var LOGIN_HINT = { principal: 'مدير', supervisor: 'مشرف', 'section.head': 'رئيس' };
 
@@ -290,7 +291,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   $('#p-as').addEventListener('click', function (e) {
     var b = e.target.closest('.who'); if (!b) return;
     if (b.dataset.lead) { var roles = { principal: ['principal'], supervisor: ['general_supervisor'], head: ['section_head'] }[b.dataset.lead]; return openAs({ kind: 'lead', role: b.dataset.lead, u: b.dataset.u, as: b.textContent, user: { username: b.dataset.u, name: b.querySelector('b').textContent, roles: roles } }, b.dataset.pg); }
-    if (b.dataset.t) { var s = ACC.find(function (x) { return x.username === b.dataset.t; }); return openAs({ kind: 'teacher', u: s.username, as: s.name, user: { username: s.username, name: s.name, roles: s.roles.filter(function (r) { return r !== 'admin'; }), programs: s.programs } }, 'teachers-portal.html'); }
+    if (b.dataset.t) { var s = ACC.find(function (x) { return x.username === b.dataset.t; }); return openAs({ kind: 'teacher', u: s.username, as: s.name, user: { username: s.username, name: s.name, roles: s.roles.filter(function (r) { return r !== 'admin'; }), programs: s.programs } }, (s.programs.length === 1 && s.programs[0] === 'speech') ? 'speech.html' : 'teachers-portal.html'); }
     if (b.dataset.sp) return openAs({ kind: 'student', prog: b.dataset.sp, p: b.dataset.sk, as: b.dataset.sn }, b.dataset.sp === 'dumaj' ? 'dumaj-students.html' : 'students.html');
   });
 

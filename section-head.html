@@ -1263,7 +1263,7 @@ LeaderHub.auto({ role: 'head', icon: '🧭', when: '#portal', after: '.topbar',
   userName: function () { try { return (currentUser && currentUser.name) || ''; } catch (e) { return ''; } },
   logout: function () { AuthGate.logout(); },
   nav: [
-    { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
+    { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
     { group: 'الاطلاع', items: [{ id: 'l-tch', icon: '👨‍🏫', label: 'المعلمون', legacy: 'teachers' }, { id: 'l-meet', icon: '📹', label: 'سجل الاستدعاءات', legacy: 'meetings' }, { id: 'l-cur', icon: '📚', label: 'المناهج وتوزيعها', legacy: 'curriculum' }] },
     { group: 'التقارير', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }] }
   ] });

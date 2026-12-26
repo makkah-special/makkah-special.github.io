@@ -1079,7 +1079,7 @@ LeaderHub.auto({ role: 'principal', icon: '🏫', when: '#content', after: '.top
   userName: function () { try { return localStorage.getItem('principal_name') || 'إبراهيم علي آل صمع'; } catch (e) { return 'إبراهيم علي آل صمع'; } },
   logout: function () { AuthGate.logout(); },
   nav: [
-    { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط والاعتماد', badge: 'mine' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
+    { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط والاعتماد', badge: 'mine' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
     { group: 'الإدارة المدرسية', items: [{ id: 'l-att', icon: '🗓️', label: 'الحضور', legacy: 'attendance' }, { id: 'l-tt', icon: '📅', label: 'الجداول', legacy: 'timetable' }, { id: 'l-port', icon: '🧾', label: 'الإقرارات', legacy: 'portfolio' }] },
     { group: 'التقارير والإعدادات', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }, { id: 'l-set', icon: '⚙️', label: 'الإشعارات والإعدادات', legacy: 'settings' }] }
   ] });

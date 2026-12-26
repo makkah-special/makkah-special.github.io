@@ -1981,7 +1981,7 @@ LeaderHub.auto({ role: 'supervisor', icon: '🏛️', when: '#portal', after: '.
   userName: function () { try { return SUPERVISOR_NAME; } catch (e) { return ''; } },
   logout: function () { AuthGate.logout(); },
   nav: [
-    { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط والاعتماد', badge: 'mine' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
+    { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط والاعتماد', badge: 'mine' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
     { group: 'المتابعة الميدانية', items: [{ id: 'l-vis', icon: '🏫', label: 'تقارير الزيارة', legacy: 'visits' }, { id: 'l-rep', icon: '📈', label: 'التقارير والنتائج', legacy: 'reports' }, { id: 'l-meet', icon: '📹', label: 'استدعاء اجتماع', legacy: 'meeting' }] },
     { group: 'التقارير والإعدادات', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }, { id: 'l-set', icon: '⚙️', label: 'الإشعارات والإعدادات', legacy: 'settings' }] }
   ] });

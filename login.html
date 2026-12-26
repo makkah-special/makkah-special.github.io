@@ -303,7 +303,8 @@ button,input{font:inherit}
     if (tab === 'teacher') {
       if (roles.indexOf('teacher') < 0) throw new Error('هذا الحساب ليس حساب معلم — ادخل من تبويب «الإدارة والإشراف»');
       save({ kind: 'teacher', u: u.username, user: u, token: r.token, exp: r.exp, t: Date.now() });
-      location.href = 'teachers-portal.html'; return;
+      var pg = u.programs || [];
+      location.href = (pg.indexOf('speech') >= 0 && pg.indexOf('dumaj') < 0 && pg.indexOf('yaseer') < 0) ? 'speech.html' : 'teachers-portal.html'; return;
     }
     var role = leadOf(roles);
     if (!role) throw new Error('هذا حساب معلم — ادخل من تبويب «المعلم»');
