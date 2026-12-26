@@ -705,7 +705,11 @@ async function handle(req: Request): Promise<Response> {
     case "backup": {
       // نسخة احتياطية: يستدعيها GitHub أسبوعياً بمفتاح الخدمة، أو مدير المنصة من لوحة الدعم. تُكرَّر حتى remaining = 0
       const svc = req.headers.get("x-maak-service") || "";
-      const bySvc = !!svc && !!SERVICE && safeEq(svc, SERVICE);
+      let bySvc = !!svc && !!SERVICE && safeEq(svc, SERVICE);
+      if (!bySvc && svc.length > 30) { // مفتاح خدمة بصيغة أخرى: نتحقق منه عند Supabase نفسه (تفاصيل المخزن لا تُعطى إلا لمفتاح الخدمة)
+        const chk = await fetch(`${SB_URL}/storage/v1/bucket/${BUCKET}`, { headers: { apikey: svc, Authorization: "Bearer " + svc } });
+        bySvc = chk.ok;
+      }
       if (!bySvc && !(tok && has(tok))) return J(req, { error: "غير مصرح" }, 403);
       const BK = "backups";
       await fetch(`${SB_URL}/storage/v1/bucket`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ id: BK, name: BK, public: false }) });
