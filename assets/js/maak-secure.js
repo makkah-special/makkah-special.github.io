@@ -204,6 +204,49 @@
     relogin: relogin
   };
 
+  // بطاقة تغيير كلمة المرور للموظفين: <div data-mk-pass></div>
+  async function changePassword(o, n) {
+    var r = await callJSON('change_password', { old: o, new: n });
+    if (r && r.token) { try { var x = JSON.parse(sessionStorage.getItem(KEY)); x.token = r.token; sessionStorage.setItem(KEY, JSON.stringify(x)); } catch (e) {} }
+    return r;
+  }
+  window.MAAK.changePassword = changePassword;
+  function mountPass(root) {
+    (root || document).querySelectorAll('[data-mk-pass]:not([data-mk-done])').forEach(function (el) {
+      el.setAttribute('data-mk-done', '1');
+      var s = sess();
+      var box = 'background:#fff;border:1px solid #e7e0f3;border-radius:14px;padding:18px 20px;margin:12px 0;font-family:Cairo,Tajawal,sans-serif;direction:rtl;text-align:right';
+      if (!s || s.kind === 'student' || /[?&]embed=1/.test(location.search)) { el.style.display = 'none'; return; }
+      if (s.support) { el.innerHTML = '<div style="' + box + ';color:#92400e;background:#fffbeb;border-color:#fde68a;font-size:.85rem;font-weight:700">🔐 كلمة المرور: أنت في وضع الدعم الفني. لإعادة تعيين كلمة مرور هذا المستخدم استخدم لوحة الدعم ← الحسابات.</div>'; return; }
+      var inp = 'width:100%;box-sizing:border-box;padding:10px 12px;border:1.5px solid #ddd3ee;border-radius:10px;font:600 .9rem Cairo,sans-serif;margin-top:4px;background:#faf8fd';
+      var lb = 'display:block;font-size:.75rem;font-weight:800;color:#6b5a8a;margin-top:10px';
+      el.innerHTML = '<div style="' + box + '">' +
+        '<div style="font-weight:900;font-size:1rem;color:#3F2E63">🔐 تغيير كلمة المرور</div>' +
+        '<div style="font-size:.78rem;color:#7a7091;margin-top:2px">حسابك: <b dir="ltr">' + String(s.u || '').replace(/[<>&]/g, '') + '</b> — كلمة المرور تعمل من أي جهاز.</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0 12px;max-width:620px">' +
+        '<label style="' + lb + '">كلمة المرور الحالية<input type="password" data-k="o" autocomplete="current-password" style="' + inp + '"></label>' +
+        '<label style="' + lb + '">الجديدة (٨ أحرف أو أكثر)<input type="password" data-k="n" autocomplete="new-password" style="' + inp + '"></label>' +
+        '<label style="' + lb + '">تأكيد الجديدة<input type="password" data-k="c" autocomplete="new-password" style="' + inp + '"></label></div>' +
+        '<div data-k="m" style="font-size:.8rem;font-weight:700;min-height:20px;margin-top:8px"></div>' +
+        '<button type="button" data-k="b" style="background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;border:0;border-radius:10px;padding:10px 22px;font:800 .88rem Cairo,sans-serif;cursor:pointer">حفظ كلمة المرور</button></div>';
+      var q = function (k) { return el.querySelector('[data-k="' + k + '"]'); };
+      q('b').onclick = async function () {
+        var o = q('o').value, n = q('n').value, c = q('c').value, m = q('m');
+        var say = function (t, ok) { m.textContent = t; m.style.color = ok ? '#047857' : '#b91c1c'; };
+        if (!o || !n) return say('اكتب كلمة المرور الحالية والجديدة');
+        if (n.length < 8) return say('كلمة المرور الجديدة لازم تكون ٨ أحرف على الأقل');
+        if (n !== c) return say('تأكيد كلمة المرور غير مطابق');
+        if (n === o) return say('اختر كلمة مرور مختلفة عن الحالية');
+        q('b').disabled = true;
+        try { await changePassword(o, n); q('o').value = q('n').value = q('c').value = ''; say('✅ تم تغيير كلمة المرور', true); }
+        catch (e) { say('❌ ' + e.message); }
+        q('b').disabled = false;
+      };
+    });
+  }
+  window.MAAK.mountPass = mountPass;
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { mountPass(); }); else mountPass();
+
   // شريط وضع الدعم الفني
   function supportBar() {
     var s = sess(); if (!s || !s.support || /[?&]embed=1/.test(location.search)) return;

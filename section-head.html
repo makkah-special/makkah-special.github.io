@@ -215,7 +215,7 @@ select.sel-inp:focus{ border-color:var(--lav-500); }
 
 /* نافذة تعديل البيانات */
 .modal-overlay{ display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:1000; backdrop-filter:blur(4px); }
-.modal-box{ position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1001; background:#fff; border-radius:var(--radius-lg); padding:32px; width:min(460px,92vw); box-shadow:var(--shadow-md); }
+.modal-box{ position:fixed; top:50%; left:50%; transform:translate(-50%,-50%); z-index:1001; max-height:90vh; overflow:auto; background:#fff; border-radius:var(--radius-lg); padding:32px; width:min(460px,92vw); box-shadow:var(--shadow-md); }
 .modal-title{ font-family:'Tajawal',sans-serif; font-size:1.15rem; font-weight:900; color:var(--lav-800); margin-bottom:20px; }
 .modal-close{ position:absolute; top:16px; left:16px; background:var(--lav-100); border:none; border-radius:8px; width:30px; height:30px; cursor:pointer; font-size:.9rem; color:var(--lav-700); }
 
@@ -317,12 +317,12 @@ select.sel-inp:focus{ border-color:var(--lav-500); }
     <div class="modal-title">⚙️ إعدادات الحساب</div>
     <label class="input-label">الاسم الظاهر</label>
     <input type="text" class="text-input" id="set-name" placeholder="اسمك الكامل">
-    <label class="input-label">كلمة المرور الجديدة (اتركها فارغة للإبقاء عليها)</label>
-    <input type="password" class="text-input" id="set-password" placeholder="كلمة مرور جديدة">
+    <input type="hidden" id="set-password" value="">
     <div style="display:flex;gap:10px;margin-top:4px;">
-      <button class="btn-sm btn-sm-primary" style="flex:1;" onclick="saveSettings()">💾 حفظ التعديلات</button>
+      <button class="btn-sm btn-sm-primary" style="flex:1;" onclick="saveSettings()">💾 حفظ الاسم</button>
       <button class="btn-sm btn-sm-outline" onclick="closeSettingsModal()">إلغاء</button>
     </div>
+    <div data-mk-pass></div>
   </div>
 </div>
 
@@ -797,7 +797,6 @@ function renderStudentsTab() {
     <div class="student-card" onclick="openStuModal('${s.pin}','${s.program}')">
       <div class="sc-name">${escHtml(s.name)}</div>
       <div class="sc-meta">الصف: ${escHtml(s.grade||'—')} | الهوية: ${escHtml(s.id_full||'—')}</div>
-      <div class="sc-pin">رمز الدخول: ${escHtml(s.pin||'—')}</div>
       <div style="margin-top:8px;">
         <span class="badge ${s.program==='dumaj'?'badge-lav':'badge-teal'}">${s.program==='dumaj'?'الدمج الفكري':'يسير'}</span>
       </div>
@@ -1131,7 +1130,7 @@ async function openStuModal(pin, prog) {
   const s = stuList.find(x => x.pin === pin) || { name:'—', grade:'—', pin };
 
   document.getElementById('stu-name').textContent = s.name;
-  document.getElementById('stu-info').textContent = `${s.grade||'—'} — رمز: ${pin} — ${prog==='dumaj'?'برنامج الدمج الفكري':'برنامج يسير التعليمي'}`;
+  document.getElementById('stu-info').textContent = `${s.grade||'—'} — ${prog==='dumaj'?'برنامج الدمج الفكري':'برنامج يسير التعليمي'}`;
 
   // صورة الطالب
   const img = new Image();

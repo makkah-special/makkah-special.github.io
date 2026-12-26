@@ -1047,7 +1047,7 @@ AuthGate.onlyEmbedded('teachers-portal.html');
     <div id="yaseer-sup-ann-container"></div>
     <div class="admin-tab-pane active" id="admin-tab-list">
       <div style="margin-bottom:14px;display:flex;gap:10px;flex-wrap:wrap;align-items:center;">
-        <input type="text" class="form-input" id="admin-search" placeholder="🔍 ابحث باسم الطالب أو رمز الدخول..." oninput="renderStudentCards()" style="max-width:400px;flex:1;min-width:220px;">
+        <input type="text" class="form-input" id="admin-search" placeholder="🔍 ابحث باسم الطالب..." oninput="renderStudentCards()" style="max-width:400px;flex:1;min-width:220px;">
         <div style="display:flex;gap:4px;background:#F7F5FC;border-radius:10px;padding:4px;">
           <button class="admin-tab-btn active" id="stu-view-active-btn" onclick="setStudentListView('active')" style="font-size:0.78rem;padding:7px 14px;">🟢 النشطون</button>
           <button class="admin-tab-btn" id="stu-view-archived-btn" onclick="setStudentListView('archived')" style="font-size:0.78rem;padding:7px 14px;">📦 الأرشيف</button>
@@ -1154,27 +1154,9 @@ AuthGate.onlyEmbedded('teachers-portal.html');
     </div>
     <div class="admin-tab-pane" id="admin-tab-settings">
       <div style="max-width:560px;margin:0 auto;padding:8px 0">
-        <!-- رمز المشرف -->
-        <div style="background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:20px 22px;margin-bottom:18px">
-          <div style="font-weight:900;font-size:1rem;margin-bottom:4px">🔐 رمز دخول المشرف</div>
-          <div style="font-size:0.78rem;color:#666;margin-bottom:14px">تغيير رمز دخول لوحة التحكم</div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
-            <div>
-              <div style="font-size:0.72rem;font-weight:700;color:#888;margin-bottom:4px">الرمز الحالي</div>
-              <input type="password" id="cur-admin-pin" maxlength="8" placeholder="أدخل الرمز الحالي"
-                style="width:100%;border:1.5px solid #ddd;border-radius:8px;padding:9px 12px;font-family:Cairo,sans-serif;font-size:0.9rem;direction:rtl">
-            </div>
-            <div>
-              <div style="font-size:0.72rem;font-weight:700;color:#888;margin-bottom:4px">الرمز الجديد</div>
-              <input type="password" id="new-admin-pin" maxlength="8" placeholder="الرمز الجديد"
-                style="width:100%;border:1.5px solid #ddd;border-radius:8px;padding:9px 12px;font-family:Cairo,sans-serif;font-size:0.9rem;direction:rtl">
-            </div>
-          </div>
-          <div id="admin-pin-msg" style="font-size:0.78rem;margin-bottom:10px;min-height:18px"></div>
-          <button onclick="changeAdminPin()" style="background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;border:none;border-radius:9px;padding:10px 24px;font-family:Cairo,sans-serif;font-weight:800;font-size:0.85rem;cursor:pointer">💾 تحديث رمز المشرف</button>
-        </div>
+        <div data-mk-pass></div>
         <!-- رموز الطلاب -->
-        <div style="background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:20px 22px">
+        <div style="display:none;background:#fff;border:1px solid var(--border,#DCD2EE);border-radius:14px;padding:20px 22px">
           <div style="font-weight:900;font-size:1rem;margin-bottom:4px">🎓 رموز دخول الطلاب</div>
           <div style="font-size:0.78rem;color:#666;margin-bottom:14px">تعديل رمز دخول أي طالب من القائمة</div>
           <div id="students-pin-list" style="display:flex;flex-direction:column;gap:8px"></div>

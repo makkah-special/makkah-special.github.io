@@ -540,6 +540,12 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
       <button class="tab-btn" onclick="openPortfolioFull()">📁 ملف الإنجاز ↗</button>
       <button class="tab-btn" id="assign-tab-btn" style="display:none;" onclick="openMainTab('assign',this)">📋 إسناد الطلاب</button>
       <button class="tab-btn" id="admin-tab-btn" style="display:none;" onclick="openMainTab('admin',this);mountProgramAdmin()">⚙️ إدارة البرنامج</button>
+      <button class="tab-btn" onclick="openMainTab('account',this)">🔐 حسابي</button>
+    </div>
+
+    <!-- ===== حسابي: تغيير كلمة المرور ===== -->
+    <div class="tab-pane" id="main-tab-account">
+      <div data-mk-pass></div>
     </div>
 
     <!-- ===== التحضير: كل معلم على طلابه ===== -->
@@ -555,7 +561,7 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
     <!-- ===== طلابي ===== -->
     <div class="tab-pane active" id="main-tab-students">
       <div class="students-toolbar">
-        <input class="search-input" id="student-search" placeholder="🔍 بحث باسم الطالب أو الرمز..." oninput="renderMyStudents()">
+        <input class="search-input" id="student-search" placeholder="🔍 بحث باسم الطالب..." oninput="renderMyStudents()">
       </div>
       <div class="students-grid" id="students-grid">
         <div class="empty-state"><div class="es-icon">⏳</div><div class="es-title">جارٍ التحميل...</div></div>
@@ -1211,6 +1217,7 @@ function openMainTab(name, btn) {
   document.getElementById('main-tab-assign').classList.toggle('active', name === 'assign');
   { const a = document.getElementById('main-tab-admin'); if (a) a.classList.toggle('active', name === 'admin'); }
   { const at = document.getElementById('main-tab-att'); if (at) at.classList.toggle('active', name === 'att'); }
+  { const ac = document.getElementById('main-tab-account'); if (ac) ac.classList.toggle('active', name === 'account'); }
   { const d = document.getElementById('main-tab-diag'); if (d) d.classList.toggle('active', name === 'diag'); }
   if (name === 'diag') renderDiagLibrary();
   { const l = document.getElementById('main-tab-lvl'); if (l) l.classList.toggle('active', name === 'lvl'); }
