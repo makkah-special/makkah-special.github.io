@@ -1,1 +1,1 @@
-{ "note": "يغيّر GitHub إعدادات الحماية حسب هذا الملف عند رفعه", "run_sql": "inspect", "bucket": "" }
+{ "note": "يغيّر GitHub إعدادات الحماية حسب هذا الملف عند رفعه", "run_sql": "lockdown", "bucket": "" }

@@ -34,6 +34,19 @@ jobs:
             -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" -H "Content-Type: application/json" --data @/tmp/q.json)
           echo "HTTP $code"; cat /tmp/r.json; echo
           test "$code" -lt 300
+      - name: Check from outside (anonymous)
+        if: steps.c.outputs.sql != ''
+        env:
+          ANON: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InB5cnh3cWdhcHdqd2hpc2tvd2hrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzE1NDM3MjcsImV4cCI6MjA4NzExOTcyN30.nEJivQNdtbI8Vn7thWe29zHEOzK-Z8eZVQMnSyvKlII"
+        run: |
+          B="https://$PROJECT_REF.supabase.co"
+          echo "public file      : $(curl -s -o /dev/null -w '%{http_code}' "$B/storage/v1/object/public/reports/teacher-assignments.json")"
+          echo "anon list files  : $(curl -s -X POST "$B/storage/v1/object/list/reports" -H "apikey: $ANON" -H "Authorization: Bearer $ANON" -H 'Content-Type: application/json' -d '{"prefix":"","limit":3}' | head -c 120)"
+          for t in signatures teacher_portfolios dumaj_students yaseer_students classes; do
+            echo "anon table $t : $(curl -s -o /tmp/t.json -w '%{http_code}' "$B/rest/v1/$t?select=*&limit=1" -H "apikey: $ANON" -H "Authorization: Bearer $ANON") $(head -c 80 /tmp/t.json)"
+          done
+          echo "function health  : $(curl -s "$B/functions/v1/maak")"
+          echo "function counts  : $(curl -s -X POST "$B/functions/v1/maak" -H 'Content-Type: application/json' -d '{"action":"counts"}')"
       - name: Switch bucket and redeploy
         if: steps.c.outputs.bucket != ''
         run: |
