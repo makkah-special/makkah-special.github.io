@@ -1,0 +1,596 @@
+// =====================================================================
+// منصة مَعَاك — بوابة الحماية (Supabase Edge Function)
+// كل قراءة أو كتابة لبيانات الطلاب تمر من هنا بعد التحقق من الهوية والصلاحية.
+//
+// المتغيرات المطلوبة (Supabase → Edge Functions → Secrets):
+//   MAAK_SECRET          نص عشوائي طويل (٤٠ حرف أو أكثر) لتوقيع الجلسات
+//   MAAK_BOOTSTRAP       رمز الإعداد لأول مرة (تحذفه بعد إنشاء حساب المدير)
+// متوفرة تلقائياً: SUPABASE_URL , SUPABASE_SERVICE_ROLE_KEY
+// اختياري: MAAK_BUCKET (افتراضي reports) , MAAK_ORIGINS (افتراضي موقع المنصة)
+// =====================================================================
+
+const SB_URL = (Deno.env.get("SUPABASE_URL") || "").replace(/\/$/, "");
+const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+const SECRET = Deno.env.get("MAAK_SECRET") || "";
+const BOOTSTRAP = Deno.env.get("MAAK_BOOTSTRAP") || "";
+const BOOTSTRAP_HASH = (Deno.env.get("MAAK_BOOTSTRAP_HASH") || "").trim().toLowerCase();
+const BUCKET = Deno.env.get("MAAK_BUCKET") || "reports";
+const ORIGINS = (Deno.env.get("MAAK_ORIGINS") || "https://makkah-special.github.io").split(",").map((s) => s.trim());
+
+const ACCOUNTS = "_secure/accounts.json";
+const PROGRAMS = ["dumaj", "yaseer"] as const;
+const STAFF_ROLES = ["admin", "principal", "section_head", "general_supervisor", "supervisor_dumaj", "supervisor_yaseer", "teacher"];
+const LEADERS = ["admin", "principal", "section_head", "general_supervisor"];
+const TABLES = ["signatures", "teacher_portfolios", "dumaj_students", "yaseer_students", "classes"];
+// ملفات يقرأها أي زائر بدون دخول
+const PUBLIC_READ = [/^site-announcement\.json$/, /^curriculum\/(dumaj|yaseer)\/[\w.-]+\.json$/];
+
+const PARENT_TTL = 12 * 3600, STAFF_TTL = 10 * 3600;
+// الحقول التي يحق لولي الأمر تعديلها في ملف ابنه
+const PARENT_FIELDS = ["phone", "birthdate", "nationality", "age", "address", "sibling_order", "economic_level", "father_edu", "mother_edu", "wsResults", "parentNotes", "parentPhone"];
+function isArchivedStudent(s: any, cfg: any) {
+  if (!s) return true;
+  if (s.status === "archived" || s.status === "graduated" || s.graduated) return true;
+  if (s.status === "active") return false;
+  if (s.archived_at) return true;
+  return Array.isArray(cfg?.archived) && cfg.archived.some((a: any) => a && String(a.pin) === String(s.pin));
+}
+const MAX_FAILS = 5, LOCK_MIN = 15;
+
+// ------------------------------------------------------------------ أدوات
+const enc = new TextEncoder();
+const b64u = (buf: ArrayBuffer | Uint8Array) => {
+  const b = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+  let s = ""; for (const x of b) s += String.fromCharCode(x);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+const fromB64u = (s: string) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+const fromB64 = (s: string) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+let hmacKey: CryptoKey | null = null;
+async function hmac(data: string) {
+  if (!hmacKey) hmacKey = await crypto.subtle.importKey("raw", enc.encode(SECRET), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  return b64u(await crypto.subtle.sign("HMAC", hmacKey, enc.encode(data)));
+}
+async function pbkdf2(password: string, salt: string) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(password), "PBKDF2", false, ["deriveBits"]);
+  return b64u(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 120000 }, k, 256));
+}
+const safeEq = (a: string, b: string) => { if (a.length !== b.length) return false; let r = 0; for (let i = 0; i < a.length; i++) r |= a.charCodeAt(i) ^ b.charCodeAt(i); return r === 0; };
+const rand = (n: number) => b64u(crypto.getRandomValues(new Uint8Array(n)));
+function digits(n: number) { const a = crypto.getRandomValues(new Uint32Array(n)); return Array.from(a, (x) => String(x % 10)).join(""); }
+function tempPassword() {
+  const chars = "abcdefghjkmnpqrstuvwxyz23456789"; const a = crypto.getRandomValues(new Uint32Array(10));
+  return Array.from(a, (x) => chars[x % chars.length]).join("").replace(/(.{5})/, "$1-");
+}
+const now = () => Math.floor(Date.now() / 1000);
+
+// ------------------------------------------------------------------ HTTP
+function cors(req: Request) {
+  const o = req.headers.get("origin") || "";
+  const allow = ORIGINS.includes("*") || ORIGINS.includes(o) || /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o) ? (o || "*") : ORIGINS[0];
+  return { "Access-Control-Allow-Origin": allow, "Vary": "Origin", "Access-Control-Allow-Headers": "content-type, x-maak-token, apikey, authorization, x-client-info", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "86400" };
+}
+const J = (req: Request, body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors(req), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+class HttpError extends Error { constructor(public status: number, msg: string) { super(msg); } }
+
+// ------------------------------------------------------------------ Storage / DB (service role)
+const SH = () => ({ apikey: SERVICE, Authorization: "Bearer " + SERVICE });
+function cleanPath(p: unknown) {
+  let s = String(p || "").trim().replace(/^\/+/, "").split("?")[0];
+  try { s = decodeURIComponent(s); } catch (_) { /* keep */ }
+  if (s.startsWith(BUCKET + "/")) s = s.slice(BUCKET.length + 1);
+  if (!s || s.includes("..") || s.includes("\\") || s.length > 300) throw new HttpError(400, "مسار غير صالح");
+  return s;
+}
+const encPath = (p: string) => p.split("/").map(encodeURIComponent).join("/");
+async function sGet(path: string) { return await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${encPath(path)}`, { headers: SH() }); }
+async function sGetJSON(path: string) { const r = await sGet(path); if (!r.ok) return null; try { return await r.json(); } catch (_) { return null; } }
+async function sPut(path: string, body: BodyInit, type: string) {
+  const r = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}/${encPath(path)}`, { method: "POST", headers: { ...SH(), "Content-Type": type || "application/octet-stream", "x-upsert": "true", "Cache-Control": "no-cache" }, body });
+  if (!r.ok) throw new HttpError(502, "تعذر الحفظ: " + (await r.text()).slice(0, 160));
+}
+const sPutJSON = (path: string, obj: unknown) => sPut(path, JSON.stringify(obj), "application/json");
+
+// ------------------------------------------------------------------ إحصائية الدخول
+const STATS = "_secure/stats/";
+const riyadhNow = (d = new Date()) => new Date(d.getTime() + 3 * 3600e3);
+function weekKey(d = new Date()) { const r = riyadhNow(d); return new Date(Date.UTC(r.getUTCFullYear(), r.getUTCMonth(), r.getUTCDate() - r.getUTCDay())).toISOString().slice(0, 10); }
+const statId = (tok: Tok) => tok.t === "s" ? "s:" + tok.u : "p:" + tok.pg + ":" + tok.k;
+async function touch(tok: Tok, page: string, isLogin = false) {
+  try {
+    const id = statId(tok), ts = new Date().toISOString();
+    const seen: any = (await sGetJSON(STATS + "seen.json")) || {};
+    const e = seen[id] || { first: ts, n: 0, logins: 0 }; e.last = ts; e.n++; if (isLogin) e.logins++; seen[id] = e;
+    await sPutJSON(STATS + "seen.json", seen);
+    const wk = weekKey(), wf = STATS + "week-" + wk + ".json";
+    const w: any = (await sGetJSON(wf)) || { week: wk, users: {}, pages: {}, days: {} };
+    const u = w.users[id] || { n: 0, logins: 0 }; u.n++; if (isLogin) u.logins++; w.users[id] = u;
+    const pg = String(page || "").replace(/[^a-zA-Z0-9_.-]/g, "").slice(0, 40) || "?"; w.pages[pg] = (w.pages[pg] || 0) + 1;
+    const dk = riyadhNow().toISOString().slice(0, 10); w.days[dk] = (w.days[dk] || 0) + 1;
+    await sPutJSON(wf, w);
+  } catch (e) { console.error("stats", e); }
+}
+
+// ------------------------------------------------------------------ الحسابات
+type Staff = { name: string; roles: string[]; programs: string[]; portfolioKeys?: string[]; salt: string; hash: string; mustChange?: boolean; disabled?: boolean; changedAt?: number; ver?: number };
+type Accounts = { version: number; staff: Record<string, Staff>; parents: Record<string, { program: string; key: string }>; updatedAt?: string };
+let accCache: { at: number; data: Accounts | null } = { at: 0, data: null };
+async function loadAccounts(force = false): Promise<Accounts | null> {
+  if (!force && accCache.data && Date.now() - accCache.at < 20000) return accCache.data;
+  const d = await sGetJSON(ACCOUNTS); accCache = { at: Date.now(), data: d }; return d;
+}
+async function saveAccounts(a: Accounts) { a.updatedAt = new Date().toISOString(); await sPutJSON(ACCOUNTS, a); accCache = { at: Date.now(), data: a }; }
+const parentHash = (program: string, code: string) => hmac("parent:" + program + ":" + code);
+
+// ------------------------------------------------------------------ الجلسات
+type Tok = { t: "p" | "s"; u?: string; n?: string; r: string[]; pr: string[]; pg?: string; k?: string; exp: number; v?: number };
+async function sign(p: Tok) { const body = b64u(enc.encode(JSON.stringify(p))); return body + "." + await hmac(body); }
+async function verify(token: string | null): Promise<Tok | null> {
+  if (!token || !SECRET) return null;
+  const [body, sig] = token.split(".");
+  if (!body || !sig || !safeEq(sig, await hmac(body))) return null;
+  try { const p = JSON.parse(new TextDecoder().decode(fromB64u(body))) as Tok; return p.exp > now() ? p : null; } catch (_) { return null; }
+}
+async function staffStillValid(tok: Tok) {
+  if (tok.t !== "s") return true;
+  const a = await loadAccounts(); const s = a?.staff[tok.u || ""];
+  return !!s && !s.disabled && (s.ver || 0) === (tok.v || 0);
+}
+
+// ------------------------------------------------------------------ حد المحاولات
+function clientIp(req: Request) { return (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "0").split(",")[0].trim(); }
+async function attemptFile(kind: string, id: string) { return `_secure/attempts/${(await hmac(kind + ":" + id)).slice(0, 32)}.json`; }
+async function checkLock(files: string[]) {
+  for (const f of files) { const d = await sGetJSON(f); if (d && d.until && d.until > now()) throw new HttpError(429, `تم إيقاف المحاولة مؤقتاً بسبب محاولات خاطئة كثيرة. حاول بعد ${Math.ceil((d.until - now()) / 60)} دقيقة.`); }
+}
+async function recordFail(files: string[]) {
+  for (const f of files) {
+    const d = (await sGetJSON(f)) || { fails: 0, until: 0 };
+    if (d.until && d.until <= now()) { d.fails = 0; d.until = 0; }
+    d.fails = (d.fails || 0) + 1;
+    if (d.fails >= MAX_FAILS) { d.until = now() + LOCK_MIN * 60; d.fails = 0; }
+    await sPutJSON(f, d);
+  }
+}
+async function clearFails(files: string[]) { for (const f of files) await sPutJSON(f, { fails: 0, until: 0 }); }
+
+// ------------------------------------------------------------------ الصلاحيات
+let asgCache = { at: 0, data: {} as Record<string, Record<string, string>> };
+async function assignments() {
+  if (Date.now() - asgCache.at < 30000) return asgCache.data;
+  const d = (await sGetJSON("teacher-assignments.json")) || {}; asgCache = { at: Date.now(), data: d }; return d;
+}
+async function teacherKeys(username: string) {
+  const a = await assignments(); const out: Record<string, Set<string>> = { dumaj: new Set(), yaseer: new Set() };
+  for (const p of PROGRAMS) for (const [k, u] of Object.entries(a[p] || {})) if (u === username) out[p].add(k);
+  return out;
+}
+// مدير المنصة (الدعم الفني) يملك كل الصلاحيات
+const has = (tok: Tok, ...roles: string[]) => tok.t === "s" && (tok.r.includes("admin") || tok.r.some((r) => roles.includes(r)));
+const keyIn = (path: string, key: string) => new RegExp(`(^|[/_-])${key}(\\.|[/_-]|$)`).test(path.split("/").pop() || "") || path.split("/").includes(key);
+
+const PRIVATE = [/^(principal|section-head)-account\.json$/];
+async function canRead(tok: Tok | null, path: string): Promise<boolean> {
+  if (path.startsWith("_secure/") || PRIVATE.some((r) => r.test(path))) return false;
+  if (PUBLIC_READ.some((r) => r.test(path))) return true;
+  if (!tok) return false;
+  if (tok.t === "s") return true; // كل الموظفين يقرؤون (عدا الملفات السرية)
+  return parentPath(tok, path, false);
+}
+function parentPath(tok: Tok, path: string, write: boolean) {
+  const P = tok.pg || "", K = tok.k || "";
+  if (!P || !K) return false;
+  if (path === `${P}/data/student-${K}.json`) return true; // الكتابة تمر بالدمج المحدود (parentMerge)
+  if (path === `${P}/consents/consent-${K}.json`) return true;
+  if (!write && path === `admin-${P}-config.json`) return true; // تُصفّى في get: طالبه فقط
+  if (!write && ["teacher-assignments.json", "supervisor-config.json", `${P}/meeting-invites.json`, `${P}/meeting-invite.json`, `${P}/level-plans/index.json`].includes(path)) return true;
+  if (!write && path.startsWith(`${P}/level-plans/`)) return true;
+  if (path === `photos/photo-${K}.jpg` || path === `photos/photo-${K}.png` || path === `photos/photo-${K}.jpeg` || path === `photos/photo-${K}.webp`) return true;
+  if (new RegExp(`^${P}/photos/photo-${K}\\.(jpe?g|png|webp)$`).test(path)) return true;
+  if (write) return false;
+  // ملفات الطالب: yaseer في الجذر <نوع>-<الرمز>.<امتداد> ، والدمج داخل dumaj/
+  if (P === "yaseer" && new RegExp(`^[a-z0-9]+-${K}\\.[a-z0-9]+$`, "i").test(path)) return true;
+  if (path.startsWith(P + "/") && !path.startsWith(P + "/data/") && !path.includes("/attendance/") && keyIn(path, K)) return true;
+  return false;
+}
+async function canWrite(tok: Tok | null, path: string): Promise<boolean> {
+  if (!tok || path.startsWith("_secure/")) return false;
+  if (tok.t === "p") return parentPath(tok, path, true);
+  if (has(tok, "admin")) return true;
+  if (/^admin-(dumaj|yaseer)-config\.json$/.test(path)) return has(tok, "supervisor_" + path.split("-")[1]);
+  if (has(tok, "principal", "general_supervisor")) return true;
+  if (has(tok, "section_head") && !tok.r.some((r) => r !== "section_head")) return false; // رئيس القسم اطلاع فقط
+  const sup = PROGRAMS.filter((p) => has(tok, "supervisor_" + p));
+  if (sup.length) {
+    if (["teacher-assignments.json", "site-announcement.json"].includes(path) || path.startsWith("audit/") || path.startsWith("photos/") || path.startsWith("curriculum/")) return true;
+    if (sup.some((p) => path.startsWith(p + "/"))) return true;
+    if (sup.includes("yaseer") && /^[a-z0-9]+-\d+\.[a-z0-9]+$/i.test(path)) return true;
+  }
+  if (has(tok, "teacher")) {
+    if (new RegExp(`^curriculum/(dumaj|yaseer)/${tok.u}\\.json$`).test(path)) return true;
+    if (/^(dumaj|yaseer)\/meeting-invites?\.json$/.test(path)) return true;
+    if (PROGRAMS.some((p) => tok.pr.includes(p) && path.startsWith(p + "/attendance/"))) return true;
+    // الدمج الفكري: معلمو الفصول والمتجولون يعملون على طلاب البرنامج كلهم (المواد موزعة بينهم)
+    if (tok.pr.includes("dumaj") && path.startsWith("dumaj/") && !path.startsWith("dumaj/level-plans/")) return true;
+    const ks = await teacherKeys(tok.u || "");
+    for (const p of PROGRAMS) for (const k of ks[p]) {
+      if (path === `${p}/data/student-${k}.json`) return true;
+      if (path.startsWith(p + "/") && keyIn(path, k)) return true;
+    }
+  }
+  return false;
+}
+async function canDb(tok: Tok | null, method: string, table: string, query: string, body: any): Promise<boolean> {
+  if (!TABLES.includes(table)) return false;
+  const read = method === "GET" || method === "HEAD";
+  const q = new URLSearchParams(query);
+  if (table === "classes") return read || (!!tok && tok.t === "s" && has(tok, "admin", "supervisor_yaseer", "principal", "section_head", "general_supervisor"));
+  if (!tok) return false;
+  if (tok.t === "p") {
+    const K = tok.k || "", P = tok.pg || "";
+    if (table === "teacher_portfolios" && read) { const k = (q.get("teacher_key") || "").replace(/^eq\./, ""); return /_timetable_main$/.test(k) || k === `student_${P}_${K}`; }
+    if (table === "signatures" && method === "POST") { const rows = Array.isArray(body) ? body : [body]; return rows.every((r) => r && String(r.student_pin) === K && (!r.program || r.program === P)); }
+    return false;
+  }
+  if (read) return true;
+  if (has(tok, "admin", "principal", "section_head", "general_supervisor")) return true;
+  const progOf = (t: string) => t.startsWith("dumaj") ? "dumaj" : t.startsWith("yaseer") ? "yaseer" : "";
+  if (table.endsWith("_students")) return has(tok, "supervisor_" + progOf(table));
+  if (table === "signatures") return has(tok, "supervisor_dumaj", "supervisor_yaseer") || method === "POST";
+  if (table === "teacher_portfolios") {
+    if (has(tok, "supervisor_dumaj", "supervisor_yaseer")) return true;
+    const dec = (x: string) => { try { return decodeURIComponent(x); } catch (_) { return x; } };
+    const me = (await loadAccounts())?.staff[tok.u || ""];
+    const keys = new Set([tok.u, ...((me?.portfolioKeys) || []), ...(me?.name ? PROGRAMS.map((p) => p + "_" + me.name) : [])].filter(Boolean).map((x) => dec(String(x))));
+    const k = dec((q.get("teacher_key") || "").replace(/^eq\./, "") || (body && !Array.isArray(body) ? body.teacher_key : Array.isArray(body) ? body[0]?.teacher_key : "") || "");
+    if (k && [...keys].some((x) => k === x || k.startsWith(x + "_"))) return true;
+    const m = /^student_(dumaj|yaseer)_(\w+)$/.exec(k || "");
+    if (m) return (await teacherKeys(tok.u || ""))[m[1]].has(m[2]);
+    return false;
+  }
+  return false;
+}
+
+// ------------------------------------------------------------------ تنظيف ملفات الإعداد من الرموز القديمة
+function stripLegacy(path: string, data: any) {
+  if (/^(admin-(dumaj|yaseer)|supervisor)-config\.json$/.test(path) && data && typeof data === "object") { const c = { ...data }; delete c.pin; delete c.adminPin; delete c.password; return c; }
+  return data;
+}
+
+// ------------------------------------------------------------------ الإجراءات
+async function handle(req: Request): Promise<Response> {
+  if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: cors(req) });
+  if (!SECRET || SECRET.length < 32 || !SERVICE) return J(req, { error: "الخادم غير مهيأ: أضف MAAK_SECRET" }, 500);
+
+  // قراءة عامة سريعة: GET ?public=site-announcement.json
+  const url = new URL(req.url);
+  if (req.method === "GET") {
+    const p = url.searchParams.get("public");
+    if (p) { const path = cleanPath(p); if (!PUBLIC_READ.some((r) => r.test(path))) return J(req, { error: "غير متاح" }, 403); const r = await sGet(path); return new Response(r.ok ? r.body : "{}", { status: r.ok ? 200 : 404, headers: { ...cors(req), "Content-Type": r.headers.get("content-type") || "application/json", "Cache-Control": "no-store" } }); }
+    return J(req, { ok: true, service: "maak" });
+  }
+  if (req.method !== "POST") return J(req, { error: "طريقة غير مدعومة" }, 405);
+  let b: any; try { b = await req.json(); } catch (_) { return J(req, { error: "طلب غير صالح" }, 400); }
+  const tok = await verify(req.headers.get("x-maak-token"));
+  if (tok && !(await staffStillValid(tok))) return J(req, { error: "انتهت الجلسة، سجّل الدخول من جديد", relogin: true }, 401);
+  const a = String(b.action || "");
+
+  switch (a) {
+    // ---------------- الدخول
+    case "parent_login": {
+      const program = String(b.program || ""), code = String(b.code || "").replace(/\D/g, "");
+      if (!PROGRAMS.includes(program as any) || code.length !== 6) return J(req, { error: "أدخل رمز الدخول المكوّن من ٦ أرقام" }, 400);
+      const ip = clientIp(req); const files = [await attemptFile("pip", ip)];
+      await checkLock(files);
+      const acc = await loadAccounts(); const hit = acc?.parents[await parentHash(program, code)];
+      if (!hit || hit.program !== program) { await recordFail(files); return J(req, { error: "رمز الدخول غير صحيح" }, 401); }
+      await clearFails(files);
+      const token = await sign({ t: "p", r: ["parent"], pr: [program], pg: program, k: hit.key, exp: now() + PARENT_TTL });
+      await touch({ t: "p", r: ["parent"], pr: [program], pg: program, k: hit.key, exp: 0 }, "login", true);
+      return J(req, { token, key: hit.key, program, exp: now() + PARENT_TTL });
+    }
+    case "staff_login": {
+      const username = String(b.username || "").trim().toLowerCase(), password = String(b.password || "");
+      if (!username || !password) return J(req, { error: "أدخل اسم المستخدم وكلمة المرور" }, 400);
+      const files = [await attemptFile("sip", clientIp(req)), await attemptFile("su", username)];
+      await checkLock(files);
+      const acc = await loadAccounts(true); const s = acc?.staff[username];
+      if (!s || s.disabled || !safeEq(await pbkdf2(password, s.salt), s.hash)) { await recordFail(files); return J(req, { error: "اسم المستخدم أو كلمة المرور غير صحيحة" }, 401); }
+      await clearFails(files);
+      const token = await sign({ t: "s", u: username, n: s.name, r: s.roles, pr: s.programs || [], v: s.ver || 0, exp: now() + STAFF_TTL });
+      await touch({ t: "s", u: username, r: s.roles, pr: s.programs || [], exp: 0 }, "login", true);
+      return J(req, { token, user: { username, name: s.name, roles: s.roles, programs: s.programs || [], portfolioKeys: s.portfolioKeys || [], mustChange: !!s.mustChange }, exp: now() + STAFF_TTL });
+    }
+    case "ping": {
+      if (!tok) return J(req, { error: "غير مسجّل" }, 401);
+      await touch(tok, String(b.page || "")); return J(req, { ok: true });
+    }
+    case "stats": {
+      if (!tok || tok.t !== "s" || !has(tok, "principal", "section_head", "general_supervisor", "supervisor_dumaj", "supervisor_yaseer")) return J(req, { error: "غير مصرح" }, 403);
+      const leader = has(tok, "principal", "section_head", "general_supervisor");
+      const progs = PROGRAMS.filter((p) => leader || has(tok, "supervisor_" + p)) as string[];
+      const acc = await loadAccounts(); if (!acc) return J(req, { error: "لم يتم الإعداد بعد" }, 400);
+      const seen: any = (await sGetJSON(STATS + "seen.json")) || {};
+      const coded = new Set(Object.values(acc.parents).map((v) => v.program + ":" + v.key));
+      const students: any[] = [];
+      for (const p of progs) {
+        const cfg: any = (await sGetJSON(`admin-${p}-config.json`)) || {};
+        for (const st of (cfg.students || [])) {
+          if (!st || !st.pin || isArchivedStudent(st, cfg)) continue;
+          const e = seen["p:" + p + ":" + st.pin] || {};
+          students.push({ program: p, key: String(st.pin), name: st.name || "", grade: st.grade || "", hasCode: coded.has(p + ":" + st.pin), first: e.first || null, last: e.last || null, n: e.n || 0, logins: e.logins || 0 });
+        }
+      }
+      const staff = Object.entries(acc.staff).filter(([_, x]) => leader || (x.programs || []).some((p) => progs.includes(p)))
+        .map(([u, x]) => { const e = seen["s:" + u] || {}; return { username: u, name: x.name, roles: x.roles, programs: x.programs || [], disabled: !!x.disabled, first: e.first || null, last: e.last || null, n: e.n || 0, logins: e.logins || 0 }; });
+      const staffIds = new Set(staff.map((x) => "s:" + x.username));
+      const weeks: any[] = [];
+      for (let i = 0; i < 8; i++) {
+        const wk = weekKey(new Date(Date.now() - i * 7 * 86400e3));
+        const w: any = (await sGetJSON(STATS + "week-" + wk + ".json")) || { users: {}, pages: {}, days: {} };
+        const ids = Object.keys(w.users || {});
+        const par = ids.filter((id) => id.startsWith("p:") && progs.includes(id.split(":")[1]));
+        const stf = ids.filter((id) => staffIds.has(id));
+        const sum = (l: string[], k: string) => l.reduce((t, id) => t + (w.users[id][k] || 0), 0);
+        weeks.push({ week: wk, parents: par.length, staff: stf.length, parentVisits: sum(par, "n"), staffVisits: sum(stf, "n"), logins: sum(par, "logins") + sum(stf, "logins"),
+          pages: leader ? Object.entries(w.pages || {}).sort((x: any, y: any) => y[1] - x[1]).slice(0, 6) : [], days: w.days || {} });
+      }
+      return J(req, { generatedAt: new Date().toISOString(), programs: progs, students, staff: leader ? staff : staff, weeks });
+    }
+    case "me": {
+      if (!tok) return J(req, { error: "غير مسجّل" }, 401);
+      if (tok.t === "p") return J(req, { type: "parent", program: tok.pg, key: tok.k });
+      const s = (await loadAccounts())?.staff[tok.u || ""];
+      return J(req, { type: "staff", user: { username: tok.u, name: s?.name, roles: s?.roles, programs: s?.programs || [], portfolioKeys: s?.portfolioKeys || [], mustChange: !!s?.mustChange } });
+    }
+    case "change_password": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const acc = await loadAccounts(true); const s = acc?.staff[tok.u || ""]; if (!acc || !s) return J(req, { error: "الحساب غير موجود" }, 404);
+      if (!safeEq(await pbkdf2(String(b.old || ""), s.salt), s.hash)) return J(req, { error: "كلمة المرور الحالية غير صحيحة" }, 400);
+      const nw = String(b.new || ""); if (nw.length < 8) return J(req, { error: "كلمة المرور الجديدة لازم تكون ٨ أحرف على الأقل" }, 400);
+      s.salt = rand(16); s.hash = await pbkdf2(nw, s.salt); s.mustChange = false; s.changedAt = now(); s.ver = (s.ver || 0) + 1; await saveAccounts(acc);
+      const token = await sign({ t: "s", u: tok.u, n: s.name, r: s.roles, pr: s.programs || [], v: s.ver, exp: now() + STAFF_TTL });
+      return J(req, { ok: true, token });
+    }
+
+    // ---------------- الملفات
+    case "head": {
+      const path = cleanPath(b.path);
+      if (!(await canRead(tok, path))) return J(req, { error: "غير مصرح" }, tok ? 403 : 401);
+      const r = await sGet(path); await r.body?.cancel();
+      return J(req, { exists: r.ok }, r.ok ? 200 : 404);
+    }
+    case "counts": {
+      // عدد الطلاب الحاليين لكل برنامج (بدون أسماء) لصفحة خدمة المستفيد
+      const out: Record<string, number> = {};
+      for (const p of PROGRAMS) { const c: any = (await sGetJSON(`admin-${p}-config.json`)) || {}; out[p] = (c.students || []).filter((x: any) => x && x.pin && !isArchivedStudent(x, c)).length; }
+      return J(req, out);
+    }
+    case "get": {
+      const path = cleanPath(b.path);
+      if (!(await canRead(tok, path))) return J(req, { error: "غير مصرح" }, tok ? 403 : 401);
+      if (tok && tok.t === "p" && path === `admin-${tok.pg}-config.json`) {
+        const c: any = (await sGetJSON(path)) || {};
+        const mine = (c.students || []).filter((x: any) => x && String(x.pin) === tok.k);
+        const safe = stripLegacy(path, { ...c, students: mine, archived: [] });
+        return J(req, safe);
+      }
+      const r = await sGet(path);
+      if (!r.ok) return J(req, { error: "غير موجود" }, 404);
+      const type = r.headers.get("content-type") || "application/octet-stream";
+      if (/json/.test(type) || path.endsWith(".json")) { const txt = await r.text(); let out = txt; try { out = JSON.stringify(stripLegacy(path, JSON.parse(txt))); } catch (_) { /* نص */ } return new Response(out, { status: 200, headers: { ...cors(req), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } }); }
+      return new Response(r.body, { status: 200, headers: { ...cors(req), "Content-Type": type, "Cache-Control": "no-store" } });
+    }
+    case "put": {
+      const path = cleanPath(b.path);
+      if (!(await canWrite(tok, path))) return J(req, { error: "غير مصرح بالحفظ في هذا المكان" }, tok ? 403 : 401);
+      let body: BodyInit; const type = String(b.contentType || (path.endsWith(".json") ? "application/json" : "application/octet-stream"));
+      if (typeof b.text === "string") {
+        let t = b.text;
+        if (tok && tok.t === "p" && path === `${tok.pg}/data/student-${tok.k}.json`) {
+          // ولي الأمر يعدّل حقولاً محددة فقط، ويبقى باقي الملف (الخطة والتقييم...) كما هو
+          let inc: any = {}; try { inc = JSON.parse(t); } catch (_) { return J(req, { error: "محتوى غير صالح" }, 400); }
+          const cur: any = (await sGetJSON(path)) || {};
+          for (const k of PARENT_FIELDS) if (k in inc) cur[k] = inc[k];
+          t = JSON.stringify(cur);
+        } else if (path.endsWith(".json")) { try { t = JSON.stringify(stripLegacy(path, JSON.parse(t))); } catch (_) { /* keep */ } }
+        body = t;
+      }
+      else if (typeof b.base64 === "string") body = fromB64(b.base64);
+      else return J(req, { error: "لا يوجد محتوى" }, 400);
+      await sPut(path, body, type);
+      if (path === "teacher-assignments.json") asgCache.at = 0;
+      return J(req, { Key: BUCKET + "/" + path });
+    }
+    case "upload_url": {
+      const path = cleanPath(b.path);
+      if (!(await canWrite(tok, path)) || (tok?.t === "p" && !path.includes("photos/"))) return J(req, { error: "غير مصرح بالرفع في هذا المكان" }, tok ? 403 : 401);
+      const r = await fetch(`${SB_URL}/storage/v1/object/upload/sign/${BUCKET}/${encPath(path)}`, { method: "POST", headers: { ...SH(), "x-upsert": "true" } });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.url) return J(req, { error: "تعذر تجهيز الرفع" }, 502);
+      return J(req, { url: SB_URL + "/storage/v1" + d.url });
+    }
+    case "delete": {
+      const paths = (Array.isArray(b.paths) ? b.paths : [b.path]).map(cleanPath);
+      for (const p of paths) if (!(await canWrite(tok, p)) || (tok?.t === "p" && !p.includes("photos/"))) return J(req, { error: "غير مصرح بالحذف" }, tok ? 403 : 401);
+      const r = await fetch(`${SB_URL}/storage/v1/object/${BUCKET}`, { method: "DELETE", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: paths }) });
+      return new Response(await r.text(), { status: r.status, headers: { ...cors(req), "Content-Type": "application/json" } });
+    }
+    case "list": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const prefix = String(b.prefix || "").replace(/^\/+/, "");
+      if (prefix.startsWith("_secure")) return J(req, [], 200);
+      const r = await fetch(`${SB_URL}/storage/v1/object/list/${BUCKET}`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ limit: 1000, offset: 0, sortBy: { column: "name", order: "asc" }, ...(b.options || {}), prefix }) });
+      const arr = await r.json().catch(() => []);
+      return J(req, Array.isArray(arr) ? arr.filter((x: any) => x && x.name !== "_secure") : arr, r.status);
+    }
+    case "sign": {
+      const path = cleanPath(b.path);
+      if (!(await canRead(tok, path))) return J(req, { error: "غير مصرح" }, tok ? 403 : 401);
+      const r = await fetch(`${SB_URL}/storage/v1/object/sign/${BUCKET}/${encPath(path)}`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ expiresIn: 600 }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || !d.signedURL) return J(req, { error: "الملف غير موجود" }, 404);
+      return J(req, { url: SB_URL + "/storage/v1" + d.signedURL });
+    }
+
+    // ---------------- الجداول
+    case "db": {
+      const table = String(b.table || ""), method = String(b.method || "GET").toUpperCase(), query = String(b.query || "");
+      if (!(await canDb(tok, method, table, query, b.body))) return J(req, { error: "غير مصرح" }, tok ? 403 : 401);
+      const h: Record<string, string> = { ...SH(), "Content-Type": "application/json" };
+      if (b.prefer) h["Prefer"] = String(b.prefer);
+      const r = await fetch(`${SB_URL}/rest/v1/${table}${query ? "?" + query : ""}`, { method, headers: h, body: ["GET", "HEAD", "DELETE"].includes(method) ? undefined : JSON.stringify(b.body ?? null) });
+      return new Response(await r.text(), { status: r.status, headers: { ...cors(req), "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+    }
+
+    // ---------------- إدارة الحسابات
+    case "bootstrap": {
+      const code = String(b.code || "").trim();
+      const codeHash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(code)))).map((x) => x.toString(16).padStart(2, "0")).join("");
+      const okCode = code && ((BOOTSTRAP && safeEq(code, BOOTSTRAP)) || (BOOTSTRAP_HASH && safeEq(codeHash, BOOTSTRAP_HASH)));
+      if (!okCode) return J(req, { error: "رمز الإعداد غير صحيح" }, 403);
+      if (await loadAccounts(true)) return J(req, { error: "الإعداد تم سابقاً" }, 409);
+      const username = String(b.username || "").trim().toLowerCase(), password = String(b.password || "");
+      if (!/^[a-z0-9._-]{3,30}$/.test(username) || password.length < 8) return J(req, { error: "اسم مستخدم بالإنجليزي، وكلمة مرور ٨ أحرف على الأقل" }, 400);
+      const salt = rand(16);
+      await saveAccounts({ version: 1, staff: { [username]: { name: String(b.name || username), roles: ["admin"], programs: ["dumaj", "yaseer"], salt, hash: await pbkdf2(password, salt), changedAt: now() } }, parents: {} });
+      return J(req, { ok: true });
+    }
+    case "accounts_list": {
+      if (!tok || !has(tok, "admin", "supervisor_dumaj", "supervisor_yaseer")) return J(req, { error: "غير مصرح" }, 403);
+      const acc = await loadAccounts(true); if (!acc) return J(req, { error: "لم يتم الإعداد" }, 404);
+      const staff = Object.entries(acc.staff).map(([u, s]) => ({ username: u, name: s.name, roles: s.roles, programs: s.programs, portfolioKeys: s.portfolioKeys || [], mustChange: !!s.mustChange, disabled: !!s.disabled }));
+      const counts: Record<string, number> = { dumaj: 0, yaseer: 0 }; Object.values(acc.parents).forEach((p) => counts[p.program] = (counts[p.program] || 0) + 1);
+      return J(req, { staff, parentCodes: counts });
+    }
+    case "staff_upsert": {
+      if (!tok || !has(tok, "admin")) return J(req, { error: "هذا الإجراء لمدير المنصة فقط" }, 403);
+      const acc = await loadAccounts(true); if (!acc) return J(req, { error: "لم يتم الإعداد" }, 404);
+      const list = Array.isArray(b.staff) ? b.staff : [b];
+      const out: any[] = [];
+      for (const x of list) {
+        const u = String(x.username || "").trim().toLowerCase();
+        if (!/^[a-z0-9._-]{3,30}$/.test(u)) { out.push({ username: u, error: "اسم مستخدم غير صالح" }); continue; }
+        const roles = (Array.isArray(x.roles) ? x.roles : []).filter((r: string) => STAFF_ROLES.includes(r));
+        if (!roles.length) { out.push({ username: u, error: "حدد صلاحية واحدة على الأقل" }); continue; }
+        const cur = acc.staff[u];
+        const rec: Staff = cur ? { ...cur } : { name: "", roles: [], programs: [], salt: "", hash: "" } as Staff;
+        rec.name = String(x.name || rec.name || u);
+        rec.roles = x.mergeRoles && cur ? Array.from(new Set([...(cur.roles || []), ...roles])) : roles;
+        const progs = (Array.isArray(x.programs) ? x.programs : rec.programs || []).filter((p: string) => PROGRAMS.includes(p as any));
+        rec.programs = x.mergeRoles && cur ? Array.from(new Set([...(cur.programs || []), ...progs])) : progs;
+        if (Array.isArray(x.portfolioKeys)) rec.portfolioKeys = x.portfolioKeys.map(String);
+        if (typeof x.disabled === "boolean") rec.disabled = x.disabled;
+        if (cur && (JSON.stringify(cur.roles) !== JSON.stringify(rec.roles) || JSON.stringify(cur.programs || []) !== JSON.stringify(rec.programs) || (!!cur.disabled) !== (!!rec.disabled))) rec.ver = (rec.ver || 0) + 1;
+        let temp: string | undefined;
+        if (!cur || x.resetPassword) { temp = tempPassword(); rec.salt = rand(16); rec.hash = await pbkdf2(temp, rec.salt); rec.mustChange = true; rec.changedAt = now(); rec.ver = (rec.ver || 0) + 1; }
+        acc.staff[u] = rec; out.push({ username: u, name: rec.name, roles: rec.roles, tempPassword: temp, existed: !!cur });
+      }
+      await saveAccounts(acc);
+      // لو المدير عدّل حسابه نفسه نعطيه جلسة جديدة بدل ما تنتهي جلسته
+      const me = acc.staff[tok.u || ""];
+      let self: any = undefined;
+      if (me && (me.ver || 0) !== (tok.v || 0) && !me.disabled) {
+        self = { token: await sign({ t: "s", u: tok.u, n: me.name, r: me.roles, pr: me.programs || [], v: me.ver || 0, exp: now() + STAFF_TTL }), exp: now() + STAFF_TTL,
+          user: { username: tok.u, name: me.name, roles: me.roles, programs: me.programs || [], portfolioKeys: me.portfolioKeys || [], mustChange: !!me.mustChange } };
+      }
+      return J(req, { results: out, self });
+    }
+    case "staff_delete": {
+      if (!tok || !has(tok, "admin")) return J(req, { error: "غير مصرح" }, 403);
+      const acc = await loadAccounts(true); if (!acc) return J(req, { error: "لم يتم الإعداد" }, 404);
+      const u = String(b.username || "").toLowerCase(); if (u === tok.u) return J(req, { error: "ما تقدر تحذف حسابك" }, 400);
+      delete acc.staff[u]; await saveAccounts(acc); return J(req, { ok: true });
+    }
+    case "parent_codes": {
+      // يولّد رموزاً جديدة من ٦ أرقام. تُعرض مرة واحدة فقط ولا تُحفظ إلا مشفّرة.
+      const program = String(b.program || "");
+      if (!PROGRAMS.includes(program as any)) return J(req, { error: "برنامج غير صالح" }, 400);
+      if (!tok || !has(tok, "admin", "supervisor_" + program)) return J(req, { error: "غير مصرح" }, 403);
+      const acc = await loadAccounts(true); if (!acc) return J(req, { error: "لم يتم الإعداد" }, 404);
+      const cfg = (await sGetJSON(`admin-${program}-config.json`)) || {};
+      const students: { pin: string; name: string; grade?: string }[] = (Array.isArray(cfg.students) ? cfg.students : []).filter((s: any) => s && s.pin && !isArchivedStudent(s, cfg));
+      const only: string[] | null = Array.isArray(b.keys) && b.keys.length ? b.keys.map(String) : null;
+      const target = students.filter((s) => !only || only.includes(String(s.pin)));
+      if (!target.length) return J(req, { error: "ما فيه طلاب في ملف إعداد البرنامج" }, 404);
+      // نحذف الرموز القديمة لنفس الطلاب
+      const targetKeys = new Set(target.map((s) => String(s.pin)));
+      for (const [h, v] of Object.entries(acc.parents)) if (v.program === program && targetKeys.has(v.key)) delete acc.parents[h];
+      const used = new Set(Object.keys(acc.parents)); const out: any[] = [];
+      for (const s of target) {
+        let code = "", h = "";
+        do { code = digits(6); h = await parentHash(program, code); } while (used.has(h) || /^(\d)\1{5}$/.test(code) || code === "123456");
+        used.add(h); acc.parents[h] = { program, key: String(s.pin) };
+        out.push({ key: String(s.pin), name: s.name || "", grade: s.grade || "", code });
+      }
+      await saveAccounts(acc);
+      return J(req, { program, codes: out });
+    }
+    case "migrate_legacy": {
+      // يشيل الرموز القديمة من ملفات الإعداد المكشوفة (مرة وحدة بعد الإعداد)
+      if (!tok || !has(tok, "admin")) return J(req, { error: "غير مصرح" }, 403);
+      const done: string[] = [];
+      for (const f of ["admin-dumaj-config.json", "admin-yaseer-config.json", "supervisor-config.json"]) {
+        const d = await sGetJSON(f); if (d && typeof d === "object" && ("pin" in d || "adminPin" in d || "password" in d)) {
+          // نسخة احتياطية خاصة للرجوع للنظام القديم لو احتجنا
+          if (!(await sGetJSON("_secure/legacy-backup/" + f))) await sPutJSON("_secure/legacy-backup/" + f, d);
+          await sPutJSON(f, stripLegacy(f, d)); done.push(f);
+        }
+      }
+      for (const f of ["principal-account.json", "section-head-account.json"]) {
+        const d = await sGetJSON(f); if (d) { await sPutJSON("_secure/legacy-backup/" + f, d); done.push(f); }
+      }
+      return J(req, { cleaned: done });
+    }
+    case "copy_school": {
+      // نقل بيانات بوابة المدرسة (school-portal) من مخزن مَعَاك إلى مخزن مستقل عام اسمه school
+      if (!tok || !has(tok)) return J(req, { error: "هذا الإجراء لمدير المنصة فقط" }, 403);
+      const SRC = "school-portal", DEST = "school";
+      const listAll = async (bucket: string, root: string) => {
+        const files: string[] = [], queue = [root];
+        while (queue.length) {
+          const pre = queue.shift() as string;
+          for (let off = 0; ; off += 1000) {
+            const r = await fetch(`${SB_URL}/storage/v1/object/list/${bucket}`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ prefix: pre, limit: 1000, offset: off, sortBy: { column: "name", order: "asc" } }) });
+            if (!r.ok) { if (bucket === DEST) return files; throw new HttpError(502, "تعذر قراءة الملفات: " + (await r.text()).slice(0, 120)); }
+            const items: any[] = await r.json();
+            for (const e of items) { const full = pre + "/" + e.name; if (e.id === null || e.id === undefined) queue.push(full); else files.push(full); }
+            if (items.length < 1000) break;
+          }
+        }
+        return files;
+      };
+      const src = await listAll(BUCKET, SRC), have = new Set(await listAll(DEST, SRC));
+      const todo = src.filter((p) => !have.has(p)), batch = todo.slice(0, 120), failed: string[] = [];
+      for (let i = 0; i < batch.length; i += 8) {
+        await Promise.all(batch.slice(i, i + 8).map(async (p) => {
+          const r = await fetch(`${SB_URL}/storage/v1/object/copy`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ bucketId: BUCKET, sourceKey: p, destinationBucket: DEST, destinationKey: p }) });
+          if (!r.ok && r.status !== 409) failed.push(p + " (" + r.status + ")");
+        }));
+      }
+      return J(req, { total: src.length, done: src.length - todo.length + batch.length - failed.length, remaining: todo.length - batch.length, failed: failed.slice(0, 10), failedCount: failed.length });
+    }
+    case "restore_legacy": {
+      // للرجوع للنظام القديم فقط: يرجّع الرموز القديمة لملفات الإعداد مع الإبقاء على قائمة الطلاب الحالية
+      if (!tok || !has(tok, "admin")) return J(req, { error: "غير مصرح" }, 403);
+      const done: string[] = [];
+      for (const f of ["admin-dumaj-config.json", "admin-yaseer-config.json", "supervisor-config.json"]) {
+        const bk = await sGetJSON("_secure/legacy-backup/" + f); if (!bk) continue;
+        const cur = (await sGetJSON(f)) || {};
+        const merged: any = { ...cur };
+        for (const k of ["pin", "adminPin", "password"]) if (k in bk) merged[k] = bk[k];
+        await sPutJSON(f, merged); done.push(f);
+      }
+      return J(req, { restored: done });
+    }
+  }
+  return J(req, { error: "إجراء غير معروف" }, 400);
+}
+
+Deno.serve(async (req) => {
+  try { return await handle(req); }
+  catch (e) {
+    if (e instanceof HttpError) return J(req, { error: e.message }, e.status);
+    console.error(e); return J(req, { error: "خطأ في الخادم" }, 500);
+  }
+});
