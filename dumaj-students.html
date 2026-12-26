@@ -1064,14 +1064,12 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
     <div class="login-badge">🔐 بوابة آمنة</div>
     <div class="login-icon-big">🎓</div>
     <h2>ملف الطالب الإلكتروني</h2>
-    <p class="login-desc">
-      أدخل رمز الدخول للاطلاع على ملف الطالب الإلكتروني المخصص لولي الأمر
-    </p>
-    <div class="input-label">🔑 رمز الدخول (آخر 4 أرقام من السجل المدني)</div>
-    <input type="password" class="pin-input" id="pin-input" maxlength="4" placeholder="• • • •" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="if(event.key==='Enter') checkPin()">
-    <div class="error-msg" id="error-msg">❌ الرمز غير صحيح، يرجى المحاولة مجدداً</div>
-    <button class="login-btn" onclick="checkPin()">🔓 دخول البوابة</button>
-    <div class="hint-box">
+    <p class="login-desc">جارٍ فتح ملف الطالب…</p>
+    
+    <input type="hidden" class="pin-input" id="pin-input" maxlength="4" placeholder="• • • •" autocomplete="off" oninput="this.value=this.value.replace(/[^0-9]/g,'')" onkeydown="if(event.key==='Enter') checkPin()">
+    <div class="error-msg" id="error-msg">❌ تعذّر فتح الملف — سجّل الدخول من جديد</div>
+    <button class="login-btn" style="display:none" onclick="checkPin()">🔓 دخول البوابة</button>
+    <div class="hint-box" style="display:none">
       💡 <strong>تنبيه لأولياء الأمور:</strong> هذه البوابة مخصصة لولي أمر الطالب للاطلاع والمتابعة، ورمز الدخول هو آخر 4 أرقام من السجل المدني للطالب.
     </div>
   </div>
@@ -1865,7 +1863,7 @@ async function checkPin() {
       }
     }
 
-    errMsg.textContent = '❌ الرمز غير صحيح، يرجى المحاولة مجدداً';
+    errMsg.textContent = '❌ تعذّر فتح الملف — سجّل الدخول من جديد';
     errMsg.classList.add('show');
     pinInput.classList.add('error');
     pinInput.value = '';

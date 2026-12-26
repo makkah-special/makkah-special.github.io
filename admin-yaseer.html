@@ -798,7 +798,7 @@ AuthGate.onlyEmbedded('teachers-portal.html');
   }
   .stu-card-name { font-weight: 800; font-size: 0.88rem; color: var(--primary); margin-bottom: 3px; }
   .stu-card-meta { font-size: 0.75rem; color: var(--muted); }
-  .stu-card-pin { font-size: 0.72rem; background: #EAE1F7; color: #5b21b6; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
+  .stu-card-pin { display:none !important;  font-size: 0.72rem; background: #EAE1F7; color: #5b21b6; padding: 2px 8px; border-radius: 8px; font-weight: 700; }
 
   /* Edit Modal */
   .modal-overlay {
@@ -1080,7 +1080,7 @@ AuthGate.onlyEmbedded('teachers-portal.html');
             </div>
           </div>
           <div class="form-group" style="margin-top:8px;">
-            <label class="form-label">💡 رمز الدخول (سيكون آخر 4 أرقام من السجل تلقائياً)</label>
+            <label class="form-label">🔢 الرقم الداخلي للطالب (يُحسب تلقائياً من السجل)</label>
             <input type="text" class="form-input" id="new-pin-preview" placeholder="يُحسب تلقائياً" readonly style="background:#f9f9f9;color:var(--muted);">
           </div>
           <button class="btn-save" onclick="addNewStudent()" style="margin-top:8px;">✅ إضافة الطالب</button>
@@ -2348,7 +2348,7 @@ const YASEER_GROUPS = {
   husain: [['3154', '3493', '0962'], ['4073', '2261']],
   rami:   [['3955'], ['8726', '9446', '7895']]
 };
-const YASEER_FALLBACK_NAMES = { '5271':'محمد علي غرم الله الشمراني', '9055':'حسن صالح حسن الزهراني', '0788':'أمجد مرزوق علي المحوري', '3154':'بسام خالد عبدالرحمن المالكي', '3493':'وسام عوض بن شنان السهيمي', '0962':'إياد خليل الطاهر مصطفى', '4073':'محمد عمر محمد بلقاسم الحرازي', '2261':'فيصل حاتم حامد الغامدي', '3955':'عبدالله قائد عبدالله الشهراني', '8726':'مراد علي طلميس المنتشري', '9446':'عبدالرحمن توفيق علوان مقري', '7895':'محمد فارس صالح الغامدي' };
+const YASEER_FALLBACK_NAMES = {};
 // قاعة واحدة: معلم واحد فقط في كل حصة. الحصص تُوزَّع بالتناوب على المعلمين الثلاثة (٨ حصص لكل معلم)،
 // وحصص كل معلم تتناوب بين مجموعتيه (لغتي ثم رياضيات) فتتوزع على أيام الأسبوع.
 function getDefaultTimetable() {

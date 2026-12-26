@@ -990,8 +990,9 @@ function doLogout() {
 
 // ===== تصحيحات بيانات تُنفَّذ مرة واحدة =====
 async function runDataFixes() {
+  const may = (...r) => !window.MAAK || MAAK.can(...r);
   // ١) مشرف الدمج المكلّف: أ. حسن علي العلياني
-  try {
+  if (may('supervisor_dumaj', 'general_supervisor')) try {
     const c = await sbGetJSON('reports/admin-dumaj-config.json');
     if (c && !(c._meta && c._meta.actingUlyani)) {
       c.actingSupervisor = 'h.ulyani'; c.actingSupervisorName = 'حسن علي العلياني';
@@ -999,8 +1000,8 @@ async function runDataFixes() {
       await sbSetJSON('reports/admin-dumaj-config.json', c);
     }
   } catch (e) {}
-  // ٢) تصحيح اسم الطالب: مراد علي طلميس المنتشري (الصحيح: مراد علي طلميس)
-  try {
+  // ٢) تصحيح اسم طالب في يسير (مرة واحدة)
+  if (may('supervisor_yaseer', 'general_supervisor')) try {
     const c = await sbGetJSON('reports/admin-yaseer-config.json');
     if (c && !(c._meta && c._meta.nameMurad2)) {
       const RX = /مراد\s+(?:علي\s+)?[ظط]لميس(?:\s+علي)?(?:\s+المنتشري)?/g, OK = 'مراد علي طلميس المنتشري';
