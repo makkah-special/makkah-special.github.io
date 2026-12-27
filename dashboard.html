@@ -72,7 +72,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mut);fon
     var studs = window.Roster ? Roster.active(cfg) : ((cfg && cfg.students) || []).filter(function (s) { return s && s.pin && s.status !== 'archived'; });
     var out = [];
     for (var i = 0; i < studs.length; i += 8) out = out.concat(await Promise.all(studs.slice(i, i + 8).map(async function (s) { return { s: s, d: (await get(P + '/data/student-' + s.pin + '.json')) || {} }; })));
-    return out;
+    return out.filter(function (x) { var d = x.d || {}; return !(d.status === 'archived' || d.status === 'graduated' || d.graduated || d.archived_at); }); // المتخرجون والمؤرشفون لا يظهرون
   }
   async function loadAll() {
     var r = await Promise.all([Promise.all(PROGS.map(loadProg)), get('approvals.json'), get('teacher-assignments.json'), lead ? get('speech/caseload.json') : null]);

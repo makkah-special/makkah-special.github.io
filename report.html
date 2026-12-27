@@ -125,6 +125,7 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
       }));
       out = out.concat(part);
     }
+    out = out.filter(function (x) { var d = x.d || {}; return !(d.status === 'archived' || d.status === 'graduated' || d.graduated || d.archived_at); }); // المتخرجون والمؤرشفون لا يظهرون
     return (cache[P] = out);
   }
   var attCache = {};
