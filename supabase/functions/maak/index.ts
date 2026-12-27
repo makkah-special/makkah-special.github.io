@@ -77,6 +77,34 @@ async function pushSend(sub: any, payload: unknown): Promise<number> {
   const r = await fetch(ep, { method: "POST", headers: { TTL: "86400", Urgency: "normal", "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", Authorization: `vapid t=${hd}.${pl}.${b64u(sig)}, k=${v.pub}` }, body });
   return r.status;
 }
+// ---------------- اعتماد نماذج الموافقات: ولي الأمر يوقّع ← المعلم يعتمد كل نموذج ← المشرف يؤكد ← المدير يعتمد نهائياً
+const CFORMS = ["enroll", "assess", "iep", "homework", "activities", "photo"];
+const caprPath = (p: string, pin: string) => `_secure/consent-appr/${p}/${pin}.json`;
+const CAPR_IDX = "_secure/consent-appr/index.json";
+async function caprState(p: string, pin: string) {
+  const C: any = (await sGetJSON(`${p}/consents/consent-${pin}.json`)) || {}; const F = C.forms || {};
+  const A: any = (await sGetJSON(caprPath(p, pin))) || { forms: {} }; A.forms = A.forms || {};
+  const signed = CFORMS.filter((k) => F[k]);
+  const tPending = signed.filter((k) => !A.forms[k] || A.forms[k].sigAt !== F[k].at);
+  let changed = false;
+  if (tPending.length && (A.sup || A.principal)) { delete A.sup; delete A.principal; changed = true; }
+  const stage = !signed.length ? "" : tPending.length ? "teacher" : signed.length < CFORMS.length ? "parent" : !A.sup ? "sup" : !A.principal ? "principal" : "done";
+  return { C, F, A, signed, tPending, stage, changed };
+}
+async function caprSync(p: string, pin: string) {
+  const st = await caprState(p, pin);
+  if (st.changed) await sPutJSON(caprPath(p, pin), st.A);
+  const I: any = (await sGetJSON(CAPR_IDX)) || {}; const key = p + ":" + pin, old = I[key];
+  if (!st.stage || st.stage === "done") { if (old) { delete I[key]; await sPutJSON(CAPR_IDX, I); } return st; }
+  if (!old || old.stage !== st.stage || old.n !== st.tPending.length) {
+    let name = old && old.name; if (!name) { const cfg: any = await sGetJSON(`admin-${p}-config.json`); const s = ((cfg && cfg.students) || []).find((x: any) => x && String(x.pin) === pin); name = (s && s.name) || ""; }
+    I[key] = { stage: st.stage, n: st.tPending.length, name, at: new Date().toISOString() }; await sPutJSON(CAPR_IDX, I);
+  }
+  return st;
+}
+function caprPublic(st: any) {
+  return { stage: st.stage, signed: st.signed, pending: st.tPending, forms: Object.fromEntries(Object.entries(st.A.forms || {}).map(([k, v]: [string, any]) => [k, { name: v.name, at: v.at, valid: !!(st.F[k] && st.F[k].at === v.sigAt) }])), sup: st.A.sup || null, principal: st.A.principal || null };
+}
 async function notifItems(tok: Tok): Promise<any[]> {
   const out: any[] = []; const nowMs = Date.now(), day = 86400e3;
   const add = (id: string, icon: string, title: string, sub: string, at: string, extra: Record<string, unknown> = {}) => out.push({ id, icon, title, sub, at, ...extra });
@@ -126,6 +154,20 @@ async function notifItems(tok: Tok): Promise<any[]> {
       }
     }
   }
+  try {
+    if (tok.t === "s") {
+      const CI: any = (await sGetJSON(CAPR_IDX)) || {}; const asgC = await assignments(); let prN = 0, prAt = "";
+      for (const [k, v] of Object.entries(CI) as [string, any][]) {
+        const [p, pin] = k.split(":");
+        if (v.stage === "teacher" && has(tok, "teacher") && ((asgC[p] || {})[pin] === tok.u || (!(asgC[p] || {})[pin] && await canWrite(tok, `${p}/data/student-${pin}.json`))))
+          add("capr:t:" + k + ":" + v.at, "✍️", "وقّع ولي أمر " + String(v.name || "") + " نماذج الموافقات", String(v.n || "") + " نموذج بانتظار اعتمادك", v.at, { tab: "consents" });
+        else if (v.stage === "sup" && (has(tok, "supervisor_" + p) || has(tok, "general_supervisor")))
+          add("capr:s:" + k + ":" + v.at, "📝", "اعتمد المعلم نماذج موافقات " + String(v.name || ""), "بانتظار تأكيدك كمشرف للبرنامج", v.at, { tab: "consents" });
+        else if (v.stage === "principal" && has(tok, "principal")) { prN++; if (String(v.at) > prAt) prAt = v.at; }
+      }
+      if (prN) add("capr:p:" + prN + ":" + prAt, "🖋️", "نماذج موافقات بانتظار اعتمادك النهائي", prN + " طالب أكّد المشرف نماذجهم", prAt, { tab: "consents" });
+    }
+  } catch (_) { /* */ }
   try {
     if (tok.t === "s") {
       const bd = await bkLoad(tok.u || ""), nw = bkNow();
@@ -600,6 +642,7 @@ async function handle(req: Request): Promise<Response> {
       else return J(req, { error: "لا يوجد محتوى" }, 400);
       await sPut(path, body, type);
       if (path === "teacher-assignments.json") asgCache.at = 0;
+      { const m = /^(dumaj|yaseer)\/consents\/consent-([\w-]+)\.json$/.exec(path); if (m) { try { await caprSync(m[1], m[2]); } catch (_) { /* */ } } }
       return J(req, { Key: BUCKET + "/" + path });
     }
     case "upload_url": {
@@ -999,6 +1042,54 @@ async function handle(req: Request): Promise<Response> {
         if (ids.some((x) => !(e.sent || []).includes(x))) { e.sent = [...(e.sent || []), ...ids].filter((v: string, i: number, a: string[]) => a.indexOf(v) === i).slice(-300); await sPutJSON(path, e); }
       }
       return J(req, { ok: true, devices: files.length - dropped, sent, dropped });
+    }
+    case "capr_get": {
+      if (!tok) return J(req, { error: "غير مسجّل" }, 401);
+      const p = tok.t === "p" ? (tok.pg || "") : String(b.prog || ""), pin = tok.t === "p" ? (tok.k || "") : String(b.pin || "").replace(/[^\w-]/g, "");
+      if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "طلب غير صالح" }, 400);
+      const st = await caprState(p, pin); const out: any = caprPublic(st);
+      if (tok.t === "s") { const dp = `${p}/data/student-${pin}.json`; out.can = { teacher: await canWrite(tok, dp), sup: has(tok, "supervisor_" + p) || has(tok, "admin") || has(tok, "general_supervisor"), principal: has(tok, "principal") || has(tok, "admin") }; }
+      return J(req, out);
+    }
+    case "capr_teacher": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const p = String(b.prog || ""), pin = String(b.pin || "").replace(/[^\w-]/g, "");
+      if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "طلب غير صالح" }, 400);
+      if (!(await canWrite(tok, `${p}/data/student-${pin}.json`))) return J(req, { error: "هذا الطالب ليس من طلابك" }, 403);
+      const st = await caprState(p, pin); const ids = (Array.isArray(b.forms) ? b.forms : st.tPending).map(String).filter((k: string) => st.F[k]);
+      const at = new Date().toISOString();
+      ids.forEach((k: string) => { st.A.forms[k] = { by: tok.u, name: tok.n || tok.u, at, sigAt: st.F[k].at }; });
+      if (ids.length) { delete st.A.sup; delete st.A.principal; }
+      await sPutJSON(caprPath(p, pin), st.A); const ns = await caprSync(p, pin);
+      await logEvent(req, { k: "capr_t", p, s: pin, n: ids.length });
+      return J(req, { ok: true, ...caprPublic(ns) });
+    }
+    case "capr_sup": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const p = String(b.prog || ""), pin = String(b.pin || "").replace(/[^\w-]/g, "");
+      if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "طلب غير صالح" }, 400);
+      if (!(has(tok, "supervisor_" + p) || has(tok, "admin") || has(tok, "general_supervisor"))) return J(req, { error: "التأكيد لمشرف البرنامج" }, 403);
+      const st = await caprState(p, pin);
+      if (st.stage !== "sup") return J(req, { error: st.stage === "teacher" ? "يعتمد المعلم النماذج أولاً" : st.stage === "parent" ? "لم يوقّع ولي الأمر كل النماذج بعد" : "تم التأكيد مسبقاً" }, 409);
+      st.A.sup = { by: tok.u, name: tok.n || tok.u, at: new Date().toISOString() }; await sPutJSON(caprPath(p, pin), st.A);
+      const ns = await caprSync(p, pin); return J(req, { ok: true, ...caprPublic(ns) });
+    }
+    case "capr_principal": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      if (!(has(tok, "principal") || has(tok, "admin"))) return J(req, { error: "الاعتماد النهائي لمدير المدرسة" }, 403);
+      const items = (Array.isArray(b.items) ? b.items : [{ prog: b.prog, pin: b.pin }]).slice(0, 200); let done = 0; const skipped: string[] = [];
+      for (const it of items) {
+        const p = String(it && it.prog || ""), pin = String(it && it.pin || "").replace(/[^\w-]/g, "");
+        if (!(PROGRAMS as readonly string[]).includes(p) || !pin) continue;
+        const st = await caprState(p, pin); if (st.stage !== "principal") { skipped.push(p + ":" + pin); continue; }
+        st.A.principal = { by: tok.u, name: tok.n || tok.u, at: new Date().toISOString() }; await sPutJSON(caprPath(p, pin), st.A); await caprSync(p, pin); done++;
+      }
+      return J(req, { ok: true, done, skipped });
+    }
+    case "capr_list": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const I: any = (await sGetJSON(CAPR_IDX)) || {};
+      return J(req, { items: Object.entries(I).map(([k, v]: [string, any]) => ({ prog: k.split(":")[0], pin: k.split(":")[1], ...v })) });
     }
     case "notifs": {
       if (!tok) return J(req, { error: "غير مسجّل" }, 401);
