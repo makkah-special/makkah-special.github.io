@@ -455,7 +455,9 @@ async function handle(req: Request): Promise<Response> {
       if (pcfg) {
         const st = (Array.isArray(pcfg.students) ? pcfg.students : []).find((x: any) => x && String(x.pin) === String(hit.key));
         const inArch = (Array.isArray(pcfg.archived) ? pcfg.archived : []).some((x: any) => x && String(x.pin) === String(hit.key));
-        if (inArch || (st && isArchivedStudent(st, pcfg))) { await logEvent(req, { k: "p", prog: program, key: hit.key, ok: false, why: "archived" }); return J(req, { error: "ملف الطالب منقول للأرشيف، ولم يعد الدخول به متاحاً. للاستفسار تواصل مع المدرسة." }, 403); }
+        const pd: any = await sGetJSON(`${program}/data/student-${hit.key}.json`);
+        const dArch = !!(pd && (pd.status === "archived" || pd.status === "graduated" || pd.graduated || pd.archived_at));
+        if (inArch || dArch || (st && isArchivedStudent(st, pcfg))) { await logEvent(req, { k: "p", prog: program, key: hit.key, ok: false, why: "archived" }); return J(req, { error: "ملف الطالب منقول للأرشيف، ولم يعد الدخول به متاحاً. للاستفسار تواصل مع المدرسة." }, 403); }
       }
       await clearFails(files); await logEvent(req, { k: "p", prog: program, key: hit.key, ok: true });
       const token = await sign({ t: "p", r: ["parent"], pr: [program], pg: program, k: hit.key, exp: now() + PARENT_TTL });
