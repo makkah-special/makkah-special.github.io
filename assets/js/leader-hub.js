@@ -139,7 +139,7 @@
     if (it.legacy) { v.innerHTML = ''; leg.style.display = ''; document.querySelectorAll(H.cfg.paneSel).forEach(function (p) { p.classList.remove('active'); }); try { H.cfg.openLegacy(it.legacy); } catch (e) { var p = document.getElementById(H.cfg.panePrefix + it.legacy); if (p) p.classList.add('active'); } return; }
     leg.style.display = 'none';
     if (!H.loaded && id !== 'djdash') { v.innerHTML = '<div class="cd em">⏳ جارٍ تجميع بيانات الطلاب والخطط...</div>'; return; }
-    if (id === 'overview') v.innerHTML = overview();
+    if (id === 'overview') { v.innerHTML = overview(); capPanel(v); }
     else if (id === 'students') v.innerHTML = students();
     else if (id === 'plans') v.innerHTML = plans();
     else if (id === 'report') v.innerHTML = report();
@@ -235,6 +235,27 @@
     document.getElementById('lh-mdb').innerHTML = '<div class="hd"><div class="av">' + E(String(r.s.name || '؟').charAt(0)) + '</div><div><b>' + E(r.s.name) + '</b><small>' + PROG[r.prog].name + ' · ' + E(r.s.grade || GR[r.g]) + '</small></div><button class="x" data-close="1">✕</button></div><div class="bd">' + info + rev +
       '<h4>📘 الخطط التربوية الفردية</h4>' + pl + '<h4>🧪 ' + (r.prog === 'dumaj' ? 'تقييم الأداء الحالي (نسبة الإتقان)' : 'تحديد المستوى') + '</h4><div>' + a + '</div><h4>✍️ موافقات ولي الأمر</h4><div id="lh-cons">' + (window.CONSENTS ? CONSENTS.statusHTML(r.c) : AR(consentN(r)) + ' من ٦ نماذج') + '</div></div>';
     document.getElementById('lh-md').classList.add('on'); H.cur = r.prog + ':' + r.s.pin;
+    if (window.CONSENTS && CONSENTS.renderStatus) CONSENTS.renderStatus('lh-cons', r.prog, r.s.pin, null, r.s.name);
+  }
+  // اعتماد نماذج الموافقات النهائي (مدير المدرسة) — جماعي
+  async function capPanel(v) {
+    var ss = (window.MAAK && MAAK.session()) || {}, rl = (ss.user && ss.user.roles) || [];
+    if (!(rl.indexOf('principal') >= 0 || rl.indexOf('admin') >= 0)) return;
+    var r; try { r = await MAAK.json('capr_list'); } catch (e) { return; }
+    var L = (r.items || []).filter(function (x) { return x.stage === 'principal'; });
+    var others = (r.items || []).filter(function (x) { return x.stage === 'teacher' || x.stage === 'sup'; });
+    if (!L.length && !others.length) return;
+    var box = document.createElement('div'); box.className = 'cd'; box.style.marginBottom = '14px';
+    box.innerHTML = '<h3>🖋️ نماذج موافقات أولياء الأمور</h3>' + (L.length ? '<div style="font-size:13px;color:#6E5F82;margin-bottom:8px">أكّد مشرف البرنامج نماذج هؤلاء الطلاب، وبانتظار اعتمادك النهائي:</div>' +
+      L.map(function (x) { return '<label style="display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid #EEE8F7;border-radius:10px;margin-bottom:6px;cursor:pointer"><input type="checkbox" checked data-cp="' + E(x.prog) + ':' + E(x.pin) + '"> <b>' + E(x.name || x.pin) + '</b> <small style="color:#7A6B93">' + (PROG[x.prog] ? PROG[x.prog].name : x.prog) + '</small></label>'; }).join('') +
+      '<button class="btn" data-cpgo style="margin-top:6px;font-family:inherit;font-weight:800;border:0;border-radius:10px;padding:9px 16px;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;cursor:pointer">🖋️ اعتماد المحدد نهائياً</button>' : '') +
+      (others.length ? '<div style="font-size:12px;color:#7A6B93;margin-top:10px">في الطريق: ' + AR(others.filter(function (x) { return x.stage === 'teacher'; }).length) + ' بانتظار المعلم · ' + AR(others.filter(function (x) { return x.stage === 'sup'; }).length) + ' بانتظار المشرف</div>' : '');
+    v.insertBefore(box, v.firstChild);
+    var go = box.querySelector('[data-cpgo]'); if (go) go.onclick = async function () {
+      var items = [].map.call(box.querySelectorAll('[data-cp]:checked'), function (c) { var p = c.dataset.cp.split(':'); return { prog: p[0], pin: p[1] }; });
+      if (!items.length) return; go.disabled = true;
+      try { var rr = await MAAK.json('capr_principal', { items: items }); box.innerHTML = '<h3>🖋️ نماذج موافقات أولياء الأمور</h3><div style="color:#11612F;font-weight:800">✅ اعتُمدت نماذج ' + AR(rr.done) + ' طالب نهائياً</div>'; } catch (e) { go.disabled = false; alert('تعذر الاعتماد'); }
+    };
   }
   function closeMd() { document.getElementById('lh-md').classList.remove('on'); H.cur = null; }
   function refresh() { badges(); if (H.cur) openStu(H.cur); go(H.view); }

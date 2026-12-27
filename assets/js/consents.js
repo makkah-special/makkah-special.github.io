@@ -92,6 +92,7 @@
   }
   // عرض حالة النماذج للمعلم والمشرف (قراءة فقط)
   async function loadFor(prog, pin, url) {
+    if (window.MAAK && MAAK.json) { try { var dd = await MAAK.json('get', { path: prog + '/consents/consent-' + pin + '.json' }); return dd && dd.forms ? dd : { forms: {} }; } catch (e) { return { forms: {} }; } }
     try { var r = await fetch(url + '/storage/v1/object/public/reports/' + prog + '/consents/consent-' + pin + '.json?t=' + Date.now()); if (r.ok) { var d = await r.json(); return d && d.forms ? d : { forms: {} }; } } catch (e) {}
     return { forms: {} };
   }
@@ -105,10 +106,64 @@
           '<td style="color:#6E5F82;white-space:nowrap">' + (r ? esc(fmt(r.at)) : '') + '</td><td>' + (r && r.sign ? '<img src="' + esc(r.sign) + '" alt="التوقيع">' : '') + '</td></tr>';
       }).join('') + '</table>';
   }
-  async function renderStatus(host, prog, pin, url) {
+  // ---------- اعتماد النماذج: المعلم يعتمد كل نموذج ← مشرف البرنامج يؤكد ← مدير المدرسة يعتمد نهائياً ----------
+  var ACSS = '<style>.cap .cfs td{vertical-align:middle}.cap .ab{font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:20px;white-space:nowrap;display:inline-block}.cap .ab.ok{background:#E8F7EE;color:#11612F}.cap .ab.w{background:#FEF3C7;color:#92400E}.cap .ab.r{background:#FDECEC;color:#B91C1C}' +
+    '.cap .ch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.cap .ch>div{border:1.5px solid #E7E0F3;border-radius:12px;padding:10px;text-align:center;background:#fff}.cap .ch>div.done{border-color:#86D19E;background:#F3FBF5}.cap .ch b{display:block;color:#3F2E63;font-size:.86rem}.cap .ch small{display:block;color:#6E5F82;font-size:.74rem;line-height:1.7;margin-top:3px}' +
+    '.cap button{font-family:inherit;font-weight:800;font-size:.78rem;border-radius:9px;padding:6px 12px;cursor:pointer;border:0;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;margin-top:6px}.cap button.o{background:#F1ECF9;color:#4C2F7A}.cap button:disabled{opacity:.55}.cap .tl{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:10px}' +
+    '@media(max-width:560px){.cap .ch{grid-template-columns:1fr}}</style>';
+  function hdate(iso) { return iso ? fmt(iso) : ''; }
+  function capHTML(d, A, can) {
+    var F = (d && d.forms) || {}, n = FORMS.filter(function (f) { return F[f.id]; }).length, AF = (A && A.forms) || {};
+    var rows = FORMS.map(function (f) {
+      var r = F[f.id], a = AF[f.id], col;
+      if (!r) col = '';
+      else if (a && a.valid) col = '<span class="ab ok">✅ اعتمده: ' + esc(a.name) + '</span>';
+      else col = (a && !a.valid ? '<span class="ab r">أعاد ولي الأمر التوقيع</span> ' : '<span class="ab w">بانتظار المعلم</span> ') + (can && can.teacher ? '<button data-capt="' + f.id + '">اعتماد</button>' : '');
+      return '<tr><td style="width:26px">' + f.icon + '</td><td style="font-weight:700;color:#3F2E63">' + esc(f.t) + '</td><td>' + (r ? (r.agree ? '<span class="b ok">✅ موافق</span>' : '<span class="b no">✖ غير موافق</span>') : '<span class="b w">⏳ لم يوقّع</span>') + '</td>' +
+        '<td style="color:#6E5F82;white-space:nowrap">' + (r ? esc(fmt(r.at)) : '') + '</td><td>' + (r && r.sign ? '<img src="' + esc(r.sign) + '" alt="التوقيع">' : '') + '</td><td>' + col + '</td></tr>';
+    }).join('');
+    var st = (A && A.stage) || '', pend = (A && A.pending) || [];
+    var tDone = n > 0 && !pend.length;
+    var box1 = '<div class="' + (tDone && n === FORMS.length ? 'done' : '') + '"><b>١. المعلم</b><small>' + (tDone ? 'اعتمد ' + n + ' نموذج' : pend.length ? pend.length + ' نموذج بانتظار الاعتماد' : 'لا توجد نماذج موقّعة') + '</small>' + (can && can.teacher && pend.length ? '<button data-capall>✅ اعتماد كل النماذج</button>' : '') + '</div>';
+    var box2 = '<div class="' + (A && A.sup ? 'done' : '') + '"><b>٢. مشرف البرنامج</b><small>' + (A && A.sup ? '✅ أكّده: ' + esc(A.sup.name) + '<br>' + esc(hdate(A.sup.at)) : st === 'sup' ? 'بانتظار التأكيد' : st === 'parent' ? 'بانتظار اكتمال توقيع ولي الأمر' : '—') + '</small>' + (can && can.sup && st === 'sup' ? '<button data-capsup>✔ تأكيد الاعتماد</button>' : '') + '</div>';
+    var box3 = '<div class="' + (A && A.principal ? 'done' : '') + '"><b>٣. مدير المدرسة</b><small>' + (A && A.principal ? '✅ اعتمده نهائياً: ' + esc(A.principal.name) + '<br>' + esc(hdate(A.principal.at)) : st === 'principal' ? 'بانتظار الاعتماد النهائي' : '—') + '</small>' + (can && can.principal && st === 'principal' ? '<button data-capp>🖋️ اعتماد نهائي</button>' : '') + '</div>';
+    return ACSS + '<div class="cap"><div style="font-size:.82rem;font-weight:700;color:#6E5F82;margin-bottom:6px">وقّع ولي الأمر ' + n + ' من ' + FORMS.length + ' نماذج</div>' + statusHTML(d).replace(/^[\s\S]*?<table class="cfs">/, '<table class="cfs">').replace(/<table class="cfs">[\s\S]*<\/table>/, '<table class="cfs">' + rows + '</table>') +
+      '<div class="ch">' + box1 + box2 + box3 + '</div><div class="tl"><small style="color:#6E5F82">التسلسل: المعلم يعتمد ← المشرف يؤكد ← المدير يعتمد نهائياً</small>' + (n ? '<button class="o" data-capprint>🖨️ طباعة النماذج</button>' : '') + '</div></div>';
+  }
+  function printForms(d, A, name, prog) {
+    var F = (d && d.forms) || {}, AF = (A && A.forms) || {}, base = location.href.replace(/[^/]*$/, '');
+    var pages = FORMS.filter(function (f) { return F[f.id]; }).map(function (f) {
+      var r = F[f.id], a = AF[f.id];
+      var tx = esc(f.x).replace('{name}', '<b>' + esc(name || '') + '</b>').replace('{prog}', esc(PROGN[prog] || 'البرنامج'));
+      return '<div class="f"><h3>' + f.icon + ' ' + esc(f.t) + '</h3><p>' + tx + '</p><div class="rw"><div><b>قرار ولي الأمر:</b> ' + (r.agree ? '✅ موافق' : '✖ غير موافق') + '<br><b>التاريخ:</b> ' + esc(fmt(r.at)) + '</div><div class="sg">' + (r.sign ? '<img src="' + esc(r.sign) + '" alt="">' : '') + '<small>توقيع ولي الأمر</small></div></div>' +
+        '<div class="ap">اعتماد المعلم: ' + (a && a.valid ? '<b>' + esc(a.name) + '</b> — ' + esc(fmt(a.at)) : '—') + '</div></div>';
+    }).join('');
+    var sig = '<div class="sigs"><div><b>معلم البرنامج</b><span>' + esc((function () { var x = FORMS.map(function (f) { return AF[f.id]; }).filter(function (a) { return a && a.valid; }); return x.length ? x[x.length - 1].name : ''; })()) + '</span></div>' +
+      '<div><b>مشرف البرنامج</b><span>' + (A && A.sup ? esc(A.sup.name) + '<br>' + esc(fmt(A.sup.at)) : '') + '</span></div><div><b>مدير المدرسة</b><span>' + (A && A.principal ? esc(A.principal.name) + '<br>' + esc(fmt(A.principal.at)) : '') + '</span></div></div>';
+    var w = window.open('', '_blank'); if (!w) return;
+    w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>نماذج موافقات ولي الأمر — ' + esc(name || '') + '</title><style>@page{size:A4;margin:10mm}body{font-family:Cairo,Tahoma,sans-serif;color:#111;margin:0}' +
+      '.hd{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;line-height:1.7;border-bottom:3px solid #3F2E63;padding-bottom:8px;margin-bottom:10px}.hd img{height:64px}h1{text-align:center;color:#3F2E63;font-size:20px;margin:6px 0 4px}.sub{text-align:center;color:#444;font-size:13px;margin-bottom:10px}' +
+      '.f{border:1px solid #bbb;border-radius:10px;padding:8px 12px;margin-bottom:8px;break-inside:avoid}.f h3{margin:0 0 4px;color:#3F2E63;font-size:14px}.f p{margin:0 0 6px;font-size:12.5px;line-height:1.9}.rw{display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:10px}.sg{text-align:center}.sg img{height:46px;display:block;margin:0 auto}.sg small{color:#666}' +
+      '.ap{font-size:11.5px;color:#11612F;border-top:1px dashed #ccc;margin-top:6px;padding-top:4px}.sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;text-align:center;break-inside:avoid}.sigs div{border:1px solid #bbb;border-radius:10px;padding:8px;min-height:64px}.sigs b{display:block;color:#3F2E63;font-size:13px}.sigs span{font-size:12px;line-height:1.7}' +
+      '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>متوسطة مكة المكرمة — قسم ذوي الإعاقة</div><img src="' + base + 'moe-logo-print.png" alt=""><div style="text-align:left">العام الدراسي ١٤٤٨هـ</div></div>' +
+      '<h1>نماذج موافقات ولي الأمر</h1><div class="sub">الطالب: <b>' + esc(name || '') + '</b> — ' + esc(PROGN[prog] || '') + '</div>' + pages + sig + '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>');
+    w.document.close();
+  }
+  async function renderStatus(host, prog, pin, url, name) {
     var h = typeof host === 'string' ? document.getElementById(host) : host; if (!h) return;
     h.innerHTML = '<div style="color:#6E5F82;font-size:.85rem">⏳ جارٍ تحميل النماذج...</div>';
-    var d = await loadFor(prog, pin, url); h.innerHTML = statusHTML(d);
+    var d = await loadFor(prog, pin, url), A = null;
+    try { if (window.MAAK) A = await MAAK.json('capr_get', { prog: prog, pin: pin }); } catch (e) { A = null; }
+    if (!A) { h.innerHTML = statusHTML(d); return; }
+    h.innerHTML = capHTML(d, A, A.can);
+    h.onclick = async function (e) {
+      var b = e.target.closest('button'); if (!b) return;
+      if (b.dataset.capprint != null) return printForms(d, A, name, prog);
+      var act = b.dataset.capt ? ['capr_teacher', { prog: prog, pin: pin, forms: [b.dataset.capt] }] : b.dataset.capall != null ? ['capr_teacher', { prog: prog, pin: pin }] : b.dataset.capsup != null ? ['capr_sup', { prog: prog, pin: pin }] : b.dataset.capp != null ? ['capr_principal', { prog: prog, pin: pin }] : null;
+      if (!act) return; b.disabled = true;
+      try { await MAAK.json(act[0], act[1]); } catch (x) { alert(x && x.message || 'تعذر الحفظ'); }
+      renderStatus(h, prog, pin, url, name);
+    };
   }
-  window.CONSENTS = { FORMS: FORMS, mount: mount, loadFor: loadFor, statusHTML: statusHTML, renderStatus: renderStatus };
+  window.CONSENTS = { FORMS: FORMS, mount: mount, loadFor: loadFor, statusHTML: statusHTML, renderStatus: renderStatus, printForms: printForms };
 })();

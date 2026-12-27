@@ -1636,7 +1636,7 @@ function sdInfoRows() {
 }
 function renderTeacherStudentInfo() {
   const t = document.getElementById('sd-info-tbl'); if (!t || !currentDetail) return;
-  if (window.CONSENTS) CONSENTS.renderStatus('sd-consents', currentDetail.program, currentDetail.pin, SB_URL);
+  if (window.CONSENTS) CONSENTS.renderStatus('sd-consents', currentDetail.program, currentDetail.pin, SB_URL, (currentDetail.data && currentDetail.data.name) || currentDetail.name || '');
   if (window.MKEdits) { const cd = currentDetail; MKEdits.staffBox('sd-edits', cd.program, cd.pin, d => { if (d && currentDetail === cd) { cd.data = Object.assign(cd.data || {}, d); paintTeacherStudentRows(); } }); }
   paintTeacherStudentRows();
 }

@@ -1216,7 +1216,7 @@ function renderModalInfo(pin) {
     </table>
     <div style="margin-top:16px;font-weight:800;color:var(--primary);font-size:.92rem;margin-bottom:8px;">🧾 النماذج والموافقات (توقيع ولي الأمر)</div>
     <div id="modal-consents"></div>`;
-  if (window.CONSENTS) CONSENTS.renderStatus('modal-consents', s.program === 'dumaj' ? 'dumaj' : 'yaseer', pin, SUPABASE_URL);
+  if (window.CONSENTS) CONSENTS.renderStatus('modal-consents', s.program === 'dumaj' ? 'dumaj' : 'yaseer', pin, SUPABASE_URL, s.name || '');
 }
 
 function renderModalPlan(pin) {
