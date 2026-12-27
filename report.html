@@ -17,6 +17,7 @@
 </script>
 <script src="assets/js/roster.js"></script>
 <script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/speech-data.js"></script>
 <style>
 :root{--ink:#1E1430;--mut:#6E5F82;--deep:#1C1033;--p:#3F2E63;--p2:#5B3F8C;--p3:#8B6ABF;--p1:#F1EBFA;--line:#E6DEF2;--gold:#D7A24A;--gold2:#F1C470;--ok:#0F7A62;--bad:#C0392B}
 *{box-sizing:border-box}
@@ -75,7 +76,7 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
   <div><b>التقرير الشهري</b><small>منصة مَعَاك · قسم ذوي الإعاقة</small></div>
   <span class="sp"></span>
   <select id="month" aria-label="الشهر"></select>
-  <select id="prog" aria-label="البرنامج"><option value="all">البرنامجان</option><option value="dumaj">الدمج الفكري</option><option value="yaseer">يسير التعليمي</option></select>
+  <select id="prog" aria-label="البرنامج"><option value="all">كل البرامج</option><option value="dumaj">الدمج الفكري</option><option value="yaseer">يسير التعليمي</option><option value="speech">النطق واللغة</option></select>
   <button class="pr" id="print">🖨️ طباعة / حفظ PDF</button>
   <a href="javascript:history.back()">↩ رجوع</a>
 </div>
@@ -98,7 +99,8 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
   var lead = ses.kind === 'lead' || roles.indexOf('admin') >= 0 || roles.indexOf('principal') >= 0 || roles.indexOf('general_supervisor') >= 0 || roles.indexOf('section_head') >= 0;
   var allowed = lead ? ['dumaj', 'yaseer'] : ['dumaj', 'yaseer'].filter(function (p) { return roles.indexOf('supervisor_' + p) >= 0; });
   var selP = document.getElementById('prog');
-  if (allowed.length < 2) { selP.innerHTML = allowed.map(function (p) { return '<option value="' + p + '">' + PN[p] + '</option>'; }).join(''); }
+  var SP = lead;
+  if (allowed.length < 2) { selP.innerHTML = allowed.map(function (p) { return '<option value="' + p + '">' + PN[p] + '</option>'; }).join(''); SP = false; }
 
   var selM = document.getElementById('month'), now = new Date();
   for (var i = 0; i < 8; i++) {
@@ -107,7 +109,7 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
     o.textContent = gName(d) + ' (' + hj(d, { month: 'long' }) + (hj(d, { month: 'long' }) !== hj(e, { month: 'long' }) ? ' – ' + hj(e, { month: 'long' }) : '') + ' ' + hj(e, { year: 'numeric' }).replace(/[^\d٠-٩]/g, '') + 'هـ)';
     selM.appendChild(o);
   }
-  var q = new URLSearchParams(location.search); if (q.get('m')) selM.value = q.get('m'); if (q.get('p') && allowed.indexOf(q.get('p')) >= 0) selP.value = q.get('p');
+  var q = new URLSearchParams(location.search); if (q.get('m')) selM.value = q.get('m'); if (q.get('p') && (allowed.indexOf(q.get('p')) >= 0 || (SP && q.get('p') === 'speech'))) selP.value = q.get('p');
   document.getElementById('print').onclick = function () { window.print(); };
 
   var cache = {};
@@ -131,7 +133,8 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
   async function build() {
     var paper = document.getElementById('paper'); paper.innerHTML = '<div class="load">⏳ جارٍ تجهيز التقرير…</div>';
     var ym = selM.value.split('-'), mS = new Date(+ym[0], +ym[1] - 1, 1), mE = new Date(+ym[0], +ym[1], 0), today = new Date(); today.setHours(0, 0, 0, 0);
-    var progs = selP.value === 'all' ? allowed : [selP.value];
+    var withSp = SP && (selP.value === 'all' || selP.value === 'speech');
+    var progs = selP.value === 'all' ? allowed : selP.value === 'speech' ? [] : [selP.value];
     var appr = (await get('approvals.json')) || {};
     var weeks = []; var w0 = new Date(mS); w0.setDate(w0.getDate() - w0.getDay());
     for (var w = new Date(w0); w <= mE; w.setDate(w.getDate() + 7)) weeks.push(new Date(w));
@@ -169,18 +172,42 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
       });
       res[P] = R;
     }
-    render(res, progs, weeks, mS, mE);
+    var sp = withSp ? await speechStats(mS, mE) : null;
+    render(res, progs, weeks, mS, mE, sp);
   }
 
-  function render(res, progs, weeks, mS, mE) {
+  var spCache = null;
+  async function speechStats(mS, mE) {
+    if (!spCache) {
+      var cl = (await get('speech/caseload.json')) || { students: [] };
+      var act = (cl.students || []).filter(function (x) { return x && x.status !== 'archived' && x.status !== 'done'; });
+      var docs = await Promise.all(act.map(function (x) { return get('speech/students/st-' + x.id + '.json'); }));
+      spCache = { cl: cl, act: act, docs: docs };
+    }
+    var a = iso(mS), b = iso(mE), C = spCache, R = { n: C.act.length, demo: !!C.cl.demo || C.act.some(function (x) { return x.demo; }), plan: 0, ses: 0, mins: 0, c: 0, t: 0, seen: 0, scr: 0, refer: 0, refs: 0, dom: {} };
+    var DN = { artic: 'النطق', phon: 'الفونولوجي', fluency: 'الطلاقة', voice: 'الصوت', recep: 'لغة استقبالية', expr: 'لغة تعبيرية', prag: 'التواصل الاجتماعي', oral: 'الفم والحركة' };
+    C.act.forEach(function (x, i) {
+      var d = C.docs[i] || {}, ss = (d.sessions || []).filter(function (s) { return s.date >= a && s.date <= b; });
+      if (d.plan && d.plan.goals && d.plan.goals.length) R.plan++;
+      if (ss.length) R.seen++;
+      ss.forEach(function (s) { R.ses++; R.mins += +s.mins || 0; (s.goals || []).forEach(function (g) { R.c += +g.c || 0; R.t += +g.t || 0; }); });
+      (x.domains || []).forEach(function (k) { var n = DN[k] || k; R.dom[n] = (R.dom[n] || 0) + 1; });
+    });
+    (C.cl.screenings || []).forEach(function (x) { if (x.date >= a && x.date <= b) { R.scr++; try { if (window.SPEECH ? SPEECH.screenResult(x.ans).dec === 'refer' : false) R.refer++; } catch (e) {} } });
+    (C.cl.referrals || []).forEach(function (x) { if (x.date >= a && x.date <= b) R.refs++; });
+    return R;
+  }
+
+  function render(res, progs, weeks, mS, mE, sp) {
     var T = { n: 0, pres: 0, cnt: 0, plans: 0, apprd: 0, withPlan: 0, gDone: 0, gAll: 0, wsN: 0, wsSum: 0, certs: 0, cons: 0 };
     progs.forEach(function (P) { Object.keys(T).forEach(function (k) { T[k] += res[P][k]; }); });
-    var title = progs.length > 1 ? 'برنامجا الدمج الفكري ويسير التعليمي' : 'برنامج ' + PN[progs[0]];
+    var title = !progs.length ? 'برنامج اضطرابات النطق واللغة' : progs.length > 1 ? (sp ? 'برامج الدمج الفكري ويسير التعليمي والنطق واللغة' : 'برنامجا الدمج الفكري ويسير التعليمي') : 'برنامج ' + PN[progs[0]];
     var hRange = hj(mS, { day: 'numeric', month: 'long' }) + ' – ' + hj(mE, { day: 'numeric', month: 'long', year: 'numeric' });
     var who = (ses.user && ses.user.name) || '';
     var h = '<div class="hd"><img src="moe-logo-print.png" alt="وزارة التعليم"><div class="t"><h1>التقرير الشهري — قسم ذوي الإعاقة</h1><p>الإدارة العامة للتعليم بمحافظة جدة · متوسطة مكة المكرمة<br>' + E(title) + '</p></div><img src="mark.png" alt="مَعَاك" style="border-radius:12px;background:#1C1033"></div>' +
       '<div class="meta"><span>📅 ' + E(gName(mS)) + ' · ' + E(hRange) + '</span><span>🕒 أُعدّ في ' + E(hj(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })) + '</span></div>' +
-      '<div class="kp"><div><b>' + AR(T.n) + '</b><span>طالب</span></div><div><b>' + (T.cnt ? AR(pc(T.pres, T.cnt)) + '٪' : '—') + '</b><span>نسبة الحضور</span></div><div><b>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</b><span>خطط معتمدة نهائياً</span></div><div><b>' + AR(pc(T.cons, T.n)) + '٪</b><span>موافقات أولياء الأمور</span></div></div>';
+      (progs.length ? '<div class="kp"><div><b>' + AR(T.n) + '</b><span>طالب</span></div><div><b>' + (T.cnt ? AR(pc(T.pres, T.cnt)) + '٪' : '—') + '</b><span>نسبة الحضور</span></div><div><b>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</b><span>خطط معتمدة نهائياً</span></div><div><b>' + AR(pc(T.cons, T.n)) + '٪</b><span>موافقات أولياء الأمور</span></div></div>' : '');
+    if (progs.length) {
     h += '<h2>ملخص البرامج</h2><div class="tw"><table><thead><tr><th>البرنامج</th><th>الطلاب</th><th>الحضور</th><th>طلاب لديهم خطة</th><th>خطط معتمدة</th><th>أهداف انتهت هذا الشهر</th><th>أوراق عمل</th><th>متوسط النتائج</th><th>شهادات شكر</th></tr></thead><tbody>' +
       progs.map(function (P) { var R = res[P]; return '<tr><td>' + PN[P] + '</td><td>' + AR(R.n) + '</td><td>' + (R.cnt ? AR(pc(R.pres, R.cnt)) + '٪' : '—') + '</td><td>' + AR(R.withPlan) + '</td><td>' + AR(R.apprd) + ' / ' + AR(R.plans) + '</td><td>' + AR(R.gDone) + (R.gAll > R.gDone ? ' <small style="color:#6E5F82">(+' + AR(R.gAll - R.gDone) + ' قادم)</small>' : '') + '</td><td>' + AR(R.wsN) + '</td><td>' + (R.wsN ? AR(Math.round(R.wsSum / R.wsN)) + '٪' : '—') + '</td><td>' + AR(R.certs) + '</td></tr>'; }).join('') + '</tbody>' +
       (progs.length > 1 ? '<tfoot><tr><td>الإجمالي</td><td>' + AR(T.n) + '</td><td>' + (T.cnt ? AR(pc(T.pres, T.cnt)) + '٪' : '—') + '</td><td>' + AR(T.withPlan) + '</td><td>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</td><td>' + AR(T.gDone) + '</td><td>' + AR(T.wsN) + '</td><td>' + (T.wsN ? AR(Math.round(T.wsSum / T.wsN)) + '٪' : '—') + '</td><td>' + AR(T.certs) + '</td></tr></tfoot>' : '') + '</table></div>';
@@ -192,12 +219,20 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
         '<div class="wkl">' + weeks.map(function (w) { var a = new Date(Math.max(w, mS)), b = new Date(w); b.setDate(b.getDate() + 4); if (b > mE) b = mE; return '<div>' + AR(a.getDate()) + '–' + AR(b.getDate()) + '</div>'; }).join('') + '</div>' +
         '<div class="lg">' + progs.map(function (P, j) { return '<i style="background:' + (j ? '#D7A24A' : '#3F2E63') + '"></i>' + PN[P]; }).join(' &nbsp; ') + '</div>';
     } else h += '<div class="empty">لا يوجد تحضير مسجّل في هذا الشهر.</div>';
+    }
     // حسب الصف
     progs.forEach(function (P) {
       var G = res[P].grades, ks = ['الأول', 'الثاني', 'الثالث', 'أخرى'].filter(function (k) { return G[k] && G[k].n; });
       if (!ks.length) return;
       h += '<h2>' + PN[P] + ' — حسب الصف</h2><table><thead><tr><th>الصف</th><th>عدد الطلاب</th><th>نسبة الحضور</th></tr></thead><tbody>' + ks.map(function (k) { return '<tr><td>الصف ' + k + (k === 'أخرى' ? '' : ' المتوسط') + '</td><td>' + AR(G[k].n) + '</td><td>' + (G[k].cnt ? AR(pc(G[k].pres, G[k].cnt)) + '٪' : '—') + '</td></tr>'; }).join('') + '</tbody></table>';
     });
+    if (sp) {
+      h += '<h2>برنامج اضطرابات النطق واللغة</h2>' + (sp.demo ? '<div class="note" style="margin-top:0">⚠️ البرنامج يعمل حالياً ببيانات تجريبية حتى يُعتمد كشف الطلاب.</div>' : '') +
+        '<table><thead><tr><th>الطلاب في البرنامج</th><th>لديهم خطة علاجية</th><th>تلقّوا جلسات هذا الشهر</th><th>عدد الجلسات</th><th>إجمالي الدقائق</th><th>متوسط الدقة في الجلسات</th></tr></thead><tbody><tr><td>' +
+        AR(sp.n) + '</td><td>' + AR(sp.plan) + '</td><td>' + AR(sp.seen) + '</td><td>' + AR(sp.ses) + '</td><td>' + AR(sp.mins) + '</td><td>' + (sp.t ? AR(pc(sp.c, sp.t)) + '٪' : '—') + '</td></tr></tbody></table>' +
+        '<table style="margin-top:8px"><thead><tr><th>المسح الشامل هذا الشهر</th><th>منهم يحتاج تحويل</th><th>إحالات جديدة</th><th>أكثر المجالات</th></tr></thead><tbody><tr><td>' + AR(sp.scr) + '</td><td>' + AR(sp.refer) + '</td><td>' + AR(sp.refs) + '</td><td>' +
+        (Object.keys(sp.dom).sort(function (x, y) { return sp.dom[y] - sp.dom[x]; }).slice(0, 3).map(function (k) { return E(k) + ' (' + AR(sp.dom[k]) + ')'; }).join('، ') || '—') + '</td></tr></tbody></table>';
+    }
     h += '<div class="note">• نسبة الحضور = (حاضر + متأخر) ÷ أيام الدراسة المسجّلة، دون الإجازات والتعليق. • «خطط معتمدة» = اعتماد المدير النهائي. • الأرقام تُحسب آلياً من بيانات المنصة وقت إعداد التقرير.</div>';
     h += '<div class="sig"><div>رئيس قسم ذوي الإعاقة</div><div>مشرف ذوي الإعاقة</div><div>مدير المدرسة</div></div>';
     h += '<div class="ft">أُعدّ آلياً من منصة مَعَاك' + (who ? ' · بواسطة: ' + E(who) : '') + '</div>';
