@@ -120,7 +120,7 @@
       else if (a && a.valid) col = '<span class="ab ok">✅ اعتمده: ' + esc(a.name) + '</span>';
       else col = (a && !a.valid ? '<span class="ab r">أعاد ولي الأمر التوقيع</span> ' : '<span class="ab w">بانتظار المعلم</span> ') + (can && can.teacher ? '<button data-capt="' + f.id + '">اعتماد</button>' : '');
       return '<tr><td style="width:26px">' + f.icon + '</td><td style="font-weight:700;color:#3F2E63">' + esc(f.t) + '</td><td>' + (r ? (r.agree ? '<span class="b ok">✅ موافق</span>' : '<span class="b no">✖ غير موافق</span>') : '<span class="b w">⏳ لم يوقّع</span>') + '</td>' +
-        '<td style="color:#6E5F82;white-space:nowrap">' + (r ? esc(fmt(r.at)) : '') + '</td><td>' + (r && r.sign ? '<img src="' + esc(r.sign) + '" alt="التوقيع">' : '') + '</td><td>' + col + '</td></tr>';
+        '<td style="color:#6E5F82;white-space:nowrap">' + (r ? esc(fmt(r.at)) : '') + (r && r.viaSupport ? '<br><span class="ab w">عبر الدعم الفني</span>' : '') + '</td><td>' + (r && r.sign ? '<img src="' + esc(r.sign) + '" alt="التوقيع">' : '') + '</td><td>' + col + '</td></tr>';
     }).join('');
     var st = (A && A.stage) || '', pend = (A && A.pending) || [];
     var tDone = n > 0 && !pend.length;
@@ -135,7 +135,7 @@
     var pages = FORMS.filter(function (f) { return F[f.id]; }).map(function (f) {
       var r = F[f.id], a = AF[f.id];
       var tx = esc(f.x).replace('{name}', '<b>' + esc(name || '') + '</b>').replace('{prog}', esc(PROGN[prog] || 'البرنامج'));
-      return '<div class="f"><h3>' + f.icon + ' ' + esc(f.t) + '</h3><p>' + tx + '</p><div class="rw"><div><b>قرار ولي الأمر:</b> ' + (r.agree ? '✅ موافق' : '✖ غير موافق') + '<br><b>التاريخ:</b> ' + esc(fmt(r.at)) + '</div><div class="sg">' + (r.sign ? '<img src="' + esc(r.sign) + '" alt="">' : '') + '<small>توقيع ولي الأمر</small></div></div>' +
+      return '<div class="f"><h3>' + f.icon + ' ' + esc(f.t) + '</h3><p>' + tx + '</p><div class="rw"><div><b>قرار ولي الأمر:</b> ' + (r.agree ? '✅ موافق' : '✖ غير موافق') + '<br><b>التاريخ:</b> ' + esc(fmt(r.at)) + (r.viaSupport ? '<br><span style="color:#B45309">⚠️ وُقّع من حساب الدعم الفني (' + esc(r.viaSupport) + ') — ليس توقيع ولي الأمر</span>' : '') + '</div><div class="sg">' + (r.sign ? '<img src="' + esc(r.sign) + '" alt="">' : '') + '<small>توقيع ولي الأمر</small></div></div>' +
         '<div class="ap">اعتماد المعلم: ' + (a && a.valid ? '<b>' + esc(a.name) + '</b> — ' + esc(fmt(a.at)) : '—') + '</div></div>';
     }).join('');
     var lastT = FORMS.map(function (f) { return AF[f.id]; }).filter(function (a) { return a && a.valid; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }).pop();
