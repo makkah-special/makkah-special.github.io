@@ -61,3 +61,6 @@ input,select,textarea,button{font-family:inherit;}
 @media print{.mk-topbar,.mk-backtop{display:none!important;}}
 
 @media(max-width:640px){.mk-topbar-dept{display:none}}
+
+/* شاشات المدرسة الكبيرة (20 بوصة فأكثر): هوامش أصغر */
+@media(min-width:1500px){.mk-topbar-inner,.mk-system-note{max-width:1400px}}

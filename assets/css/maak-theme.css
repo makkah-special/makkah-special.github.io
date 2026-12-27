@@ -146,3 +146,6 @@ textarea.f-input{resize:vertical;min-height:120px}
 .info-value a[href^="mailto"],.info-value a[href^="tel"]{direction:ltr;unicode-bidi:isolate;display:inline-block}
 
 @media(max-width:640px){.topbar-dept,.mk-topbar-dept{display:none}}
+
+/* شاشات المدرسة الكبيرة (20 بوصة فأكثر): هوامش أصغر */
+@media(min-width:1500px){.wrap,main.pmain{max-width:1440px}}
