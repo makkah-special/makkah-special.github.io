@@ -1186,7 +1186,7 @@ async function renderMyStudents() {
     </div>`).join('');
 }
 
-// طلاب الدمج: مجمّعون حسب الفصل، مع منهج الأسبوع وتقدم كل طالب في مواد المعلم
+// طلاب الدمج: مجمّعون حسب الفصل، مع منهج الأسبوع (البطاقة: الاسم والصف فقط مثل يسير)
 function renderDumajStudents(grid, list) {
   const groups = { '1': [], '2': [], '3': [], '': [] };
   list.forEach(s => { const g = DUMAJ.gradeOf(s.grade); (groups[g] || groups['']).push(s); });
@@ -1200,14 +1200,10 @@ function renderDumajStudents(grid, list) {
       <div style="min-width:0">
         <div class="stu-card-name">${escHtml(s.name||'')}</div>
         <div class="stu-card-meta"><span>🏫 ${escHtml(s.grade||'—')}</span></div>
-        <div class="dj-prog" id="djp-${s.pin}"><span class="dj-pill">⏳</span></div>
       </div>
     </div>`).join('');
   });
   grid.innerHTML = h;
-  list.forEach(async s => {
-    try { const d = await loadStudentData('dumaj', s.pin); const el = document.getElementById('djp-' + s.pin); if (el) el.innerHTML = DJT.progressPills(d || {}, DUMAJ.gradeOf(s.grade) || '1'); } catch (e) {}
-  });
 }
 
 // ===================================================
