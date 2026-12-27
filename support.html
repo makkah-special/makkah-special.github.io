@@ -37,6 +37,7 @@ table{width:100%;border-collapse:collapse;font-size:.9rem}th{background:#F4EFFB;
 .note.r{background:#FEF3F2;border-color:#FECDCA;color:#912018}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
 .who{border:1.5px solid var(--line);border-radius:14px;padding:12px;cursor:pointer;background:#fff;text-align:right;font:inherit}
+.grp{margin:10px 0 16px}.grp-h{display:flex;justify-content:space-between;align-items:center;border-right:5px solid;border-radius:12px;padding:9px 14px;margin-bottom:10px;font-size:.95rem}.grp-h span{font-weight:800;font-size:.8rem;opacity:.85}
 .who:hover{border-color:var(--p3);background:#FAF7FE}.who b{display:block}.who small{color:var(--mut)}
 input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:inherit;min-width:240px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1E1430;color:#fff;border-radius:12px;padding:10px 18px;font-weight:800;display:none;z-index:99}
@@ -96,10 +97,10 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
       <h3 style="color:var(--p);margin:6px 0">الإدارة والإشراف</h3>
       <div class="grid" id="asLead"></div>
       <h3 style="color:var(--p);margin:16px 0 6px">المعلمون</h3>
-      <div class="grid" id="asT"></div>
+      <div id="asT"></div>
       <h3 style="color:var(--p);margin:16px 0 6px">الطلاب (ملف ولي الأمر)</h3>
       <input class="s" id="asQ" placeholder="ابحث باسم الطالب">
-      <div class="grid" id="asS" style="margin-top:10px"></div>
+      <div id="asS" style="margin-top:10px"></div>
     </div>
   </section>
 
@@ -279,12 +280,24 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     if (!ACC.length) await loadAcc();
     var lead = [['principal', 'principal', 'principal-dashboard.html', 'مدير المدرسة'], ['supervisor', 'supervisor', 'supervisor.html', 'مشرف ذوي الإعاقة'], ['head', 'section.head', 'section-head.html', 'رئيس القسم']];
     $('#asLead').innerHTML = lead.map(function (l) { return '<button class="who" data-lead="' + l[0] + '" data-u="' + l[1] + '" data-pg="' + l[2] + '"><b>' + l[3] + '</b><small>' + l[2] + '</small></button>'; }).join('');
-    $('#asT').innerHTML = ACC.filter(function (s) { return s.roles.indexOf('teacher') >= 0; }).map(function (s) { return '<button class="who" data-t="' + E(s.username) + '"><b>' + E(s.name) + '</b><small>' + s.programs.map(function (p) { return PROG[p]; }).join(' · ') + '</small></button>'; }).join('') || '<small>أنشئ حسابات الموظفين أولاً</small>';
+    var GC = { dumaj: ['#1C7ED6', '#E7F5FF', '🧩 الدمج الفكري'], yaseer: ['#E8590C', '#FFF4E6', '📘 يسير التعليمي'], speech: ['#E03131', '#FFF5F5', '🗣️ اضطرابات النطق واللغة'] };
+    var grpHead = function (p, n) { var c = GC[p]; return '<div class="grp-h" style="border-color:' + c[0] + ';background:' + c[1] + ';color:' + c[0] + '"><b>' + c[2] + '</b><span>' + n + '</span></div>'; };
+    var tchs = ACC.filter(function (s) { return s.roles.indexOf('teacher') >= 0 && !s.disabled; });
+    $('#asT').innerHTML = ['dumaj', 'yaseer', 'speech'].map(function (p) {
+      var L = tchs.filter(function (s) { return (s.programs || []).indexOf(p) >= 0; });
+      if (!L.length) return '';
+      return '<div class="grp">' + grpHead(p, L.length + ' معلم') + '<div class="grid">' + L.map(function (s) { return '<button class="who" data-t="' + E(s.username) + '" style="border-right:4px solid ' + GC[p][0] + '"><b>' + E(s.name) + '</b><small>' + E(s.username) + (s.programs.length > 1 ? ' · يعمل في: ' + s.programs.map(function (x) { return PROG[x]; }).join(' و ') : '') + '</small></button>'; }).join('') + '</div></div>';
+    }).join('') || '<small>أنشئ حسابات الموظفين أولاً</small>';
     var all = [];
     for (var p of ['dumaj', 'yaseer']) { var c = await cfg(p); active(c).forEach(function (s) { all.push({ p: p, s: s }); }); }
     var draw = function () {
       var q = $('#asQ').value.trim();
-      $('#asS').innerHTML = all.filter(function (x) { return !q || (x.s.name || '').indexOf(q) >= 0; }).slice(0, 60).map(function (x) { return '<button class="who" data-sp="' + x.p + '" data-sk="' + E(x.s.pin) + '" data-sn="' + E(x.s.name) + '"><b>' + E(x.s.name) + '</b><small>' + PROG[x.p] + ' · ' + E(x.s.grade || '') + '</small></button>'; }).join('');
+      var GR = function (g) { g = String(g || ''); return /الأول|1|١/.test(g) ? 1 : /الثاني|2|٢/.test(g) ? 2 : /الثالث|3|٣/.test(g) ? 3 : 9; };
+      $('#asS').innerHTML = ['dumaj', 'yaseer'].map(function (p) {
+        var L = all.filter(function (x) { return x.p === p && (!q || (x.s.name || '').indexOf(q) >= 0); }).sort(function (a, b) { return GR(a.s.grade) - GR(b.s.grade) || String(a.s.name).localeCompare(String(b.s.name), 'ar'); });
+        if (!L.length) return '';
+        return '<div class="grp">' + grpHead(p, L.length + ' طالب') + '<div class="grid">' + L.map(function (x) { return '<button class="who" data-sp="' + x.p + '" data-sk="' + E(x.s.pin) + '" data-sn="' + E(x.s.name) + '" style="border-right:4px solid ' + GC[p][0] + '"><b>' + E(x.s.name) + '</b><small>' + E(x.s.grade || '') + '</small></button>'; }).join('') + '</div></div>';
+      }).join('') || '<small>لا توجد نتائج</small>';
     };
     $('#asQ').oninput = draw; draw();
   }
