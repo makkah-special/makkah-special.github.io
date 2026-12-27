@@ -102,6 +102,8 @@ async function caprSync(p: string, pin: string) {
   }
   return st;
 }
+const SUPPORT_TAG = " (الدعم الفني)";
+function caprName(tok: Tok, own: boolean) { return (tok.n || tok.u || "") + (own ? "" : SUPPORT_TAG); }
 function caprPublic(st: any) {
   return { stage: st.stage, signed: st.signed, pending: st.tPending, forms: Object.fromEntries(Object.entries(st.A.forms || {}).map(([k, v]: [string, any]) => [k, { name: v.name, at: v.at, valid: !!(st.F[k] && st.F[k].at === v.sigAt) }])), sup: st.A.sup || null, principal: st.A.principal || null };
 }
@@ -635,6 +637,11 @@ async function handle(req: Request): Promise<Response> {
             t = JSON.stringify(inc);
             if (logs.length) await appendEditLog(pp, pin, logs);
           }
+        } else if (tok && tok.t === "s" && /^(dumaj|yaseer)\/consents\/consent-[\w-]+\.json$/.test(path)) {
+          // توقيع من حساب موظف (وضع الدعم الفني) يُعلَّم بذلك حتى لا يُحسب توقيعاً لولي الأمر
+          try { const inc: any = JSON.parse(t), cur: any = (await sGetJSON(path)) || {}; const F = (inc && inc.forms) || {}, CF = (cur && cur.forms) || {};
+            for (const k of Object.keys(F)) { if (F[k] && (!CF[k] || CF[k].at !== F[k].at)) F[k].viaSupport = tok.n || tok.u; }
+            t = JSON.stringify(inc); } catch (_) { /* keep */ }
         } else if (path.endsWith(".json")) { try { t = JSON.stringify(stripLegacy(path, JSON.parse(t))); } catch (_) { /* keep */ } }
         body = t;
       }
@@ -1058,7 +1065,8 @@ async function handle(req: Request): Promise<Response> {
       if (!(await canWrite(tok, `${p}/data/student-${pin}.json`))) return J(req, { error: "هذا الطالب ليس من طلابك" }, 403);
       const st = await caprState(p, pin); const ids = (Array.isArray(b.forms) ? b.forms : st.tPending).map(String).filter((k: string) => st.F[k]);
       const at = new Date().toISOString();
-      ids.forEach((k: string) => { st.A.forms[k] = { by: tok.u, name: tok.n || tok.u, at, sigAt: st.F[k].at }; });
+      const ownT = has(tok, "teacher") || has(tok, "supervisor_" + p);
+      ids.forEach((k: string) => { st.A.forms[k] = { by: tok.u, name: caprName(tok, ownT), at, sigAt: st.F[k].at }; });
       if (ids.length) { delete st.A.sup; delete st.A.principal; }
       await sPutJSON(caprPath(p, pin), st.A); const ns = await caprSync(p, pin);
       await logEvent(req, { k: "capr_t", p, s: pin, n: ids.length });
@@ -1071,7 +1079,9 @@ async function handle(req: Request): Promise<Response> {
       if (!(has(tok, "supervisor_" + p) || has(tok, "admin") || has(tok, "general_supervisor"))) return J(req, { error: "التأكيد لمشرف البرنامج" }, 403);
       const st = await caprState(p, pin);
       if (st.stage !== "sup") return J(req, { error: st.stage === "teacher" ? "يعتمد المعلم النماذج أولاً" : st.stage === "parent" ? "لم يوقّع ولي الأمر كل النماذج بعد" : "تم التأكيد مسبقاً" }, 409);
-      st.A.sup = { by: tok.u, name: tok.n || tok.u, at: new Date().toISOString() }; await sPutJSON(caprPath(p, pin), st.A);
+      const ownS = has(tok, "supervisor_" + p) || has(tok, "general_supervisor");
+      if (ownS && !has(tok, "admin") && Object.values(st.A.forms || {}).some((x: any) => x && x.by === tok.u)) return J(req, { error: "لا يؤكد المشرف نماذج اعتمدها بنفسه كمعلم — يؤكدها مشرف آخر أو الإدارة" }, 409);
+      st.A.sup = { by: tok.u, name: caprName(tok, ownS), at: new Date().toISOString() }; await sPutJSON(caprPath(p, pin), st.A);
       const ns = await caprSync(p, pin); return J(req, { ok: true, ...caprPublic(ns) });
     }
     case "capr_principal": {
@@ -1082,7 +1092,7 @@ async function handle(req: Request): Promise<Response> {
         const p = String(it && it.prog || ""), pin = String(it && it.pin || "").replace(/[^\w-]/g, "");
         if (!(PROGRAMS as readonly string[]).includes(p) || !pin) continue;
         const st = await caprState(p, pin); if (st.stage !== "principal") { skipped.push(p + ":" + pin); continue; }
-        st.A.principal = { by: tok.u, name: tok.n || tok.u, at: new Date().toISOString() }; await sPutJSON(caprPath(p, pin), st.A); await caprSync(p, pin); done++;
+        st.A.principal = { by: tok.u, name: caprName(tok, has(tok, "principal")), at: new Date().toISOString() }; await sPutJSON(caprPath(p, pin), st.A); await caprSync(p, pin); done++;
       }
       return J(req, { ok: true, done, skipped });
     }
