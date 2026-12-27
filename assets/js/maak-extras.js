@@ -102,6 +102,12 @@
     var n = unread().length;
     NOTIF.bells.forEach(function (b) { var c = b.querySelector('.n'); if (n) { if (!c) { c = document.createElement('span'); c.className = 'n'; b.appendChild(c); } c.textContent = AR(n > 9 ? '9+' : n); } else if (c) c.remove(); b.setAttribute('aria-label', 'التنبيهات' + (n ? ' (' + n + ' جديد)' : '')); });
   }
+  function loadEdits(cb) {
+    if (window.MKEdits) return cb();
+    var me = document.querySelector('script[src*="maak-extras.js"]'), base = me ? me.getAttribute('src').replace(/maak-extras\.js.*$/, '') : 'assets/js/';
+    var sc = document.createElement('script'); sc.src = base + 'student-edits.js'; sc.onload = cb; document.head.appendChild(sc);
+  }
+  window.MKX = window.MKX || {}; window.MKX.refreshNotifs = function () { return loadNotifs(); };
   function loadNotifs() {
     return MAAK.json('notifs').then(function (r) { NOTIF.items = (r && r.items) || []; NOTIF.loaded = true; paintBells(); }).catch(function () { NOTIF.loaded = true; });
   }
@@ -113,7 +119,7 @@
     var old = document.querySelector('.mkx-dd'); if (old) { old.remove(); if (old._b === bell) return; }
     var r = readSet(), dd = document.createElement('div'); dd.className = 'mkx-dd'; dd._b = bell;
     var rows = NOTIF.items.map(function (x, i) {
-      var u = r.indexOf(x.id) < 0, click = x.tab ? ' click' : '';
+      var u = r.indexOf(x.id) < 0, click = (x.tab || x.edits) ? ' click' : '';
       return '<div class="it' + (u ? ' u' : '') + click + '" data-i="' + i + '"><div class="ic">' + E(x.icon || '🔔') + '</div><div style="min-width:0"><b>' + E(x.title) + '</b><small>' + E(x.sub || '') + (x.at && Date.parse(x.at) > 0 ? ' · ' + E(ago(x.at)) : '') + '</small>' + (x.link ? '<a href="' + E(x.link) + '" target="_blank" rel="noopener">🔗 الانضمام للاجتماع</a>' : '') + '</div></div>';
     }).join('');
     dd.innerHTML = '<div class="h"><b>🔔 التنبيهات</b>' + (NOTIF.items.length ? '<button data-a="all">تعليم الكل كمقروء</button>' : '') + '</div>' +
@@ -130,6 +136,7 @@
       var it = e.target.closest('.it'); if (!it) return;
       var x = NOTIF.items[+it.dataset.i]; var s2 = readSet(); if (s2.indexOf(x.id) < 0) { s2.push(x.id); saveRead(s2); paintBells(); it.classList.remove('u'); }
       if (x.tab) { dd.remove(); openTab(x.tab); }
+      if (x.edits) { dd.remove(); loadEdits(function () { MKEdits.openInbox(); }); }
     });
     setTimeout(function () { document.addEventListener('click', function off(e) { if (!dd.contains(e.target) && !bell.contains(e.target)) { dd.remove(); document.removeEventListener('click', off, true); } }, true); }, 0);
   }
