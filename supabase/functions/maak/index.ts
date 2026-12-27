@@ -27,7 +27,20 @@ const PUBLIC_READ = [/^site-announcement\.json$/, /^curriculum\/(dumaj|yaseer)\/
 
 const PARENT_TTL = 12 * 3600, STAFF_TTL = 10 * 3600;
 // الحقول التي يحق لولي الأمر تعديلها في ملف ابنه
-const PARENT_FIELDS = ["phone", "birthdate", "nationality", "age", "address", "sibling_order", "economic_level", "father_edu", "mother_edu", "wsResults", "parentNotes", "parentPhone"];
+const PARENT_FIELDS = ["wsResults", "parentNotes"];
+// بيانات يقترح ولي الأمر تحديثها، ولا تُعتمد إلا بعد موافقة المعلم أو مشرف البرنامج
+const EDIT_FIELDS = ["phone", "birthdate", "nationality", "address", "status_health", "sibling_order", "economic_level", "father_edu", "mother_edu"];
+// حقول بيانات الطالب التي يُسجَّل كل تعديل عليها (من عدّل ومتى وماذا تغيّر)
+const LOG_FIELDS = [...EDIT_FIELDS, "name", "id_full", "grade", "age", "iq", "diagnosis", "program_place", "status_psych", "status_social", "level"];
+const editReq = (p: string, pin: string) => `_secure/edits/${p}/req-${pin}.json`;
+const editLog = (p: string, pin: string) => `_secure/edits/${p}/log-${pin}.json`;
+const sv = (v: unknown) => (v === undefined || v === null) ? "" : String(v).trim();
+async function appendEditLog(p: string, pin: string, items: any[]) {
+  if (!items.length) return;
+  const L: any = (await sGetJSON(editLog(p, pin))) || { items: [] };
+  L.items = [...(L.items || []), ...items].slice(-300);
+  await sPutJSON(editLog(p, pin), L);
+}
 function isArchivedStudent(s: any, cfg: any) {
   if (!s) return true;
   if (s.status === "archived" || s.status === "graduated" || s.graduated) return true;
@@ -430,6 +443,26 @@ async function handle(req: Request): Promise<Response> {
           const cur: any = (await sGetJSON(path)) || {};
           for (const k of PARENT_FIELDS) if (k in inc) cur[k] = inc[k];
           t = JSON.stringify(cur);
+        } else if (tok && tok.t === "s" && /^(dumaj|yaseer)\/data\/student-[\w-]+\.json$/.test(path)) {
+          // تعديل الموظف على ملف الطالب: نسجّل من عدّل وماذا تغيّر، ونمنع نسخة قديمة من إلغاء تحديث اعتُمد حديثاً
+          let inc: any = null; try { inc = stripLegacy(path, JSON.parse(t)); } catch (_) { inc = null; }
+          if (inc && typeof inc === "object") {
+            const cur: any = (await sGetJSON(path)) || {};
+            const meta: any = { ...(cur.fieldMeta || {}) }, logs: any[] = [], at = new Date().toISOString();
+            const pp = path.split("/")[0], pin = path.replace(/^.*student-|\.json$/g, "");
+            for (const k of LOG_FIELDS) {
+              if (!(k in inc)) continue;
+              const nv = sv(inc[k]), ov = sv(cur[k]);
+              if (nv === ov) continue;
+              const m = meta[k];
+              if (m && m.src === "parent" && nv === sv(m.old) && Date.now() - Date.parse(m.at || "") < 7 * 86400e3) { inc[k] = cur[k]; continue; }
+              meta[k] = { by: tok.n || tok.u, src: "staff", at, old: ov };
+              logs.push({ field: k, old: ov, new: nv, by: tok.n || tok.u, src: "staff", status: "direct", at });
+            }
+            inc.fieldMeta = meta;
+            t = JSON.stringify(inc);
+            if (logs.length) await appendEditLog(pp, pin, logs);
+          }
         } else if (path.endsWith(".json")) { try { t = JSON.stringify(stripLegacy(path, JSON.parse(t))); } catch (_) { /* keep */ } }
         body = t;
       }
@@ -656,6 +689,78 @@ async function handle(req: Request): Promise<Response> {
       const staffNever = acc ? Object.entries(acc.staff).filter(([u, x]) => !x.disabled && !seen["s:" + u]).map(([u, x]) => ({ username: u, name: x.name })) : [];
       return J(req, { rows, today: { ok: todays.filter((e) => e.ok).length, fail: todays.filter((e) => !e.ok).length }, locked: Object.entries(failsBy).filter(([_, n]) => n >= MAX_FAILS).map(([id]) => id), never, staffNever });
     }
+    // ---------------- تحديث بيانات الطالب من ولي الأمر (بعد اعتماد المعلم)
+    case "edit_request": {
+      if (!tok || tok.t !== "p") return J(req, { error: "غير مصرح" }, 401);
+      const P = tok.pg || "", K = tok.k || ""; const path = `${P}/data/student-${K}.json`;
+      const cur: any = (await sGetJSON(path)) || {};
+      const R: any = (await sGetJSON(editReq(P, K))) || { items: {} };
+      const f = (b.fields && typeof b.fields === "object") ? b.fields : {}; const at = new Date().toISOString(); let n = 0;
+      for (const k of EDIT_FIELDS) {
+        if (!(k in f)) continue;
+        const nv = sv(f[k]).slice(0, 200), ov = sv(cur[k]);
+        if (nv === ov) { delete R.items[k]; continue; }
+        R.items[k] = { old: ov, new: nv, at }; n++;
+      }
+      R.pin = K; R.prog = P; R.name = cur.name || R.name || ""; R.at = at;
+      await sPutJSON(editReq(P, K), R);
+      if (n) await logEvent(req, { k: "edit_req", p: P, s: K, n });
+      return J(req, { ok: true, pending: R.items });
+    }
+    case "edit_mine": {
+      if (!tok || tok.t !== "p") return J(req, { error: "غير مصرح" }, 401);
+      const R: any = (await sGetJSON(editReq(tok.pg || "", tok.k || ""))) || { items: {} };
+      const L: any = (await sGetJSON(editLog(tok.pg || "", tok.k || ""))) || { items: [] };
+      return J(req, { pending: R.items || {}, history: (L.items || []).slice(-30).reverse() });
+    }
+    case "edit_list": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const out: any[] = [];
+      for (const p of PROGRAMS) {
+        const r = await fetch(`${SB_URL}/storage/v1/object/list/${BUCKET}`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ limit: 1000, offset: 0, prefix: `_secure/edits/${p}/` }) });
+        const arr: any[] = await r.json().catch(() => []);
+        for (const x of (Array.isArray(arr) ? arr : [])) {
+          const m = /^req-([\w-]+)\.json$/.exec(String(x && x.name || "")); if (!m) continue;
+          const pin = m[1];
+          const R: any = await sGetJSON(editReq(p, pin)); if (!R || !R.items || !Object.keys(R.items).length) continue;
+          const mayDecide = await canWrite(tok, `${p}/data/student-${pin}.json`);
+          if (!mayDecide && !has(tok, "section_head")) continue;
+          out.push({ prog: p, pin, name: R.name || "", at: R.at, items: R.items, canDecide: mayDecide });
+        }
+      }
+      out.sort((x, y) => String(y.at).localeCompare(String(x.at)));
+      return J(req, { items: out });
+    }
+    case "edit_decide": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const p = String(b.prog || ""), pin = String(b.pin || "").replace(/[^\w-]/g, "");
+      if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "طلب غير صالح" }, 400);
+      const path = `${p}/data/student-${pin}.json`;
+      if (!(await canWrite(tok, path))) return J(req, { error: "هذا الطالب ليس من طلابك" }, 403);
+      const R: any = (await sGetJSON(editReq(p, pin))) || { items: {} };
+      const ok = new Set((Array.isArray(b.approve) ? b.approve : []).map(String)), no = new Set((Array.isArray(b.reject) ? b.reject : []).map(String));
+      const cur: any = (await sGetJSON(path)) || {}; const meta: any = { ...(cur.fieldMeta || {}) };
+      const at = new Date().toISOString(), logs: any[] = []; let changed = false;
+      for (const k of Object.keys(R.items || {})) {
+        if (!EDIT_FIELDS.includes(k) || (!ok.has(k) && !no.has(k))) continue;
+        const it = R.items[k];
+        if (ok.has(k)) { const ov = sv(cur[k]); cur[k] = it.new; meta[k] = { by: "ولي الأمر", src: "parent", at: it.at, old: ov, approvedBy: tok.n || tok.u, approvedAt: at }; changed = true; }
+        logs.push({ field: k, old: sv(it.old), new: sv(it.new), by: "ولي الأمر", src: "parent", status: ok.has(k) ? "approved" : "rejected", at: it.at, decidedBy: tok.n || tok.u, decidedAt: at, note: sv(b.note).slice(0, 200) });
+        delete R.items[k];
+      }
+      if (changed) { cur.fieldMeta = meta; await sPutJSON(path, cur); }
+      await sPutJSON(editReq(p, pin), R);
+      await appendEditLog(p, pin, logs);
+      return J(req, { ok: true, applied: logs.filter((x) => x.status === "approved").length, rejected: logs.filter((x) => x.status === "rejected").length, remaining: Object.keys(R.items || {}).length, data: changed ? cur : null });
+    }
+    case "edit_log": {
+      if (!tok) return J(req, { error: "غير مسجّل" }, 401);
+      const p = tok.t === "p" ? (tok.pg || "") : String(b.prog || ""), pin = tok.t === "p" ? (tok.k || "") : String(b.pin || "").replace(/[^\w-]/g, "");
+      if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "طلب غير صالح" }, 400);
+      const L: any = (await sGetJSON(editLog(p, pin))) || { items: [] };
+      const R: any = (await sGetJSON(editReq(p, pin))) || { items: {} };
+      return J(req, { history: (L.items || []).slice().reverse(), pending: R.items || {}, canDecide: tok.t === "s" && await canWrite(tok, `${p}/data/student-${pin}.json`) });
+    }
     case "notifs": {
       if (!tok) return J(req, { error: "غير مسجّل" }, 401);
       const out: any[] = []; const nowMs = Date.now(), day = 86400e3;
@@ -700,6 +805,20 @@ async function handle(req: Request): Promise<Response> {
             }));
           }
         }
+      }
+      if (tok.t === "s" && !(has(tok, "section_head") && !tok.r.some((r) => r !== "section_head"))) {
+        try {
+          for (const p of PROGRAMS) {
+            const r = await fetch(`${SB_URL}/storage/v1/object/list/${BUCKET}`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ limit: 1000, offset: 0, prefix: `_secure/edits/${p}/` }) });
+            const arr: any[] = await r.json().catch(() => []);
+            for (const x of (Array.isArray(arr) ? arr : [])) {
+              const m = /^req-([\w-]+)\.json$/.exec(String(x && x.name || "")); if (!m) continue;
+              if (!(await canWrite(tok, `${p}/data/student-${m[1]}.json`))) continue;
+              const R: any = await sGetJSON(editReq(p, m[1])); const n = R && R.items ? Object.keys(R.items).length : 0; if (!n) continue;
+              add("edit:" + p + ":" + m[1] + ":" + (R.at || ""), "✏️", "طلب تحديث بيانات من ولي الأمر — " + String(R.name || ""), n + " حقل بانتظار اعتمادك", R.at || new Date().toISOString(), { edits: 1 });
+            }
+          }
+        } catch (_) { /* */ }
       }
       out.sort((x, y) => String(y.at).localeCompare(String(x.at)));
       return J(req, { items: out.slice(0, 40) });
