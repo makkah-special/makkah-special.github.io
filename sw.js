@@ -19,3 +19,21 @@ self.addEventListener('fetch', event => {
     fetch(event.request).catch(() => caches.match(event.request))
   );
 });
+
+// إشعارات الجوال من منصة مَعَاك
+self.addEventListener('push', event => {
+  let d = {};
+  try { d = event.data ? event.data.json() : {}; } catch (e) { d = { title: 'مَعَاك', body: event.data ? event.data.text() : '' }; }
+  event.waitUntil(self.registration.showNotification(d.title || 'مَعَاك', {
+    body: d.body || 'لديك تنبيه جديد', icon: '/icon-192.png', badge: '/icon-192.png', dir: 'rtl', lang: 'ar',
+    tag: d.tag || undefined, data: { url: d.url || '/' }
+  }));
+});
+self.addEventListener('notificationclick', event => {
+  event.notification.close();
+  const url = (event.notification.data && event.notification.data.url) || '/';
+  event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
+    for (const c of list) { if (c.url.indexOf(url) >= 0 && 'focus' in c) return c.focus(); }
+    return self.clients.openWindow(url);
+  }));
+});

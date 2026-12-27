@@ -1,0 +1,29 @@
+# إشعارات الجوال: كل نصف ساعة يرسل لأجهزة أولياء الأمور والمعلمين المشتركة التنبيهات الجديدة فقط
+name: maak-push
+
+on:
+  schedule:
+    - cron: "*/30 3-18 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: maak-push
+  cancel-in-progress: false
+
+jobs:
+  push:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: pyrxwqgapwjwhiskowhk
+    steps:
+      - name: Send new notifications
+        run: |
+          set -e
+          test -n "$SUPABASE_ACCESS_TOKEN" || { echo "::error::SUPABASE_ACCESS_TOKEN missing"; exit 1; }
+          KEY=$(curl -s -H "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" "https://api.supabase.com/v1/projects/$PROJECT_REF/api-keys?reveal=true" | jq -r '.[] | select(.name=="service_role") | .api_key' | head -1)
+          echo "::add-mask::$KEY"
+          test -n "$KEY" && [ "$KEY" != "null" ] || { echo "::error::could not read service key"; exit 1; }
+          R=$(curl -s -X POST "https://$PROJECT_REF.supabase.co/functions/v1/maak" -H "Content-Type: application/json" -H "x-maak-service: $KEY" --data '{"action":"push_run"}')
+          echo "$R" | jq -c '{ok, devices, sent, dropped, error}'
+          echo "$R" | jq -e '.ok == true' >/dev/null || { echo "::error::push_run failed"; exit 1; }

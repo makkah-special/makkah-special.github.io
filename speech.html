@@ -132,6 +132,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#FBF9FE}
 .drill .wd{font-size:min(12vw,64px);font-weight:900;margin-top:10px;letter-spacing:1px}
 .drill .wd mark{background:none;color:var(--gold2)}
 .drill .sub{opacity:.75;font-weight:700;margin-top:6px}
+.drill .rec{display:flex;gap:10px;justify-content:center;align-items:center;flex-wrap:wrap;padding:0 16px}.drill .rec button{border:0;border-radius:14px;padding:10px 16px;font:800 .95rem inherit;font-family:inherit;cursor:pointer;background:rgba(255,255,255,.15);color:#fff}.drill .rec .mic{background:#fff;color:#B91C1C}.drill .rec .mic.on{background:#DC2626;color:#fff;box-shadow:0 0 0 6px rgba(220,38,38,.3)}.drill .rec .rmsg{width:100%;text-align:center;font-weight:800;font-size:.9rem;min-height:20px}
 .drill .ctl{display:flex;gap:12px;justify-content:center;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
 .drill .ctl button{border:0;border-radius:18px;padding:16px 22px;font-size:1.1rem;font-weight:900;cursor:pointer;min-width:110px}
 .drill .yes{background:#10B981;color:#fff}.drill .no{background:#EF4444;color:#fff}.drill .nx{background:rgba(255,255,255,.15);color:#fff}
@@ -219,6 +220,7 @@ table.t tr.click{cursor:pointer}table.t tr.click:hover td{background:#FBF9FE}
   <main class="sp-main" id="main"><div class="empty">⏳ جارٍ التحميل…</div></main>
 </div>
 <div id="printArea"></div>
+<script src="assets/js/arabic-tts.js"></script>
 <script src="assets/js/speech-data.js"></script>
 <script src="assets/js/speech.js"></script>
 </body>

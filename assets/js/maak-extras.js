@@ -32,7 +32,7 @@
     '.mkx-dd .it a{display:inline-block;margin-top:4px;font-size:12px;font-weight:800;color:#5B3F8C}' +
     '.mkx-dd .it.click{cursor:pointer}.mkx-dd .it.click:hover{background:#F7F3FD}' +
     '.mkx-dd .em{padding:26px 14px;text-align:center;color:#6E5F82;font-size:13px}' +
-    '.mkx-dd .f{padding:10px 14px;text-align:center}.mkx-dd .f button{border:0;background:#F1EBFA;color:#5B3F8C;border-radius:10px;padding:8px 14px;font:800 12px ' + FONT + ';cursor:pointer}' +
+    '.mkx-dd .f{padding:10px 14px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}.mkx-dd .f .pushb{background:linear-gradient(135deg,#3F2E63,#8B6ABF)!important;color:#fff!important}.mkx-dd .pushh{font-size:11.5px;color:#6E5F82;line-height:1.8;font-weight:700}.mkx-dd .f button{border:0;background:#F1EBFA;color:#5B3F8C;border-radius:10px;padding:8px 14px;font:800 12px ' + FONT + ';cursor:pointer}' +
     '.mkx-sheet{position:fixed;left:10px;right:10px;bottom:10px;z-index:2147483050;max-width:460px;margin:0 auto;background:#fff;border:1px solid #E6DEF2;border-radius:18px;box-shadow:0 14px 40px rgba(28,16,51,.3);padding:14px;display:flex;gap:12px;align-items:center;font-family:' + FONT + ';direction:rtl;color:#1E1430;animation:mkxUp .35s ease}' +
     '@keyframes mkxUp{from{transform:translateY(30px);opacity:0}to{transform:none;opacity:1}}' +
     '.mkx-sheet img{width:48px;height:48px;border-radius:13px;flex:none;background:#1C1033}' +
@@ -115,6 +115,35 @@
     var btn = Array.prototype.find.call(document.querySelectorAll('.tab-btn'), function (b) { return (b.getAttribute('onclick') || '').indexOf("'" + tab + "'") >= 0; });
     if (btn) { btn.click(); btn.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
   }
+  // ============================================================ إشعارات الجوال (Web Push)
+  var PUSH = { st: '' };
+  function b64ToU8(b) { b = b.replace(/-/g, '+').replace(/_/g, '/'); b += '==='.slice((b.length + 3) % 4); var r = atob(b), u = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) u[i] = r.charCodeAt(i); return u; }
+  function isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+  function standalone() { return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true; }
+  function pushSupported() { return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  function pushRow() {
+    if (isIOS() && !standalone()) return '<div class="pushh">📲 لتصلك الإشعارات على الآيفون: اضغط زر المشاركة <b>⬆️</b> ثم «إضافة إلى الشاشة الرئيسية»، وافتح المنصة من الأيقونة ثم فعّل الإشعارات من هنا.</div>';
+    if (!pushSupported()) return '';
+    if (Notification.permission === 'denied') return '<div class="pushh">🔕 الإشعارات موقوفة من إعدادات المتصفح لهذا الموقع.</div>';
+    return PUSH.st === 'on' ? '<button data-a="pushoff">🔕 إيقاف إشعارات هذا الجهاز</button>' : '<button data-a="push" class="pushb">📲 فعّل الإشعارات على هذا الجهاز</button>';
+  }
+  function swReg() { return navigator.serviceWorker.getRegistration('/').then(function (r) { return r || navigator.serviceWorker.register('/sw.js'); }).then(function () { return navigator.serviceWorker.ready; }); }
+  function pushCheck() { if (!pushSupported() || !window.MAAK) return; swReg().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) { PUSH.st = sub ? 'on' : ''; var f = 'mk_push_' + ((MAAK.session() || {}).kind || ''); if (sub && !sessionStorage.getItem(f)) MAAK.json('push_sub', { sub: sub.toJSON() }).then(function () { try { sessionStorage.setItem(f, '1'); } catch (e) {} }).catch(function () {}); }).catch(function () {}); }
+  function pushEnable(btn) {
+    btn.disabled = true; btn.textContent = '⏳ جارٍ التفعيل…';
+    Notification.requestPermission().then(function (p) {
+      if (p !== 'granted') throw new Error('perm');
+      return Promise.all([swReg(), MAAK.json('push_key')]);
+    }).then(function (x) {
+      return x[0].pushManager.getSubscription().then(function (old) { return old || x[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(x[1].key) }); });
+    }).then(function (sub) { return MAAK.json('push_sub', { sub: sub.toJSON() }).then(function () { return MAAK.json('push_test', { sub: sub.toJSON() }); }); })
+      .then(function () { PUSH.st = 'on'; btn.outerHTML = '<div class="pushh" style="color:#11612F">✅ فُعّلت الإشعارات — بيوصلك إشعار تجريبي الحين</div>'; })
+      .catch(function (e) { btn.disabled = false; btn.textContent = e && e.message === 'perm' ? '🔕 لم تسمح بالإشعارات' : '⚠️ تعذّر التفعيل — حاول مرة ثانية'; });
+  }
+  function pushDisable(btn) {
+    swReg().then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) { if (!sub) return; var j = sub.toJSON(); return sub.unsubscribe().then(function () { return MAAK.json('push_unsub', { sub: j }); }); })
+      .then(function () { PUSH.st = ''; btn.outerHTML = '<div class="pushh">تم إيقاف الإشعارات على هذا الجهاز</div>'; }).catch(function () {});
+  }
   function openDD(bell) {
     var old = document.querySelector('.mkx-dd'); if (old) { old.remove(); if (old._b === bell) return; }
     var r = readSet(), dd = document.createElement('div'); dd.className = 'mkx-dd'; dd._b = bell;
@@ -124,7 +153,7 @@
     }).join('');
     dd.innerHTML = '<div class="h"><b>🔔 التنبيهات</b>' + (NOTIF.items.length ? '<button data-a="all">تعليم الكل كمقروء</button>' : '') + '</div>' +
       (NOTIF.loaded ? (rows || '<div class="em">✨ لا توجد تنبيهات جديدة</div>') : '<div class="em">جارٍ التحميل…</div>') +
-      (TOUR_STEPS().length ? '<div class="f"><button data-a="tour">🧭 الجولة التعريفية</button></div>' : '');
+      '<div class="f">' + pushRow() + (TOUR_STEPS().length ? '<button data-a="tour">🧭 الجولة التعريفية</button>' : '') + '</div>';
     document.body.appendChild(dd);
     var br = bell.getBoundingClientRect(), w = dd.offsetWidth, left = Math.min(Math.max(10, br.left), innerWidth - w - 10);
     if (bell.classList.contains('fab')) { dd.style.left = '10px'; dd.style.bottom = '74px'; }
@@ -133,6 +162,8 @@
       var a = e.target.closest('[data-a]');
       if (a && a.dataset.a === 'all') { var s = readSet(); NOTIF.items.forEach(function (x) { if (s.indexOf(x.id) < 0) s.push(x.id); }); saveRead(s); paintBells(); dd.remove(); return; }
       if (a && a.dataset.a === 'tour') { dd.remove(); startTour(true); return; }
+      if (a && a.dataset.a === 'push') { pushEnable(a); return; }
+      if (a && a.dataset.a === 'pushoff') { pushDisable(a); return; }
       var it = e.target.closest('.it'); if (!it) return;
       var x = NOTIF.items[+it.dataset.i]; var s2 = readSet(); if (s2.indexOf(x.id) < 0) { s2.push(x.id); saveRead(s2); paintBells(); it.classList.remove('u'); }
       if (x.tab) { dd.remove(); openTab(x.tab); }
@@ -160,7 +191,7 @@
   function setupBell() {
     var s = ses(); if (!s || s.kind === 'pending' || /^(index|login|contact|intellectualdisability|slowlearning|support)\.html$/.test(PAGE)) return;
     var tries = 0, fabTimer = null;
-    var ok = mountBells();
+    var ok = mountBells(); try { pushCheck(); } catch (e) {}
     var mo = new MutationObserver(function () { if (mountBells()) { var f = document.querySelector('.mkx-bell.fab'); if (f && document.querySelectorAll('.mkx-bell:not(.fab)').length) { f.remove(); } } });
     mo.observe(document.body, { childList: true, subtree: true });
     if (!ok) fabTimer = setTimeout(function () { if (!document.querySelector('.mkx-bell')) document.body.appendChild(makeBell(false, true)); }, 3500);

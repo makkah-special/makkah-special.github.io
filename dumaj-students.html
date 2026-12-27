@@ -13,6 +13,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
 <meta charset="UTF-8">
 <script src="assets/js/maak-secure.js"></script>
 <script src="assets/js/student-edits.js" defer></script>
+<script src="assets/js/booking.js" defer></script>
 <script src="assets/js/maak-extras.js" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="manifest.json">
@@ -1178,6 +1179,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
 
     <!-- MEETINGS -->
     <div class="tab-pane" id="tab-meetings">
+      <div id="mk-booking"></div>
       <div class="s-card">
         <div class="s-card-head">📅 مواعيد الاجتماعات واللقاءات</div>
         <div id="meetings-content"></div>
@@ -1498,6 +1500,7 @@ function loadStudent(pin) {
 
   // INFO
   try { if (window.MKEdits) MKEdits.parentMount('mk-edits'); } catch (e) {}
+  try { if (window.MKBook) MKBook.parent('mk-booking'); } catch (e) {}
   const it = document.getElementById('info-tbl');
   it.innerHTML = `
     <tr><th>اسم الطالب</th><td>${s.name}</td></tr>

@@ -583,18 +583,33 @@
     '.wsx .pass{font-size:1.05rem;line-height:2.1;background:#fff;border-radius:14px;padding:12px;text-align:justify;font-weight:600}' +
     '.wsx .btn{background:#3F2E63;color:#fff;border:0;border-radius:12px;font:800 .95rem Cairo,sans-serif;padding:10px 20px;cursor:pointer;min-height:44px}.wsx .btn2{background:#fff;color:#3F2E63;border:1.5px solid #CDBBEA}' +
     '.wsx .end{text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center;padding:20px 0}.wsx .pct{font-size:3rem;font-weight:900;color:#16A34A}.wsx .st{font-size:2rem;letter-spacing:6px}' +
+    '.wsx .opts button{position:relative}.wsx .spk{position:absolute;top:4px;left:6px;font-size:.8rem;opacity:.75;padding:2px 4px;border-radius:8px;background:#F3EEFB}.wsx .tts{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:4px}.wsx .tts button{border:1.5px solid #E6DDF3;background:#fff;border-radius:999px;font:800 .74rem Cairo,sans-serif;padding:3px 10px;cursor:pointer;color:#6E5F82}.wsx .tts button.on{background:#3F2E63;color:#fff;border-color:#3F2E63}.wsx .lvl{display:flex;gap:3px;align-items:center;justify-content:center;font-size:.68rem;font-weight:800;color:#6E5F82;margin-top:4px}.wsx .lvl i{width:9px;height:9px;border-radius:50%;background:#E6DDF3;display:inline-block}.wsx .lvl i.on{background:#16A34A}.wsx .nx{font-size:.8rem;font-weight:800;color:#6B4C9A;min-height:18px}' +
     '.wsx .cf{position:absolute;top:-10px;width:9px;height:14px;border-radius:2px;animation:wsfall 1.6s linear forwards}@keyframes wsfall{to{transform:translateY(700px) rotate(540deg);opacity:.2}}';
-  function say(t) { try { if (window.ArTTS) { ArTTS.speak(t, { rate: 0.8, onNoVoice: function () { try { alert(ArTTS.hint()); } catch (e) {} } }); return; } speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g, '')); u.lang = 'ar-SA'; u.rate = .85; speechSynthesis.speak(u); } catch (e) {} }
+  function ttsRate() { try { return localStorage.getItem('mk_ws_rate') === 'slow' ? 0.6 : 0.85; } catch (e) { return 0.85; } }
+  function ttsAuto() { try { return localStorage.getItem('mk_ws_auto') === '1'; } catch (e) { return false; } }
+  function say(t) { try { if (window.ArTTS) { ArTTS.speak(t, { rate: ttsRate(), onNoVoice: function () { try { alert(ArTTS.hint()); } catch (e) {} } }); return; } speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(String(t).replace(/<[^>]+>/g, '')); u.lang = 'ar-SA'; u.rate = ttsRate(); speechSynthesis.speak(u); } catch (e) {} }
   var HINTS = ['حاول مرة ثانية 💪', 'فكّر جيدًا وحاول من جديد 🤔', 'قريب! جرّب إجابة أخرى 🌟'];
   function runApp(ws, info, onDone) {
     if (!document.getElementById('wsx-css')) { var st = document.createElement('style'); st.id = 'wsx-css'; st.textContent = ACSS; document.head.appendChild(st); }
     var R = rng(hash('a' + ws.title + Date.now())), qs = toQuestions(ws, R), n = qs.filter(function (q) { return !q.read; }).length;
     var box = document.createElement('div'); box.className = 'wsx'; box.innerHTML = '<div class="app"></div>'; document.body.appendChild(box);
     var app = box.querySelector('.app'), S = { i: 0, score: 0, done: 0 };
+    // تكيّف الصعوبة: إن أجاب الطالب صحيحاً من أول محاولة يأتيه سؤال أصعب، وإن أخطأ يأتيه أسهل
+    var AD = !qs.some(function (q) { return q.read; }) && n >= 4;
+    function diff(q) { var t = String(q.big || '') + ' ' + (q.opts || []).join(' ') + ' ' + (q.order || []).join(' '); var nums = (enDigits(t).match(/\d+/g) || []).map(function (x) { return x.length; }); return (q.m ? 3 : 0) + (nums.length ? Math.max.apply(null, nums) : 0) * 1.5 + (q.order ? q.order.length * 0.6 : 0) + Math.min(4, t.length / 25); }
+    var D = qs.map(diff), sortedD = D.slice().sort(function (a, b) { return a - b; });
+    function lvOf(i) { var d = D[i], r = sortedD.indexOf(d) / Math.max(1, sortedD.length - 1); return r < 0.25 ? 1 : r < 0.5 ? 2 : r < 0.75 ? 3 : 4; }
+    var used = {}, maxLv = 0, nxMsg = '';
+    function pickFirst() { var c = qs.map(function (q, i) { return i; }).sort(function (a, b) { return D[a] - D[b]; }); return c[Math.floor(c.length * 0.25)]; }
+    function pickNext(ok) { var cur = D[S.i], rest = qs.map(function (q, i) { return i; }).filter(function (i) { return !used[i]; }); if (!rest.length) { nxMsg = ''; return -1; }
+      var up = rest.filter(function (i) { return D[i] >= cur; }).sort(function (a, b) { return D[a] - D[b]; }), dn = rest.filter(function (i) { return D[i] < cur; }).sort(function (a, b) { return D[b] - D[a]; });
+      if (ok) { nxMsg = up.length && D[up[0]] > cur ? '⬆️ السؤال القادم أصعب قليلاً' : ''; return up.length ? up[0] : dn[dn.length - 1]; }
+      nxMsg = dn.length ? '⬇️ السؤال القادم أسهل قليلاً' : ''; return dn.length ? dn[0] : up[0]; }
+    if (AD) { S.i = pickFirst(); used[S.i] = 1; }
     try { new MutationObserver(function () { arNode(app); }).observe(app, { childList: true, subtree: true }); } catch (e) {}
     function close() { try { window.ArTTS ? ArTTS.stop() : speechSynthesis.cancel(); } catch (e) {} box.remove(); }
-    function top() { return '<div class="top"><button class="x" aria-label="إغلاق">✕</button><span>' + Math.min(S.done + 1, n) + '/' + n + '</span><div class="pr"><i style="width:' + (S.done / Math.max(1, n) * 100) + '%"></i></div><span>⭐ ' + S.score + '</span></div><div class="goal">🎯 ' + esc(info.goal || '') + '</div>'; }
-    function next() { S.i++; render(); }
+    function top() { return '<div class="top"><button class="x" aria-label="إغلاق">✕</button><span>' + Math.min(S.done + 1, n) + '/' + n + '</span><div class="pr"><i style="width:' + (S.done / Math.max(1, n) * 100) + '%"></i></div><span>⭐ ' + S.score + '</span></div><div class="goal">🎯 ' + esc(info.goal || '') + '</div>' + (AD && qs[S.i] ? '<div class="lvl">مستوى الصعوبة ' + [1, 2, 3, 4].map(function (k) { return '<i class="' + (k <= lvOf(S.i) ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') + '<div class="tts"><button data-rate="slow" class="' + (ttsRate() < 0.8 ? 'on' : '') + '">🐢 قراءة بطيئة</button><button data-rate="norm" class="' + (ttsRate() >= 0.8 ? 'on' : '') + '">🔊 قراءة عادية</button><button data-auto class="' + (ttsAuto() ? 'on' : '') + '">📢 اقرأ كل سؤال لي</button></div>'; }
+    function next(ok) { if (AD) { if (ok && lvOf(S.i) > maxLv) maxLv = lvOf(S.i); var j = pickNext(ok); if (j < 0) { S.i = qs.length; return render(); } S.i = j; used[j] = 1; } else S.i++; render(); }
     function render() {
       var q = qs[S.i]; if (!q) return end();
       if (q.read) {
@@ -609,29 +624,35 @@
         app.querySelector('[data-c]').onclick = function () {
           var s = built.map(function (i) { return q.order[i]; }).join(' '), f = app.querySelector('#wsf');
           if (built.length < q.order.length) { f.style.color = '#B45309'; f.textContent = 'استخدم كل البطاقات أولًا'; return; }
-          if (q.accept.indexOf(s) >= 0) { if (!tries) S.score++; S.done++; f.style.color = '#16A34A'; f.textContent = 'أحسنت! 🌟'; say('أحسنت'); setTimeout(next, 1100); }
-          else { tries++; f.style.color = '#DC2626'; f.textContent = HINTS[tries % 3]; built = []; upd(); if (tries >= 3) { f.textContent = 'الترتيب الصحيح: ' + q.accept[0]; S.done++; setTimeout(next, 2600); } }
+          if (q.accept.indexOf(s) >= 0) { var ok1 = !tries; if (!tries) S.score++; S.done++; f.style.color = '#16A34A'; f.textContent = 'أحسنت! 🌟'; say('أحسنت'); setTimeout(function () { next(ok1); }, 1100); }
+          else { tries++; f.style.color = '#DC2626'; f.textContent = HINTS[tries % 3]; built = []; upd(); if (tries >= 3) { f.textContent = 'الترتيب الصحيح: ' + q.accept[0]; S.done++; setTimeout(function () { next(false); }, 2600); } }
         };
       } else {
         var tr = 0;
         app.innerHTML = top() + '<div class="qa"><span class="mode' + (q.m ? ' ind' : '') + '">' + (q.m ? 'باستقلالية' : 'بمساعدة') + '</span><div class="ask">' + esc(q.ask) + '</div>' + (q.big ? '<div class="big"' + (q.ltr ? ' dir="ltr"' : '') + '>' + (q.html ? q.big : esc(q.big)) + '</div>' : '') + (q.pic ? '<div class="pic">' + PIC(q.pic, 110) + '</div>' : '') +
-          '<div class="opts' + (q.opts.length === 3 && q.opts.join('').length < 18 ? ' c3' : '') + '">' + q.opts.map(function (o, j) { return '<button data-j="' + j + '">' + esc(o) + '</button>'; }).join('') + '</div><div class="fb" id="wsf"></div><button class="snd" data-s>🔊 اسمع السؤال</button></div>';
+          '<div class="opts' + (q.opts.length === 3 && q.opts.join('').length < 18 ? ' c3' : '') + '">' + q.opts.map(function (o, j) { return '<button data-j="' + j + '"><span class="spk" data-sp="' + j + '" title="اسمع الخيار">🔊</span>' + esc(o) + '</button>'; }).join('') + '</div><div class="fb" id="wsf"></div><div class="nx" id="wsn"></div><div style="display:flex;gap:12px;justify-content:center"><button class="snd" data-s>🔊 اسمع السؤال</button><button class="snd" data-so>🔊 اسمع الخيارات</button></div></div>';
+        app.querySelector('[data-so]').onclick = function () { say(q.opts.map(function (o, j) { return ['الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس'][j] + ': ' + o; }).join('. ')); };
         app.querySelector('[data-s]').onclick = function () { say(q.ask + ' ' + (q.big || '')); };
-        app.querySelectorAll('.opts button').forEach(function (b) { b.onclick = function () {
+        app.querySelectorAll('.opts button').forEach(function (b) { b.onclick = function (ev) {
+          if (ev && ev.target.closest('.spk')) { say(q.opts[+ev.target.closest('.spk').dataset.sp]); return; }
           var j = +b.dataset.j, f = app.querySelector('#wsf');
-          if (j === q.a) { b.classList.add('ok'); if (!tr) S.score++; S.done++; f.style.color = '#16A34A'; f.textContent = ['أحسنت! 🌟', 'ممتاز! 👏', 'رائع! 🎉'][S.i % 3]; say('أحسنت'); app.querySelectorAll('.opts button').forEach(function (x) { x.disabled = true; }); setTimeout(next, 1100); }
-          else { b.classList.add('no'); tr++; f.style.color = '#DC2626'; f.textContent = '💡 ' + HINTS[tr % 3]; setTimeout(function () { b.classList.remove('no'); }, 500); if (tr >= 3) { app.querySelectorAll('.opts button')[q.a].classList.add('ok'); S.done++; app.querySelectorAll('.opts button').forEach(function (x) { x.disabled = true; }); setTimeout(next, 1600); } }
+          if (j === q.a) { var ok1 = !tr; b.classList.add('ok'); if (!tr) S.score++; S.done++; f.style.color = '#16A34A'; f.textContent = ['أحسنت! 🌟', 'ممتاز! 👏', 'رائع! 🎉'][S.done % 3]; say('أحسنت'); app.querySelectorAll('.opts button').forEach(function (x) { x.disabled = true; }); if (AD && ok1) { var sv = S.i; pickNext(true); var nn = app.querySelector('#wsn'); if (nn) nn.textContent = nxMsg; } setTimeout(function () { next(ok1); }, 1300); }
+          else { b.classList.add('no'); tr++; f.style.color = '#DC2626'; f.textContent = '💡 ' + HINTS[tr % 3]; setTimeout(function () { b.classList.remove('no'); }, 500); if (AD && tr === 1) { pickNext(false); var nn2 = app.querySelector('#wsn'); if (nn2) nn2.textContent = nxMsg; }
+            if (tr >= 3) { app.querySelectorAll('.opts button')[q.a].classList.add('ok'); S.done++; app.querySelectorAll('.opts button').forEach(function (x) { x.disabled = true; }); setTimeout(function () { next(false); }, 1600); } }
         }; });
       }
       app.querySelector('.x').onclick = close;
+      app.querySelectorAll('.tts [data-rate]').forEach(function (b) { b.onclick = function () { try { localStorage.setItem('mk_ws_rate', b.dataset.rate); } catch (e) {} app.querySelectorAll('.tts [data-rate]').forEach(function (x) { x.classList.toggle('on', x === b); }); say(b.dataset.rate === 'slow' ? 'قراءة بطيئة' : 'قراءة عادية'); }; });
+      var au = app.querySelector('.tts [data-auto]'); if (au) au.onclick = function () { var on = !ttsAuto(); try { localStorage.setItem('mk_ws_auto', on ? '1' : '0'); } catch (e) {} au.classList.toggle('on', on); if (on && !q.read) say(q.ask + ' ' + (q.big || '')); else try { window.ArTTS ? ArTTS.stop() : speechSynthesis.cancel(); } catch (e) {} };
+      if (ttsAuto() && !q.read) setTimeout(function () { say(q.ask + ' ' + (q.html ? String(q.big || '').replace(/<[^>]+>/g, ' ') : (q.big || ''))); }, 250);
     }
     function end() {
       var p = n ? Math.round(S.score / n * 100) : 0, st = p >= 80 ? 3 : p >= 60 ? 2 : 1;
       app.innerHTML = '<div class="end"><div style="font-size:2.4rem">' + (p >= 80 ? '🏆' : '💪') + '</div><div class="pct">' + p + '%</div><div class="st">' + '⭐'.repeat(st) + '☆'.repeat(3 - st) + '</div><div style="font-weight:800">' + (p >= 80 ? 'أتقنت المهارة! ممتاز' : 'تحتاج تدريبًا أكثر — حاول مرة ثانية') + '</div><div id="wss" style="font-size:.82rem;color:#6E5F82">⏳ جارٍ حفظ النتيجة...</div><div style="display:flex;gap:8px"><button class="btn btn2" data-a>🔁 إعادة</button><button class="btn" data-c>إنهاء</button></div></div>';
       if (p >= 80) for (var i = 0; i < 40; i++) { var c = document.createElement('i'); c.className = 'cf'; c.style.left = Math.random() * 100 + '%'; c.style.background = ['#F59E0B', '#8B5CF6', '#16A34A', '#EC4899', '#38BDF8'][i % 5]; c.style.animationDelay = Math.random() * .6 + 's'; app.appendChild(c); }
-      app.querySelector('[data-a]').onclick = function () { S = { i: 0, score: 0, done: 0 }; render(); };
+      app.querySelector('[data-a]').onclick = function () { S = { i: 0, score: 0, done: 0 }; used = {}; maxLv = 0; if (AD) { S.i = pickFirst(); used[S.i] = 1; } render(); };
       app.querySelector('[data-c]').onclick = close;
-      var res = { score: S.score, n: n, pct: p, date: new Date().toISOString(), by: info.by || '' };
+      var res = { score: S.score, n: n, pct: p, date: new Date().toISOString(), by: info.by || '' }; if (AD) { res.adaptive = true; res.level = maxLv; }
       Promise.resolve(onDone ? onDone(res) : true).then(function (ok) { var e = app.querySelector('#wss'); if (e) e.textContent = ok === false ? '⚠️ تعذّر حفظ النتيجة' : '✅ حُفظت النتيجة في ملف الطالب'; });
     }
     render();

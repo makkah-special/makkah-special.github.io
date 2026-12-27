@@ -122,6 +122,47 @@
     return out;
   }
 
+  // ---------- مساعد الخطة: ملاحظة المعلم بكلامه ← أهداف مقترحة من مكتبة الخطط ----------
+  var AI_SYN = [[/يتلخبط|يخلط|يتداخل|المتشابهة|متشابهه/g, ' يميز الحروف '], [/ما يكمل|لا يكمل|ناقصة|ناقصه/g, ' يكمل جملة '], [/يكتب|كتابته|الكتابة/g, ' كتابة '],
+    [/يقرا|قرائته|قراءته|القراءة/g, ' يقرأ قراءة '], [/الجمع|يجمع/g, ' جمع '], [/الطرح|يطرح/g, ' طرح '], [/جدول الضرب|الضرب/g, ' ضرب '], [/الساعه|الوقت/g, ' الساعة '],
+    [/الفلوس|النقود|الريال/g, ' النقود '], [/الكسر|الكسور/g, ' كسور '], [/الفهم|يفهم|يستوعب/g, ' أسئلة المقروء فكرة ']];
+  var AI_TPL = [
+    { k: 'arabic', re: /متشابه|يخلط|يتلخبط|يميز الحروف/, text: 'أن يميّز الطالب بين الحروف المتشابهة في الشكل (ب، ت، ث) و(ج، ح، خ) قراءةً وكتابةً بنسبة لا تقل عن 80%' },
+    { k: 'arabic', re: /يكمل جمل|ناقص/, text: 'أن يكمل الطالب جملة ناقصة بكلمة مناسبة من بين بدائل بنسبة لا تقل عن 80%' },
+    { k: 'arabic', re: /الكلمات القصير|كلمات قصير|المقاطع|مقطع/, text: 'أن يقرأ الطالب كلمات قصيرة مكونة من مقطعين أو ثلاثة قراءة صحيحة بنسبة لا تقل عن 80%' },
+    { k: 'arabic', re: /الاملاء|املاء|يخطي في الكتابه|اخطاء/, text: 'أن يكتب الطالب كلمات مألوفة إملائياً كتابة صحيحة بنسبة لا تقل عن 80%' },
+    { k: 'arabic', re: /خطه|الخط|يرسم الحروف/, text: 'أن يكتب الطالب الحروف والكلمات بخط واضح مع مراعاة السطر والمسافات بنسبة لا تقل عن 80%' },
+    { k: 'math', re: /جدول الضرب|الضرب/, text: 'أن يتقن الطالب حقائق الضرب حتى (10 × 10) بنسبة لا تقل عن 80%' },
+    { k: 'math', re: /النقود|الريال|الفلوس/, text: 'أن يحسب الطالب مجموع مبالغ نقدية بسيطة ويحدد الباقي بنسبة لا تقل عن 80%' },
+    { k: 'math', re: /القيمه المنزليه|المنزل/, text: 'أن يحدد الطالب القيمة المنزلية للرقم في عدد من ثلاثة أرقام بنسبة لا تقل عن 80%' },
+    { k: 'math', re: /المسائل|المساله|المسأله|اللفظيه/, text: 'أن يحل الطالب مسائل لفظية بسيطة على الجمع والطرح بنسبة لا تقل عن 80%' }
+  ];
+  var AI_STOP = ' ان أن الى إلى في من على عن مع لكن ولكن او أو ما لا لم هو هي يعني كثير شوي بس جدا جداً عند لما مثل الطالب التلميذ ';
+  function aiNorm(t) { return String(t || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي'); }
+  function aiToks(t) { return aiNorm(t).split(/[^\u0621-\u064A0-9]+/).filter(function (w) { return w.length >= 3 && AI_STOP.indexOf(' ' + w + ' ') < 0; }).map(function (w) { return w.replace(/^(ال|وال|بال|لل)/, '').slice(0, 5); }).filter(function (w) { return w.length >= 3; }); }
+  function aiSuggest(k, note) {
+    var txt = String(note || ''); AI_SYN.forEach(function (x) { txt = txt.replace(x[0], function (m) { return m + x[1]; }); });
+    var parts = txt.split(/[،,.؛\n]+|\s+لكن\s+|\s+ولكن\s+/).map(function (x) { return x.trim(); }).filter(function (x) { return x.length > 3; });
+    if (!parts.length) return [];
+    var lv = studentLevel(), seen = {}, out = [];
+    parts.forEach(function (p) {
+      var pt = aiToks(p);
+      libGoals(k).forEach(function (it) {
+        var gt = aiToks(it.g.text), ov = pt.filter(function (w) { return gt.indexOf(w) >= 0; }).length;
+        var gap = (+it.lv) - (+lv), sc = score(p, it.g.text) * 2 + ov + (gap === 0 ? 2 : gap > 0 ? -3 * gap : -1);
+        if (sc < 3) return;
+        var key = it.lv + ':' + it.i;
+        if (!seen[key] || seen[key].sc < sc) seen[key] = { it: it, sc: sc, need: p };
+      });
+    });
+    Object.keys(seen).forEach(function (key) { out.push(seen[key]); });
+    // أهداف مصاغة من قوالب جاهزة لما لا يوجد في مكتبة الخطط
+    var norm = aiNorm(txt);
+    AI_TPL.forEach(function (t) { if (t.k === k && t.re.test(norm) && !out.some(function (x) { return x.it.g.text === t.text; })) out.push({ it: { lv: lv, i: -1, g: { text: t.text, lessons: [] } }, sc: 6, need: (parts.filter(function (p) { return t.re.test(aiNorm(p)); })[0] || t.text), tpl: true }); });
+    out.sort(function (a, b) { return b.sc - a.sc; });
+    return out.slice(0, 6);
+  }
+
   // ---------- بناء الخطة ----------
   var PROC_TPL = function (topic, indep) {
     return 'عرض الأمثلة: يعرض المعلم أمثلة على (' + topic + ') من أوراق العمل.\n' +
@@ -245,7 +286,7 @@
     if (document.getElementById('ei-css')) return;
     var s = document.createElement('style'); s.id = 'ei-css';
     s.textContent = '.ei-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:14px}.ei-sub{border:1.5px solid var(--border,#e6ddf3);background:#fff;border-radius:999px;padding:7px 16px;font:800 .9rem inherit;font-family:inherit;cursor:pointer;color:#3F2E63}.ei-sub.on{background:#3F2E63;color:#fff;border-color:#3F2E63}' +
-      '.ei-box{border:1px solid #E6DDF3;border-radius:14px;padding:14px;margin-bottom:12px;background:#fff}.ei-box h4{margin:0 0 8px;color:#3F2E63;font-size:.98rem}' +
+      '.ei-box{border:1px solid #E6DDF3;border-radius:14px;padding:14px;margin-bottom:12px;background:#fff}.ei-ai{background:linear-gradient(135deg,#F6F2FC,#FFF8E6);border-color:#E4DAF3}.ei-aiopt{display:flex;gap:8px;align-items:flex-start;background:#fff;border:1px solid #E7E0F3;border-radius:12px;padding:8px 10px;margin-bottom:6px;cursor:pointer;font-size:.86rem;line-height:1.7}.ei-aiopt small{color:#6E5F82}.ei-aiopt.dup{opacity:.55}.ei-aiopt input{margin-top:5px}.ei-box h4{margin:0 0 8px;color:#3F2E63;font-size:.98rem}' +
       '.ei-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}.ei-grid label,.ei-f label{display:block;font-size:.78rem;font-weight:700;color:#6E5F82;margin-bottom:3px}' +
       '.ei-in{width:100%;box-sizing:border-box;padding:8px 10px;border:1.5px solid #E2D8F0;border-radius:9px;font:inherit;font-size:.88rem;background:#fff}.ei-in:focus{outline:2px solid #B9A3DE;border-color:#B9A3DE}textarea.ei-in{resize:vertical;line-height:1.8}' +
       '.ei-chips{display:flex;flex-wrap:wrap;gap:6px}.ei-chip{font-size:.78rem;font-weight:700;padding:3px 10px;border-radius:999px;background:#FDECEC;color:#9B1C1C}.ei-chip.ok{background:#E7F6EC;color:#14532D}.ei-chip.src{background:#EEF2FF;color:#3730A3}' +
@@ -308,7 +349,7 @@
     if (wi == null) { var all = []; Object.keys(R).forEach(function (x) { if (x === l.id || x.indexOf(l.id + '#') === 0) all = all.concat(R[x]); }); all.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); }); return all.length ? all[all.length - 1] : null; }
     r = R[rkey(l, wi)] || (wi === 0 ? R[l.id] : null); return r && r.length ? r[r.length - 1] : null;
   }
-  function resChip(r) { return r ? '<span class="ei-chip ' + (r.pct >= 80 ? 'ok' : '') + '" title="آخر حل إلكتروني">📱 ' + r.pct + '%</span>' : ''; }
+  function resChip(r) { return r ? '<span class="ei-chip ' + (r.pct >= 80 ? 'ok' : '') + '" title="آخر حل إلكتروني' + (r.level ? ' — وصل لمستوى الصعوبة ' + r.level + ' من 4' : '') + '">📱 ' + r.pct + '%' + (r.level ? ' · مستوى ' + r.level + '/4' : '') + '</span>' : ''; }
   function addResult(data, k, l, res, wi) { var W = JSON.parse(JSON.stringify((data && data.wsResults) || {})); W[k] = W[k] || {}; lid(l); var key = rkey(l, wi); W[k][key] = (W[k][key] || []).concat([res]).slice(-10); return W; }
   function isHw(m) { return m === 'paper' || m === 'app' || m === 'both'; }
   // تحديد الواجب تلقائياً: كل ورقة أسبوعية = واجب إلكتروني (يُصحَّح آلياً وتصل نتيجته للمعلم)،
@@ -508,6 +549,9 @@
       }
     })();
     var opts = libGoals(k).map(function (it) { return '<option value="' + it.lv + ':' + it.i + '">' + LEVELS[it.lv] + ' — ' + esc(it.g.text.slice(0, 90)) + '</option>'; }).join('');
+    out += '<div class="ei-box ei-ai"><h4>✨ مساعد الخطة</h4><div style="font-size:.8rem;color:#6E5F82;margin-bottom:6px">اكتب ملاحظتك عن الطالب بكلامك العادي، والمساعد يقترح أهدافاً من مكتبة الخطط بالصياغة الرسمية. أنت تختار ما يناسب.</div>' +
+      '<textarea class="ei-in" id="ei-ainote" rows="3" style="width:100%;box-sizing:border-box;resize:vertical" placeholder="مثال: يقرأ الكلمات القصيرة لكن يتلخبط في الحروف المتشابهة، وما يكمل الجملة لما يكتب">' + esc(ST.aiNote || '') + '</textarea>' +
+      '<div style="display:flex;justify-content:flex-end;margin-top:6px"><button type="button" class="btn-sm btn-sm-primary" data-act="aisug">✨ اقترح أهدافاً</button></div><div id="ei-aiout">' + (ST.aiHTML || '') + '</div></div>';
     out += '<div class="ei-box"><h4>➕ إضافة هدف قصير المدى</h4><div style="display:flex;gap:8px;flex-wrap:wrap"><select class="ei-in" id="ei-libsel" style="flex:1;min-width:220px">' + opts + '</select><button type="button" class="btn-sm btn-sm-primary" data-act="addlib">إضافة من مكتبة الخطط</button><button type="button" class="btn-sm btn-sm-outline" data-act="addnew">هدف جديد فارغ</button></div>' +
       '<div style="font-size:.78rem;color:#6E5F82;margin-top:6px">بعد الإضافة اضغط «🔁 إعادة توزيع التواريخ» لتوزيع الخطة من جديد.</div></div>' +
       '<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button type="button" class="btn-sm btn-sm-primary" data-act="save">💾 حفظ الخطة</button><button type="button" class="btn-sm btn-sm-outline" data-act="print">🖨️ معاينة وطباعة</button></div>';
@@ -622,6 +666,23 @@
       if (a === 'ldn') { var L2 = P.goals[gi].lessons; if (li < L2.length - 1) L2.splice(li + 1, 0, L2.splice(li, 1)[0]); }
       if (a === 'ladd') { ST.open[gi + '-' + P.goals[gi].lessons.length] = true; }
       if (a === 'ladd') { var g = P.goals[gi], t = shortTopic(g.text), last = g.lessons[g.lessons.length - 1]; var nl = lessonObj(t, g.text, PROC_TPL(t, true)); nl.from = last ? last.to : P.start; nl.to = nl.from; g.lessons.push(nl); }
+      if (a === 'aisug') {
+        var note = (document.getElementById('ei-ainote') || {}).value || ''; ST.aiNote = note;
+        if (note.trim().length < 6) { tst('✍️ اكتب ملاحظة أوضح عن الطالب'); return; }
+        var sug = aiSuggest(k, note); ST.aiSug = sug;
+        var have = {}; P.goals.forEach(function (g) { if (g.ref) have[g.ref] = 1; have['t:' + g.text] = 1; });
+        ST.aiHTML = sug.length ? '<div class="ei-aiwrap"><div style="font-weight:800;color:#3F2E63;margin:8px 0 4px">أهداف مقترحة</div>' + sug.map(function (x, i) { var ref = x.it.lv + ':' + x.it.i, dup = x.tpl ? have['t:' + x.it.g.text] : have[ref]; return '<label class="ei-aiopt' + (dup ? ' dup' : '') + '"><input type="checkbox" data-ai="' + i + '"' + (dup ? ' disabled' : (i < 3 ? ' checked' : '')) + '> <span>' + esc(x.it.g.text) + (dup ? ' <small>(موجود في الخطة)</small>' : '') + '<br><small>' + esc(LEVELS[x.it.lv] || '') + ' · من ملاحظتك: «' + esc(x.need.slice(0, 50)) + '»</small></span></label>'; }).join('') +
+          '<div style="display:flex;gap:8px;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap"><small style="color:#6E5F82">المساعد يقترح فقط — القرار لك</small><button type="button" class="btn-sm btn-sm-primary" data-act="aiadd">➕ أضف المختار للخطة</button></div></div>'
+          : '<div class="ei-note" style="margin-top:8px">ما لقيت أهدافاً مطابقة في مكتبة الخطط. جرّب تذكر المهارة بوضوح (قراءة، كتابة، الحروف، الجمل، الجمع، الطرح، الساعة…) أو أضف هدفاً جديداً بالأسفل.</div>';
+        var box = document.getElementById('ei-aiout'); if (box) box.innerHTML = ST.aiHTML; return;
+      }
+      if (a === 'aiadd') {
+        var picks = [].slice.call(h.querySelectorAll('#ei-aiout input[data-ai]:checked')).map(function (x) { return (ST.aiSug || [])[+x.dataset.ai]; }).filter(Boolean);
+        if (!picks.length) { tst('اختر هدفاً واحداً على الأقل'); return; }
+        picks.forEach(function (x) { var g = goalFromLib(x.it, x.need); if (x.tpl) { g.src = 'assist'; delete g.ref; } P.goals.push(g); });
+        ST.aiHTML = ''; ST.aiNote = '';
+        tst('✨ أُضيف ' + picks.length + ' هدف للخطة — اضغط «🔁 إعادة توزيع التواريخ» ثم «💾 حفظ الخطة»');
+      }
       if (a === 'addlib') { var v = document.getElementById('ei-libsel').value.split(':'), it = libGoals(k).find(function (x) { return x.lv === v[0] && String(x.i) === v[1]; }); if (it) P.goals.push(goalFromLib(it, null)); tst('➕ أُضيف الهدف — اضغط «إعادة توزيع التواريخ»'); }
       if (a === 'addnew') { var ng = { text: 'أن ...', from: '', to: '', src: 'custom', needs: [], lessons: [lessonObj('', 'أن ...', PROC_TPL('المهارة', true))] }; P.goals.push(ng); }
       P.goals.forEach(function (g) { if (g.lessons.length) { g.from = g.lessons[0].from; g.to = g.lessons[g.lessons.length - 1].to; } });
@@ -976,6 +1037,6 @@
     printHwParent: function (k, t) { var st = PW.s || {}, P = (st.iepPlan || {})[k]; if (P) printHwReport({ name: st.name || '', grade: st.grade || '', data: st }, P, k, t || 0); },
     setProgram: setProg, program: function () { return PROG; },
     printParent: function (k) { var x = window.__EIEP_P; if (x && x.plans[k]) printPlan(x.stu, x.plans[k], k); },
-    _score: score
+    _score: score, _ai: function (k, t) { return aiSuggest(k, t).map(function (x) { return [x.sc, x.it.lv, x.it.g.text.slice(0, 70)]; }); }
   };
 })();

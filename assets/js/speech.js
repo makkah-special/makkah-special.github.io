@@ -231,7 +231,7 @@
   }
 
   // ------------------------------------------------------------ ملف الطالب
-  var PTABS = [['info', '🪪 البيانات ودراسة الحالة'], ['assess', '🩺 التقييم'], ['report', '📄 تقرير التشخيص'], ['plan', '🎯 الخطة الفردية'], ['sessions', '📝 الجلسات والتقدّم'], ['home', '🏠 التدريب المنزلي']];
+  var PTABS = [['info', '🪪 البيانات ودراسة الحالة'], ['assess', '🩺 التقييم'], ['report', '📄 تقرير التشخيص'], ['plan', '🎯 الخطة الفردية'], ['sessions', '📝 الجلسات والتقدّم'], ['home', '🏠 التدريب المنزلي'], ['rec', '🎙️ التسجيلات']];
   function vProfile() {
     var s = stu(S.sid); if (!s) return '<div class="empty">الطالب غير موجود</div>';
     var d = S.docs[s.id], idx = S.cl.students.indexOf(s);
@@ -247,6 +247,7 @@
     if (S.ptab === 'plan') return pPlan(s, d);
     if (S.ptab === 'sessions') return pSessions(s, d);
     if (S.ptab === 'home') return pHome(s, d);
+    if (S.ptab === 'rec') return pRec(s, d);
     return '';
   }
   function rerenderP() { var s = stu(S.sid); $('#pbody').innerHTML = pBody(s, S.docs[s.id]); afterProfile(); }
@@ -508,6 +509,54 @@
   function hl(txt, s) { var b = s === 'هـ' ? 'ه' : s; return E(txt).split(b).join('<b style="color:#B45309">' + b + '</b>'); }
 
   // وضع التدريب التفاعلي
+  // ---------- تسجيل نطق الطالب (يُحفظ بسرية في ملفه ويقيّمه الأخصائي) ----------
+  var REC_OK = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+  var RS = { on: false, mr: null, chunks: [], msg: '', t: null };
+  function plain(h) { var d = document.createElement('div'); d.innerHTML = h; return (d.textContent || '').replace(/\s+/g, ' ').trim(); }
+  function sayW(t) { try { if (window.ArTTS) return ArTTS.speak(t, { rate: 0.7 }); speechSynthesis.cancel(); var u = new SpeechSynthesisUtterance(t); u.lang = 'ar-SA'; u.rate = 0.7; speechSynthesis.speak(u); } catch (e) {} }
+  function recStart(sid, word, sub, repaint) {
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (st) {
+      var mime = ['audio/webm;codecs=opus', 'audio/mp4', 'audio/webm'].filter(function (m) { try { return MediaRecorder.isTypeSupported(m); } catch (e) { return false; } })[0] || '';
+      var mr = new MediaRecorder(st, mime ? { mimeType: mime } : undefined); RS.mr = mr; RS.chunks = []; RS.on = true; RS.msg = '🔴 جارٍ التسجيل…';
+      mr.ondataavailable = function (e) { if (e.data && e.data.size) RS.chunks.push(e.data); };
+      mr.onstop = function () {
+        st.getTracks().forEach(function (t) { t.stop(); }); RS.on = false;
+        var type = (mr.mimeType || 'audio/webm').split(';')[0], blob = new Blob(RS.chunks, { type: type });
+        if (blob.size < 800) { RS.msg = '⚠️ التسجيل قصير جداً'; repaint(); return; }
+        RS.msg = '⏳ جارٍ الحفظ…'; repaint();
+        var fr = new FileReader(); fr.onload = function () {
+          var b64 = String(fr.result).split(',')[1], ext = /mp4/.test(type) ? 'm4a' : 'webm', id = uid(), path = ROOT + 'audio/' + sid + '/' + id + '.' + ext;
+          MAAK.json('put', { path: path, base64: b64, contentType: type }).then(function () {
+            return doc(sid).then(function (d) { d.audio = d.audio || []; d.audio.push({ id: id, path: path, type: type, word: word, sub: sub, date: today(), at: new Date().toISOString(), rating: '' }); saveDoc(sid); RS.msg = '✓ حُفظ التسجيل في ملف الطالب'; repaint(); });
+          }).catch(function () { RS.msg = '⚠️ تعذّر حفظ التسجيل'; repaint(); });
+        }; fr.readAsDataURL(blob);
+      };
+      mr.start(); clearTimeout(RS.t); RS.t = setTimeout(recStop, 8000); repaint();
+    }).catch(function () { RS.on = false; RS.msg = '⚠️ اسمح للمتصفح باستخدام المايكروفون'; repaint(); });
+  }
+  function recStop() { clearTimeout(RS.t); try { if (RS.mr && RS.mr.state !== 'inactive') RS.mr.stop(); } catch (e) { RS.on = false; } }
+  var AUD = {};
+  function playRec(path) {
+    if (AUD[path]) { new Audio(AUD[path]).play(); return; }
+    MAAK.call('get', { path: path }).then(function (r) { if (!r.ok) throw 0; return r.blob(); }).then(function (b) { AUD[path] = URL.createObjectURL(b); new Audio(AUD[path]).play(); }).catch(function () { toast('⚠️ تعذّر تشغيل التسجيل'); });
+  }
+  function pRec(s, d) {
+    var A = (d.audio || []).slice().sort(function (a, b) { return String(b.at).localeCompare(String(a.at)); });
+    var h = '<div class="note">🎙️ تسجيلات نطق الطالب من التدريب التفاعلي. التسجيلات سرية ولا يراها إلا الأخصائي والإدارة. استمع وقيّم كل تسجيل لتقارن التقدم عبر الأسابيع.</div>';
+    if (!A.length) return h + '<div class="empty">لا توجد تسجيلات بعد. افتح «التدريب المنزلي» ← «▶️ تدريب تفاعلي» واضغط «🎙️ سجّل نطق الطالب».</div>';
+    var by = {}; A.forEach(function (a) { (by[a.word] = by[a.word] || []).push(a); });
+    var rated = A.filter(function (a) { return a.rating; }), good = rated.filter(function (a) { return a.rating === 'ok'; }).length;
+    h += '<div class="card"><div class="row" style="justify-content:space-between"><b>عدد التسجيلات: ' + AR(A.length) + '</b><span>قُيّم: ' + AR(rated.length) + ' · صحيح: ' + (rated.length ? AR(pc(good, rated.length)) + '٪' : '—') + '</span></div></div>';
+    Object.keys(by).forEach(function (w) {
+      h += '<div class="card"><h3 style="margin:0 0 8px">' + E(w) + ' <small style="color:var(--mu)">' + E(by[w][0].sub || '') + '</small></h3>' + by[w].map(function (a) {
+        return '<div class="row" style="justify-content:space-between;border-top:1px solid #F1ECF9;padding:6px 0"><span>' + E(hj(new Date(a.date + 'T12:00:00'))) + '</span><span>' +
+          '<button class="btn l" data-act="recPlay" data-p="' + E(a.path) + '">▶ استمع</button> ' +
+          (CAN ? '<button class="btn ' + (a.rating === 'ok' ? 'g' : 'l') + '" data-act="recRate" data-id="' + a.id + '" data-v="ok">✓ صحيح</button> <button class="btn ' + (a.rating === 'no' ? 'r' : 'l') + '" data-act="recRate" data-id="' + a.id + '" data-v="no">✗ يحتاج تدريب</button> <button class="btn l" data-act="recDel" data-id="' + a.id + '" title="حذف">🗑️</button>'
+              : (a.rating === 'ok' ? '<span class="chip" style="background:#E8F7EE;color:#11612F">✓ صحيح</span>' : a.rating === 'no' ? '<span class="chip" style="background:#FDECEC;color:#B91C1C">يحتاج تدريب</span>' : '')) + '</span></div>';
+      }).join('') + '</div>';
+    });
+    return h;
+  }
   function drill(cards, title, sid) {
     var i = 0, ok = 0, no = 0, el = document.createElement('div'); el.className = 'drill';
     function paint() {
@@ -515,9 +564,15 @@
       el.innerHTML = '<div class="dt"><button class="hb" data-x>✕ إنهاء</button><b>' + E(title) + '</b><span class="chip" style="background:rgba(255,255,255,.15);color:#fff">' + AR(i % cards.length + 1) + ' / ' + AR(cards.length) + '</span></div>' +
         '<div class="stage"><div class="emo">' + (c.e || '🗣️') + '</div><div class="wd">' + c.h + '</div><div class="sub">' + E(c.sub || '') + '</div></div>' +
         '<div class="score"><span>✓ ' + AR(ok) + '</span><span>✗ ' + AR(no) + '</span><span>' + (ok + no ? AR(pc(ok, ok + no)) + '٪' : '—') + '</span></div>' +
+        (sid && CAN ? '<div class="rec"><button class="lis" data-l>🔊 اسمع الكلمة</button>' + (REC_OK ? '<button class="mic' + (RS.on ? ' on' : '') + '" data-r>' + (RS.on ? '⏹️ إيقاف التسجيل' : '🎙️ سجّل نطق الطالب') + '</button>' : '') + '<span class="rmsg">' + (RS.msg || '') + '</span></div>' : '<div class="rec"><button class="lis" data-l>🔊 اسمع الكلمة</button></div>') +
         '<div class="ctl"><button class="no" data-n>✗ خطأ</button><button class="nx" data-s>تخطّي</button><button class="yes" data-y>✓ صحيح</button></div>';
     }
     el.addEventListener('click', function (e) {
+      var c0 = cards[i % cards.length];
+      if (e.target.closest('[data-l]')) { sayW(plain(c0.h)); return; }
+      if (e.target.closest('[data-r]')) { if (RS.on) recStop(); else recStart(sid, plain(c0.h), c0.sub || '', paint); paint(); return; }
+      if (RS.on) recStop();
+      RS.msg = '';
       if (e.target.closest('[data-y]')) { ok++; i++; paint(); } else if (e.target.closest('[data-n]')) { no++; i++; paint(); } else if (e.target.closest('[data-s]')) { i++; paint(); }
       else if (e.target.closest('[data-x]')) { el.remove(); if (ok + no && CAN) saveDrill(ok, no, title, sid); }
     });
@@ -757,6 +812,9 @@
     if (ds.f !== undefined && t.closest('#scF')) { scrFilter = ds.f; return render(); }
     var s = S.sid && stu(S.sid), d = s && S.docs[s.id];
     var a = ds.act;
+    if (a === 'recPlay') return playRec(ds.p);
+    if (a === 'recRate' && d) { (d.audio || []).forEach(function (x) { if (x.id === ds.id) x.rating = x.rating === ds.v ? '' : ds.v; }); saveDoc(s.id); return rerenderP(); }
+    if (a === 'recDel' && d) { var rx = (d.audio || []).filter(function (x) { return x.id === ds.id; })[0]; if (!rx || !confirm('حذف هذا التسجيل نهائياً؟')) return; d.audio = d.audio.filter(function (x) { return x !== rx; }); saveDoc(s.id); MAAK.json('delete', { path: rx.path }).catch(function () {}); return rerenderP(); }
     if (a === 'addStu') return stuForm();
     if (a === 'editStu') { e.stopPropagation(); return stuForm(stu(ds.id)); }
     if (a === 'clearDemo') { if (!confirm('حذف كل البيانات التجريبية (الطلاب الافتراضيين ونتائج المسح التجريبية)؟')) return; S.cl.students = S.cl.students.filter(function (x) { return !x.demo; }); S.cl.screenings = (S.cl.screenings || []).filter(function (x) { return !x.demo; }); Object.keys(S.cl.schedule).forEach(function (k) { S.cl.schedule[k] = S.cl.schedule[k].filter(function (id) { return stu(id); }); if (!S.cl.schedule[k].length) delete S.cl.schedule[k]; }); delete S.cl.demo; saveCL(); toast('✓ حُذفت البيانات التجريبية'); return render(); }
