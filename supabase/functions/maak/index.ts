@@ -32,6 +32,7 @@ const PARENT_FIELDS = ["wsResults", "parentNotes"];
 const EDIT_FIELDS = ["phone", "birthdate", "nationality", "address", "status_health", "sibling_order", "economic_level", "father_edu", "mother_edu"];
 // حقول بيانات الطالب التي يُسجَّل كل تعديل عليها (من عدّل ومتى وماذا تغيّر)
 const LOG_FIELDS = [...EDIT_FIELDS, "name", "id_full", "grade", "age", "iq", "diagnosis", "program_place", "status_psych", "status_social", "level"];
+const EDIT_LABEL: Record<string, string> = { phone: "جوال ولي الأمر", birthdate: "تاريخ الميلاد", nationality: "الجنسية", address: "العنوان", status_health: "الحالة الصحية", sibling_order: "ترتيب الطالب بين إخوته", economic_level: "المستوى الاقتصادي", father_edu: "تعليم الأب", mother_edu: "تعليم الأم" };
 const editReq = (p: string, pin: string) => `_secure/edits/${p}/req-${pin}.json`;
 const editLog = (p: string, pin: string) => `_secure/edits/${p}/log-${pin}.json`;
 const sv = (v: unknown) => (v === undefined || v === null) ? "" : String(v).trim();
@@ -329,6 +330,13 @@ async function handle(req: Request): Promise<Response> {
       await checkLock(files);
       const acc = await loadAccounts(); const hit = acc?.parents[await parentHash(program, code)];
       if (!hit || hit.program !== program) { await recordFail(files); await logEvent(req, { k: "p", prog: program, ok: false }); return J(req, { error: "رمز الدخول غير صحيح" }, 401); }
+      // ولي أمر طالب منقول للأرشيف (تخرّج أو لم يعد في الكشف) لا يدخل
+      const pcfg: any = await sGetJSON(`admin-${program}-config.json`);
+      if (pcfg) {
+        const st = (Array.isArray(pcfg.students) ? pcfg.students : []).find((x: any) => x && String(x.pin) === String(hit.key));
+        const inArch = (Array.isArray(pcfg.archived) ? pcfg.archived : []).some((x: any) => x && String(x.pin) === String(hit.key));
+        if (inArch || (st && isArchivedStudent(st, pcfg))) { await logEvent(req, { k: "p", prog: program, key: hit.key, ok: false, why: "archived" }); return J(req, { error: "ملف الطالب منقول للأرشيف، ولم يعد الدخول به متاحاً. للاستفسار تواصل مع المدرسة." }, 403); }
+      }
       await clearFails(files); await logEvent(req, { k: "p", prog: program, key: hit.key, ok: true });
       const token = await sign({ t: "p", r: ["parent"], pr: [program], pg: program, k: hit.key, exp: now() + PARENT_TTL });
       await touch({ t: "p", r: ["parent"], pr: [program], pg: program, k: hit.key, exp: 0 }, "login", true);
@@ -770,6 +778,11 @@ async function handle(req: Request): Promise<Response> {
       if (tok.t === "p") {
         const d: any = (await sGetJSON(`${tok.pg}/data/student-${tok.k}.json`)) || {};
         for (const r of (d.reinforcements || [])) { const t = Date.parse(r.date || ""); if (t && nowMs - t < 30 * day) add("cert:" + (r.id || r.date), "🏆", "شهادة شكر جديدة: " + String(r.title || ""), "من " + String(r.teacher || "المعلم"), r.date, { tab: "reinforce" }); }
+        const EL: any = (await sGetJSON(editLog(tok.pg || "", tok.k || ""))) || { items: [] };
+        for (const x of (EL.items || []).slice(-40)) {
+          if (x.src !== "parent" || !x.decidedAt) continue; const t = Date.parse(x.decidedAt); if (!t || nowMs - t > 14 * day) continue;
+          add("edit:" + x.field + ":" + x.decidedAt, x.status === "approved" ? "✅" : "❌", (x.status === "approved" ? "اعتمد المعلم تحديث بيانات الطالب" : "لم يُعتمد تحديث البيانات") + " — " + String(EDIT_LABEL[x.field] || x.field), x.status === "approved" ? "القيمة الجديدة: " + String(x.new || "") : "تواصل مع المعلم للتوضيح", x.decidedAt, { tab: "info" });
+        }
         const W = d.wsResults || {};
         for (const k of Object.keys(W)) for (const key of Object.keys(W[k] || {})) for (const x of (W[k][key] || [])) {
           const t = Date.parse((x && x.date) || ""); if (t && nowMs - t < 10 * day && x.by === "teacher") add("ws:" + k + ":" + key + ":" + x.date, "📝", "صحّح المعلم ورقة عمل" + (x.pct != null ? " — النتيجة " + x.pct + "٪" : ""), "أوراق العمل", x.date, { tab: "ws" });
