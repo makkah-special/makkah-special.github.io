@@ -138,7 +138,8 @@
       return '<div class="f"><h3>' + f.icon + ' ' + esc(f.t) + '</h3><p>' + tx + '</p><div class="rw"><div><b>قرار ولي الأمر:</b> ' + (r.agree ? '✅ موافق' : '✖ غير موافق') + '<br><b>التاريخ:</b> ' + esc(fmt(r.at)) + '</div><div class="sg">' + (r.sign ? '<img src="' + esc(r.sign) + '" alt="">' : '') + '<small>توقيع ولي الأمر</small></div></div>' +
         '<div class="ap">اعتماد المعلم: ' + (a && a.valid ? '<b>' + esc(a.name) + '</b> — ' + esc(fmt(a.at)) : '—') + '</div></div>';
     }).join('');
-    var sig = '<div class="sigs"><div><b>معلم البرنامج</b><span>' + esc((function () { var x = FORMS.map(function (f) { return AF[f.id]; }).filter(function (a) { return a && a.valid; }); return x.length ? x[x.length - 1].name : ''; })()) + '</span></div>' +
+    var lastT = FORMS.map(function (f) { return AF[f.id]; }).filter(function (a) { return a && a.valid; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }).pop();
+    var sig = '<div class="sigs"><div><b>معلم البرنامج</b><span>' + (lastT ? esc(lastT.name) + '<br>' + esc(fmt(lastT.at)) : '') + '</span></div>' +
       '<div><b>مشرف البرنامج</b><span>' + (A && A.sup ? esc(A.sup.name) + '<br>' + esc(fmt(A.sup.at)) : '') + '</span></div><div><b>مدير المدرسة</b><span>' + (A && A.principal ? esc(A.principal.name) + '<br>' + esc(fmt(A.principal.at)) : '') + '</span></div></div>';
     var w = window.open('', '_blank'); if (!w) return;
     w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>نماذج موافقات ولي الأمر — ' + esc(name || '') + '</title><style>@page{size:A4;margin:10mm}body{font-family:Cairo,Tahoma,sans-serif;color:#111;margin:0}' +
