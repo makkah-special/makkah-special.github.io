@@ -33,6 +33,126 @@ const EDIT_FIELDS = ["phone", "birthdate", "nationality", "address", "status_hea
 // حقول بيانات الطالب التي يُسجَّل كل تعديل عليها (من عدّل ومتى وماذا تغيّر)
 const LOG_FIELDS = [...EDIT_FIELDS, "name", "id_full", "grade", "age", "iq", "diagnosis", "program_place", "status_psych", "status_social", "level"];
 const EDIT_LABEL: Record<string, string> = { phone: "جوال ولي الأمر", birthdate: "تاريخ الميلاد", nationality: "الجنسية", address: "العنوان", status_health: "الحالة الصحية", sibling_order: "ترتيب الطالب بين إخوته", economic_level: "المستوى الاقتصادي", father_edu: "تعليم الأب", mother_edu: "تعليم الأم" };
+
+// ---------------- حجز مواعيد أولياء الأمور مع المعلمين
+const bkPath = (u: string) => `_secure/booking/${String(u).replace(/[^\w.-]/g, "")}.json`;
+const bkNow = () => new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+const slotKey = (x: any) => String(x.date || "") + " " + String(x.time || "");
+async function bkLoad(u: string) { const d: any = (await sGetJSON(bkPath(u))) || {}; d.slots = Array.isArray(d.slots) ? d.slots : []; return d; }
+async function teacherOf(prog: string, pin: string) { const a = await assignments(); return String((a[prog] || {})[pin] || ""); }
+
+// ---------------- إشعارات الجوال (Web Push) — المفاتيح تُولَّد مرة وتُحفظ في المنطقة المحمية
+async function vapidKeys() {
+  let v: any = await sGetJSON("_secure/push/vapid.json");
+  if (!v || !v.priv || !v.pub) {
+    const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]) as CryptoKeyPair;
+    v = { priv: await crypto.subtle.exportKey("jwk", kp.privateKey), pub: b64u(new Uint8Array(await crypto.subtle.exportKey("raw", kp.publicKey))) };
+    await sPutJSON("_secure/push/vapid.json", v);
+  }
+  return v;
+}
+function catBytes(...a: Uint8Array[]) { const n = a.reduce((x, y) => x + y.length, 0), o = new Uint8Array(n); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; }
+async function hkdf(salt: Uint8Array, ikm: Uint8Array, info: Uint8Array, len: number) {
+  const B = (u: Uint8Array) => u as unknown as BufferSource;
+  const k = await crypto.subtle.importKey("raw", B(ikm), "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: B(salt), info: B(info) }, k, len * 8));
+}
+async function pushSend(sub: any, payload: unknown): Promise<number> {
+  const v = await vapidKeys(), ep = String(sub.endpoint || ""); if (!/^https:\/\/[a-z0-9.-]+(:[0-9]+)?\//i.test(ep) || /^https:\/\/(localhost|127\.|10\.|192\.168\.|169\.254\.)/i.test(ep)) return 400;
+  const aud = new URL(ep).origin;
+  const hd = b64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" }))), pl = b64u(enc.encode(JSON.stringify({ aud, exp: Math.floor(Date.now() / 1000) + 12 * 3600, sub: "mailto:maak@makkah-special.github.io" })));
+  const sk = await crypto.subtle.importKey("jwk", v.priv, { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, sk, enc.encode(hd + "." + pl)));
+  const ua = fromB64u(sub.keys.p256dh), auth = fromB64u(sub.keys.auth);
+  const eph = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, true, ["deriveBits"]) as CryptoKeyPair;
+  const asPub = new Uint8Array(await crypto.subtle.exportKey("raw", eph.publicKey));
+  const uaKey = await crypto.subtle.importKey("raw", ua, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: uaKey }, eph.privateKey, 256));
+  const ikm = await hkdf(auth, shared, catBytes(enc.encode("WebPush: info\0"), ua, asPub), 32);
+  const salt = crypto.getRandomValues(new Uint8Array(16));
+  const cek = await hkdf(salt, ikm, enc.encode("Content-Encoding: aes128gcm\0"), 16), nonce = await hkdf(salt, ikm, enc.encode("Content-Encoding: nonce\0"), 12);
+  const ck = await crypto.subtle.importKey("raw", cek, "AES-GCM", false, ["encrypt"]);
+  const ct = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv: nonce }, ck, catBytes(enc.encode(JSON.stringify(payload)), new Uint8Array([2]))));
+  const body = catBytes(salt, new Uint8Array([0, 0, 16, 0]), new Uint8Array([asPub.length]), asPub, ct);
+  const r = await fetch(ep, { method: "POST", headers: { TTL: "86400", Urgency: "normal", "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", Authorization: `vapid t=${hd}.${pl}.${b64u(sig)}, k=${v.pub}` }, body });
+  return r.status;
+}
+async function notifItems(tok: Tok): Promise<any[]> {
+  const out: any[] = []; const nowMs = Date.now(), day = 86400e3;
+  const add = (id: string, icon: string, title: string, sub: string, at: string, extra: Record<string, unknown> = {}) => out.push({ id, icon, title, sub, at, ...extra });
+  const ann: any = await sGetJSON("site-announcement.json");
+  if (ann && ann.enabled && (ann.text || ann.message || ann.title)) add("ann:" + (ann.updatedAt || ann.id || String(ann.text || ann.message || "").slice(0, 20)), "📢", String(ann.title || "إعلان من الإدارة"), String(ann.text || ann.message || "").slice(0, 140), String(ann.updatedAt || ann.date || new Date(0).toISOString()));
+  if (tok.t === "p") {
+    const d: any = (await sGetJSON(`${tok.pg}/data/student-${tok.k}.json`)) || {};
+    for (const r of (d.reinforcements || [])) { const t = Date.parse(r.date || ""); if (t && nowMs - t < 30 * day) add("cert:" + (r.id || r.date), "🏆", "شهادة شكر جديدة: " + String(r.title || ""), "من " + String(r.teacher || "المعلم"), r.date, { tab: "reinforce" }); }
+    const EL: any = (await sGetJSON(editLog(tok.pg || "", tok.k || ""))) || { items: [] };
+    for (const x of (EL.items || []).slice(-40)) {
+      if (x.src !== "parent" || !x.decidedAt) continue; const t = Date.parse(x.decidedAt); if (!t || nowMs - t > 14 * day) continue;
+      add("edit:" + x.field + ":" + x.decidedAt, x.status === "approved" ? "✅" : "❌", (x.status === "approved" ? "اعتمد المعلم تحديث بيانات الطالب" : "لم يُعتمد تحديث البيانات") + " — " + String(EDIT_LABEL[x.field] || x.field), x.status === "approved" ? "القيمة الجديدة: " + String(x.new || "") : "تواصل مع المعلم للتوضيح", x.decidedAt, { tab: "info" });
+    }
+    const W = d.wsResults || {};
+    for (const k of Object.keys(W)) for (const key of Object.keys(W[k] || {})) for (const x of (W[k][key] || [])) {
+      const t = Date.parse((x && x.date) || ""); if (t && nowMs - t < 10 * day && x.by === "teacher") add("ws:" + k + ":" + key + ":" + x.date, "📝", "صحّح المعلم ورقة عمل" + (x.pct != null ? " — النتيجة " + x.pct + "٪" : ""), "أوراق العمل", x.date, { tab: "ws" });
+    }
+  } else {
+    const lead = tok.r.includes("admin") || tok.r.some((r) => ["principal", "section_head", "general_supervisor"].includes(r));
+    const progs = lead ? [...PROGRAMS] : PROGRAMS.filter((p) => (tok.pr || []).includes(p));
+    const isTeacher = tok.r.includes("teacher"), mine = isTeacher ? await teacherKeys(tok.u || "") : null;
+    for (const p of progs) {
+      const inv: any = await sGetJSON(`${p}/meeting-invites.json`);
+      for (const m of (Array.isArray(inv) ? inv : [])) { const t = Date.parse(m.datetime || ""); if (t && t > nowMs - day / 2 && t < nowMs + 30 * day) add("meet:" + p + ":" + (m.id || m.datetime), "📹", "دعوة اجتماع: " + String(m.subject || ""), (m.supervisorName ? "من " + m.supervisorName + " · " : "") + String(m.datetime).replace("T", " "), m.sentAt || m.datetime, { link: m.link || "" }); }
+    }
+    const approver = has(tok, "principal") && !tok.r.includes("admin") ? "principal" : (tok.r.includes("general_supervisor") ? "supervisor" : "");
+    if (isTeacher || approver) {
+      const appr: any = approver ? ((await sGetJSON("approvals.json")) || {}) : {};
+      for (const p of progs) {
+        const cfg: any = (await sGetJSON(`admin-${p}-config.json`)) || {};
+        const studs = (cfg.students || []).filter((st: any) => st && st.pin && !isArchivedStudent(st, cfg));
+        const pick = studs.filter((st: any) => approver || (mine && mine[p].has(String(st.pin))));
+        await Promise.all(pick.map(async (st: any) => {
+          const pin = String(st.pin);
+          const rv: any = await sGetJSON(`${p}/revisions/revision-${pin}.json`);
+          const pend = rv && rv.status === "pending";
+          if (pend && mine && mine[p].has(pin)) add("rev:" + p + ":" + pin + ":" + (rv.requestedAt || ""), "🔁", "طلب تعديل خطة — " + String(st.name || ""), String(rv.notes || "").slice(0, 100), rv.requestedAt || new Date().toISOString());
+          if (!approver || pend) return;
+          const d: any = await sGetJSON(`${p}/data/student-${pin}.json`); const P = (d && d.iepPlan) || {};
+          for (const k of Object.keys(P)) {
+            if (!(P[k] && P[k].goals && P[k].goals.length)) continue;
+            const a = appr[p + ":" + pin + ":" + k] || {};
+            const need = approver === "supervisor" ? !a.supervisor : (!!a.supervisor && !a.principal);
+            if (need) add("appr:" + p + ":" + pin + ":" + k + ":" + approver, "📘", (approver === "principal" ? "خطة بانتظار اعتمادك النهائي — " : "خطة بانتظار اعتمادك — ") + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", (a.supervisor && a.supervisor.at) || (d && d.updatedAt) || new Date().toISOString());
+          }
+        }));
+      }
+    }
+  }
+  try {
+    if (tok.t === "s") {
+      const bd = await bkLoad(tok.u || ""), nw = bkNow();
+      for (const x of bd.slots) if (x.booked && slotKey(x) > nw) add("bk:" + x.id + ":" + x.booked.at, "📅", "موعد مع ولي أمر " + String(x.booked.name || ""), String(x.date) + " — " + String(x.time) + " · " + String(x.booked.mode || "") + (x.booked.topic ? " · " + String(x.booked.topic).slice(0, 60) : ""), x.booked.at, { tab: "booking" });
+    } else if (tok.t === "p") {
+      const u = await teacherOf(tok.pg || "", tok.k || "");
+      if (u) { const bd = await bkLoad(u), nw = bkNow(); for (const x of bd.slots) if (x.booked && x.booked.prog === tok.pg && x.booked.pin === tok.k && slotKey(x) > nw) add("bk:" + x.id + ":" + x.booked.at, "📅", "موعدك مع المعلم", String(x.date) + " — " + String(x.time) + " · " + String(x.booked.mode || ""), x.booked.at, { tab: "meetings" }); }
+    }
+  } catch (_) { /* */ }
+  if (tok.t === "s" && !(has(tok, "section_head") && !tok.r.some((r) => r !== "section_head"))) {
+    try {
+      for (const p of PROGRAMS) {
+        const r = await fetch(`${SB_URL}/storage/v1/object/list/${BUCKET}`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ limit: 1000, offset: 0, prefix: `_secure/edits/${p}/` }) });
+        const arr: any[] = await r.json().catch(() => []);
+        for (const x of (Array.isArray(arr) ? arr : [])) {
+          const m = /^req-([\w-]+)\.json$/.exec(String(x && x.name || "")); if (!m) continue;
+          if (!(await canWrite(tok, `${p}/data/student-${m[1]}.json`))) continue;
+          const R: any = await sGetJSON(editReq(p, m[1])); const n = R && R.items ? Object.keys(R.items).length : 0; if (!n) continue;
+          add("edit:" + p + ":" + m[1] + ":" + (R.at || ""), "✏️", "طلب تحديث بيانات من ولي الأمر — " + String(R.name || ""), n + " حقل بانتظار اعتمادك", R.at || new Date().toISOString(), { edits: 1 });
+        }
+      }
+    } catch (_) { /* */ }
+  }
+  out.sort((x, y) => String(y.at).localeCompare(String(x.at)));
+  return out.slice(0, 40);
+}
+
 const editReq = (p: string, pin: string) => `_secure/edits/${p}/req-${pin}.json`;
 const editLog = (p: string, pin: string) => `_secure/edits/${p}/log-${pin}.json`;
 const sv = (v: unknown) => (v === undefined || v === null) ? "" : String(v).trim();
@@ -534,6 +654,12 @@ async function handle(req: Request): Promise<Response> {
       await saveAccounts({ version: 1, staff: { [username]: { name: String(b.name || username), roles: ["admin"], programs: ["dumaj", "yaseer"], salt, hash: await pbkdf2(password, salt), changedAt: now() } }, parents: {} });
       return J(req, { ok: true });
     }
+    case "staff_names": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const acc = await loadAccounts(); const out: Record<string, string> = {};
+      Object.entries(acc?.staff || {}).forEach(([u, s]) => { if (!s.disabled) out[u] = s.name; });
+      return J(req, { names: out });
+    }
     case "accounts_list": {
       if (!tok || !has(tok, "admin", "supervisor_dumaj", "supervisor_yaseer")) return J(req, { error: "غير مصرح" }, 403);
       const acc = await loadAccounts(true); if (!acc) return J(req, { error: "لم يتم الإعداد" }, 404);
@@ -769,72 +895,112 @@ async function handle(req: Request): Promise<Response> {
       const R: any = (await sGetJSON(editReq(p, pin))) || { items: {} };
       return J(req, { history: (L.items || []).slice().reverse(), pending: R.items || {}, canDecide: tok.t === "s" && await canWrite(tok, `${p}/data/student-${pin}.json`) });
     }
+    case "bk_parent": {
+      if (!tok || tok.t !== "p") return J(req, { error: "غير مصرح" }, 401);
+      const u = await teacherOf(tok.pg || "", tok.k || ""); if (!u) return J(req, { teacher: null, slots: [], mine: [] });
+      const acc = await loadAccounts(); const nm = acc?.staff[u]?.name || "";
+      const d = await bkLoad(u), nw = bkNow();
+      const free = d.slots.filter((x: any) => !x.booked && slotKey(x) > nw).sort((a: any, b: any) => slotKey(a).localeCompare(slotKey(b))).map((x: any) => ({ id: x.id, date: x.date, time: x.time, modes: x.modes || ["حضوري", "اتصال"] }));
+      const mine = d.slots.filter((x: any) => x.booked && x.booked.prog === tok.pg && x.booked.pin === tok.k).map((x: any) => ({ id: x.id, date: x.date, time: x.time, mode: x.booked.mode, topic: x.booked.topic, past: slotKey(x) < nw }));
+      return J(req, { teacher: { u, name: nm }, slots: free.slice(0, 60), mine });
+    }
+    case "bk_book": {
+      if (!tok || tok.t !== "p") return J(req, { error: "غير مصرح" }, 401);
+      const u = await teacherOf(tok.pg || "", tok.k || ""); if (!u) return J(req, { error: "لا يوجد معلم مسند لهذا الطالب" }, 400);
+      const d = await bkLoad(u), nw = bkNow();
+      if (d.slots.some((x: any) => x.booked && x.booked.prog === tok.pg && x.booked.pin === tok.k && slotKey(x) > nw)) return J(req, { error: "لديك موعد قادم محجوز. ألغِه أولاً إن أردت تغييره." }, 409);
+      const sl = d.slots.find((x: any) => x.id === String(b.id || ""));
+      if (!sl || sl.booked || slotKey(sl) <= nw) return J(req, { error: "هذا الموعد لم يعد متاحاً، اختر موعداً آخر" }, 409);
+      const cfg: any = await sGetJSON(`admin-${tok.pg}-config.json`); const st = ((cfg && cfg.students) || []).find((x: any) => x && String(x.pin) === String(tok.k));
+      sl.booked = { prog: tok.pg, pin: tok.k, name: (st && st.name) || "", mode: String(b.mode || "حضوري").slice(0, 20), topic: String(b.topic || "").slice(0, 200), at: new Date().toISOString() };
+      await sPutJSON(bkPath(u), d); await logEvent(req, { k: "bk", p: tok.pg, s: tok.k, u });
+      return J(req, { ok: true, slot: { id: sl.id, date: sl.date, time: sl.time, mode: sl.booked.mode } });
+    }
+    case "bk_cancel": {
+      if (!tok) return J(req, { error: "غير مصرح" }, 401);
+      const u = tok.t === "p" ? await teacherOf(tok.pg || "", tok.k || "") : String(tok.u || "");
+      const d = await bkLoad(u); const sl = d.slots.find((x: any) => x.id === String(b.id || ""));
+      if (!sl || !sl.booked) return J(req, { error: "الموعد غير موجود" }, 404);
+      if (tok.t === "p" && !(sl.booked.prog === tok.pg && sl.booked.pin === tok.k)) return J(req, { error: "غير مصرح" }, 403);
+      d.cancels = [...(d.cancels || []), { ...sl.booked, date: sl.date, time: sl.time, by: tok.t === "p" ? "ولي الأمر" : (tok.n || tok.u), cancelledAt: new Date().toISOString() }].slice(-50);
+      sl.booked = null; await sPutJSON(bkPath(u), d);
+      return J(req, { ok: true });
+    }
+    case "bk_mine": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const d = await bkLoad(tok.u || ""); const nw = bkNow();
+      d.slots.sort((a: any, b: any) => slotKey(a).localeCompare(slotKey(b)));
+      return J(req, { slots: d.slots.filter((x: any) => slotKey(x) >= nw.slice(0, 10)), cancels: (d.cancels || []).slice(-10).reverse() });
+    }
+    case "bk_set": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const d = await bkLoad(tok.u || ""), nw = bkNow();
+      const keep = d.slots.filter((x: any) => x.booked);
+      const want = (Array.isArray(b.slots) ? b.slots : []).slice(0, 200).map((x: any) => ({ date: String(x.date || "").slice(0, 10), time: String(x.time || "").slice(0, 5), modes: Array.isArray(x.modes) && x.modes.length ? x.modes.map(String).slice(0, 2) : ["حضوري", "اتصال"] }))
+        .filter((x: any) => /^\d{4}-\d{2}-\d{2}$/.test(x.date) && /^\d{2}:\d{2}$/.test(x.time) && slotKey(x) > nw && !keep.some((k: any) => slotKey(k) === slotKey(x)));
+      const seen = new Set<string>(); const fresh: any[] = [];
+      for (const x of want) { const k = slotKey(x); if (seen.has(k)) continue; seen.add(k); const old = d.slots.find((y: any) => !y.booked && slotKey(y) === k); fresh.push({ id: old ? old.id : crypto.randomUUID().slice(0, 8), ...x, booked: null }); }
+      d.slots = [...keep, ...fresh]; await sPutJSON(bkPath(tok.u || ""), d);
+      return J(req, { ok: true, count: fresh.length });
+    }
+    case "push_key": { return J(req, { key: (await vapidKeys()).pub }); }
+    case "push_sub": {
+      if (!tok) return J(req, { error: "غير مسجّل" }, 401);
+      const sub = b.sub; if (!sub || !sub.endpoint || !sub.keys || !sub.keys.p256dh || !sub.keys.auth) return J(req, { error: "اشتراك غير صالح" }, 400);
+      const id = (await hmac("push:" + sub.endpoint)).slice(0, 24), path = `_secure/push/s-${id}.json`;
+      const who = tok.t === "p" ? { t: "p", pg: tok.pg, k: tok.k } : { t: "s", u: tok.u, n: tok.n, r: tok.r, pr: tok.pr, v: tok.v };
+      const old: any = await sGetJSON(path);
+      if (old && JSON.stringify(old.who) === JSON.stringify(who) && old.sub && old.sub.keys && old.sub.keys.auth === sub.keys.auth && old.sub.keys.p256dh === sub.keys.p256dh) return J(req, { ok: true });
+      const seen: string[] = [];
+      try { (await notifItems(tok)).forEach((x) => seen.push(x.id)); } catch (_) { /* */ } // لا نرسل القديم عند الاشتراك
+      await sPutJSON(path, { sub: { endpoint: sub.endpoint, keys: { p256dh: sub.keys.p256dh, auth: sub.keys.auth } }, who, at: new Date().toISOString(), sent: seen.slice(-300) });
+      return J(req, { ok: true });
+    }
+    case "push_unsub": {
+      const ep = String((b.sub && b.sub.endpoint) || b.endpoint || ""); if (!ep) return J(req, { ok: true });
+      const id = (await hmac("push:" + ep)).slice(0, 24);
+      await fetch(`${SB_URL}/storage/v1/object/${BUCKET}`, { method: "DELETE", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [`_secure/push/s-${id}.json`] }) });
+      return J(req, { ok: true });
+    }
+    case "push_test": {
+      if (!tok) return J(req, { error: "غير مسجّل" }, 401);
+      const ep = String((b.sub && b.sub.endpoint) || ""); const id = (await hmac("push:" + ep)).slice(0, 24); const e: any = await sGetJSON(`_secure/push/s-${id}.json`);
+      if (!e) return J(req, { error: "الجهاز غير مشترك" }, 404);
+      const st = await pushSend(e.sub, { title: "مَعَاك", body: "✅ الإشعارات تعمل على هذا الجهاز", url: "/" });
+      return J(req, { status: st });
+    }
+    case "push_run": {
+      // يستدعيه GitHub كل نصف ساعة بمفتاح الخدمة: يرسل لكل جهاز مشترك التنبيهات الجديدة فقط
+      const svc = req.headers.get("x-maak-service") || "";
+      let bySvc = !!svc && !!SERVICE && safeEq(svc, SERVICE);
+      if (!bySvc && svc.length > 30) { const chk = await fetch(`${SB_URL}/storage/v1/bucket/${BUCKET}`, { headers: { apikey: svc, Authorization: "Bearer " + svc } }); bySvc = chk.ok; }
+      if (!bySvc && !(tok && has(tok))) return J(req, { error: "غير مصرح" }, 403);
+      const lr = await fetch(`${SB_URL}/storage/v1/object/list/${BUCKET}`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ limit: 1000, offset: 0, prefix: "_secure/push/" }) });
+      const files: string[] = ((await lr.json().catch(() => [])) || []).map((x: any) => String(x && x.name || "")).filter((n: string) => /^s-[\w-]+\.json$/.test(n));
+      let sent = 0, dropped = 0;
+      const drop = (p: string) => fetch(`${SB_URL}/storage/v1/object/${BUCKET}`, { method: "DELETE", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ prefixes: [p] }) });
+      for (const fn of files) {
+        const path = "_secure/push/" + fn, e: any = await sGetJSON(path); if (!e || !e.sub) continue; const w = e.who || {};
+        const t: Tok = w.t === "p" ? { t: "p", pg: w.pg, k: w.k, r: [], pr: [], exp: now() + 60 } : { t: "s", u: w.u, n: w.n, r: w.r || [], pr: w.pr || [], v: w.v, exp: now() + 60 };
+        if (t.t === "s" && !(await staffStillValid(t))) { await drop(path); dropped++; continue; }
+        if (t.t === "p") { const pc: any = await sGetJSON(`admin-${t.pg}-config.json`); if (pc && (pc.archived || []).some((x: any) => x && String(x.pin) === String(t.k))) { await drop(path); dropped++; continue; } }
+        let items: any[] = []; try { items = await notifItems(t); } catch (_) { continue; }
+        const fresh = items.filter((x) => !(e.sent || []).includes(x.id)).slice(0, 3); let gone = false;
+        for (const x of fresh) {
+          const url = t.t === "p" ? `/${t.pg === "dumaj" ? "dumaj-students" : "students"}.html` : "/login.html";
+          const st = await pushSend(e.sub, { title: (x.icon ? x.icon + " " : "") + String(x.title || "مَعَاك").slice(0, 80), body: String(x.sub || "").slice(0, 140), url, tag: String(x.id).slice(0, 60) }).catch(() => 0);
+          if (st === 404 || st === 410) { gone = true; break; }
+          if (st >= 200 && st < 300) sent++;
+        }
+        if (gone) { await drop(path); dropped++; continue; }
+        const ids = items.map((x) => x.id);
+        if (ids.some((x) => !(e.sent || []).includes(x))) { e.sent = [...(e.sent || []), ...ids].filter((v: string, i: number, a: string[]) => a.indexOf(v) === i).slice(-300); await sPutJSON(path, e); }
+      }
+      return J(req, { ok: true, devices: files.length - dropped, sent, dropped });
+    }
     case "notifs": {
       if (!tok) return J(req, { error: "غير مسجّل" }, 401);
-      const out: any[] = []; const nowMs = Date.now(), day = 86400e3;
-      const add = (id: string, icon: string, title: string, sub: string, at: string, extra: Record<string, unknown> = {}) => out.push({ id, icon, title, sub, at, ...extra });
-      const ann: any = await sGetJSON("site-announcement.json");
-      if (ann && ann.enabled && (ann.text || ann.message || ann.title)) add("ann:" + (ann.updatedAt || ann.id || String(ann.text || ann.message || "").slice(0, 20)), "📢", String(ann.title || "إعلان من الإدارة"), String(ann.text || ann.message || "").slice(0, 140), String(ann.updatedAt || ann.date || new Date(0).toISOString()));
-      if (tok.t === "p") {
-        const d: any = (await sGetJSON(`${tok.pg}/data/student-${tok.k}.json`)) || {};
-        for (const r of (d.reinforcements || [])) { const t = Date.parse(r.date || ""); if (t && nowMs - t < 30 * day) add("cert:" + (r.id || r.date), "🏆", "شهادة شكر جديدة: " + String(r.title || ""), "من " + String(r.teacher || "المعلم"), r.date, { tab: "reinforce" }); }
-        const EL: any = (await sGetJSON(editLog(tok.pg || "", tok.k || ""))) || { items: [] };
-        for (const x of (EL.items || []).slice(-40)) {
-          if (x.src !== "parent" || !x.decidedAt) continue; const t = Date.parse(x.decidedAt); if (!t || nowMs - t > 14 * day) continue;
-          add("edit:" + x.field + ":" + x.decidedAt, x.status === "approved" ? "✅" : "❌", (x.status === "approved" ? "اعتمد المعلم تحديث بيانات الطالب" : "لم يُعتمد تحديث البيانات") + " — " + String(EDIT_LABEL[x.field] || x.field), x.status === "approved" ? "القيمة الجديدة: " + String(x.new || "") : "تواصل مع المعلم للتوضيح", x.decidedAt, { tab: "info" });
-        }
-        const W = d.wsResults || {};
-        for (const k of Object.keys(W)) for (const key of Object.keys(W[k] || {})) for (const x of (W[k][key] || [])) {
-          const t = Date.parse((x && x.date) || ""); if (t && nowMs - t < 10 * day && x.by === "teacher") add("ws:" + k + ":" + key + ":" + x.date, "📝", "صحّح المعلم ورقة عمل" + (x.pct != null ? " — النتيجة " + x.pct + "٪" : ""), "أوراق العمل", x.date, { tab: "ws" });
-        }
-      } else {
-        const lead = tok.r.includes("admin") || tok.r.some((r) => ["principal", "section_head", "general_supervisor"].includes(r));
-        const progs = lead ? [...PROGRAMS] : PROGRAMS.filter((p) => (tok.pr || []).includes(p));
-        const isTeacher = tok.r.includes("teacher"), mine = isTeacher ? await teacherKeys(tok.u || "") : null;
-        for (const p of progs) {
-          const inv: any = await sGetJSON(`${p}/meeting-invites.json`);
-          for (const m of (Array.isArray(inv) ? inv : [])) { const t = Date.parse(m.datetime || ""); if (t && t > nowMs - day / 2 && t < nowMs + 30 * day) add("meet:" + p + ":" + (m.id || m.datetime), "📹", "دعوة اجتماع: " + String(m.subject || ""), (m.supervisorName ? "من " + m.supervisorName + " · " : "") + String(m.datetime).replace("T", " "), m.sentAt || m.datetime, { link: m.link || "" }); }
-        }
-        const approver = has(tok, "principal") && !tok.r.includes("admin") ? "principal" : (tok.r.includes("general_supervisor") ? "supervisor" : "");
-        if (isTeacher || approver) {
-          const appr: any = approver ? ((await sGetJSON("approvals.json")) || {}) : {};
-          for (const p of progs) {
-            const cfg: any = (await sGetJSON(`admin-${p}-config.json`)) || {};
-            const studs = (cfg.students || []).filter((st: any) => st && st.pin && !isArchivedStudent(st, cfg));
-            const pick = studs.filter((st: any) => approver || (mine && mine[p].has(String(st.pin))));
-            await Promise.all(pick.map(async (st: any) => {
-              const pin = String(st.pin);
-              const rv: any = await sGetJSON(`${p}/revisions/revision-${pin}.json`);
-              const pend = rv && rv.status === "pending";
-              if (pend && mine && mine[p].has(pin)) add("rev:" + p + ":" + pin + ":" + (rv.requestedAt || ""), "🔁", "طلب تعديل خطة — " + String(st.name || ""), String(rv.notes || "").slice(0, 100), rv.requestedAt || new Date().toISOString());
-              if (!approver || pend) return;
-              const d: any = await sGetJSON(`${p}/data/student-${pin}.json`); const P = (d && d.iepPlan) || {};
-              for (const k of Object.keys(P)) {
-                if (!(P[k] && P[k].goals && P[k].goals.length)) continue;
-                const a = appr[p + ":" + pin + ":" + k] || {};
-                const need = approver === "supervisor" ? !a.supervisor : (!!a.supervisor && !a.principal);
-                if (need) add("appr:" + p + ":" + pin + ":" + k + ":" + approver, "📘", (approver === "principal" ? "خطة بانتظار اعتمادك النهائي — " : "خطة بانتظار اعتمادك — ") + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", (a.supervisor && a.supervisor.at) || (d && d.updatedAt) || new Date().toISOString());
-              }
-            }));
-          }
-        }
-      }
-      if (tok.t === "s" && !(has(tok, "section_head") && !tok.r.some((r) => r !== "section_head"))) {
-        try {
-          for (const p of PROGRAMS) {
-            const r = await fetch(`${SB_URL}/storage/v1/object/list/${BUCKET}`, { method: "POST", headers: { ...SH(), "Content-Type": "application/json" }, body: JSON.stringify({ limit: 1000, offset: 0, prefix: `_secure/edits/${p}/` }) });
-            const arr: any[] = await r.json().catch(() => []);
-            for (const x of (Array.isArray(arr) ? arr : [])) {
-              const m = /^req-([\w-]+)\.json$/.exec(String(x && x.name || "")); if (!m) continue;
-              if (!(await canWrite(tok, `${p}/data/student-${m[1]}.json`))) continue;
-              const R: any = await sGetJSON(editReq(p, m[1])); const n = R && R.items ? Object.keys(R.items).length : 0; if (!n) continue;
-              add("edit:" + p + ":" + m[1] + ":" + (R.at || ""), "✏️", "طلب تحديث بيانات من ولي الأمر — " + String(R.name || ""), n + " حقل بانتظار اعتمادك", R.at || new Date().toISOString(), { edits: 1 });
-            }
-          }
-        } catch (_) { /* */ }
-      }
-      out.sort((x, y) => String(y.at).localeCompare(String(x.at)));
-      return J(req, { items: out.slice(0, 40) });
+      return J(req, { items: await notifItems(tok) });
     }
     case "backup": {
       // نسخة احتياطية: يستدعيها GitHub أسبوعياً بمفتاح الخدمة، أو مدير المنصة من لوحة الدعم. تُكرَّر حتى remaining = 0
