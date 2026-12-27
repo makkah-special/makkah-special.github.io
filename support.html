@@ -59,6 +59,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     <button data-t="par">🔑 رموز أولياء الأمور</button>
     <button data-t="as">🛠️ الدخول كمستخدم</button>
     <button data-t="log">📋 سجل الدخول</button>
+    <button data-t="imp">📥 استيراد الطلاب</button>
     <button data-t="bk">💾 النسخ الاحتياطية</button>
     <button data-t="sec">🛡️ الأمان والطوارئ</button>
   </div>
@@ -118,6 +119,15 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
       <h2>لم يدخلوا أبداً</h2>
       <p class="d">أولياء أمور لديهم رموز ولم يسجلوا دخولاً، وموظفون لم يدخلوا بعد — لتذكيرهم.</p>
       <div id="logNever">—</div>
+    </div>
+  </section>
+
+  <section class="pane" id="p-imp">
+    <div class="card">
+      <h2>استيراد كشف الطلاب</h2>
+      <p class="d">ارفع ملف الكشف الخاص (ملف ‎.json‎ تسلّمته بشكل خاص). يُقرأ الملف في متصفحك فقط ولا يُرفع لأي مكان غير بيانات المنصة المحمية. قبل الحفظ تُؤخذ نسخة احتياطية تلقائياً.</p>
+      <div class="row noprint"><input type="file" id="impF" accept=".json,application/json" class="s"></div>
+      <div id="impOut" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -396,6 +406,80 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   });
 
   loadAcc();
+})();
+</script>
+<script>
+// ===== استيراد كشف الطلاب (يطابق بالاسم: الموجود يُحدَّث وتبقى خطته، الجديد يُضاف، ومن ليس في الكشف يُنقل للأرشيف) =====
+(function () {
+  var $ = function (q) { return document.querySelector(q); };
+  var E = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var PN = { dumaj: 'الدمج الفكري', yaseer: 'يسير التعليمي' };
+  var INFO = ['name', 'id_full', 'grade', 'phone', 'phone2', 'nationality', 'birthdate', 'age', 'address', 'iq', 'diagnosis', 'program_place', 'program_start', 'program_end', 'status_health', 'status_psych', 'status_social', 'sibling_order', 'economic_level', 'father_edu', 'mother_edu', 'lives_with'];
+  var PLAN = null;
+  function norm(n) { return String(n || '').replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/عبد\s+ال/g, 'عبدال').replace(/\s+/g, ' ').trim(); }
+  function same(a, b) { a = norm(a).split(' '); b = norm(b).split(' '); if (a.join(' ') === b.join(' ')) return true; return a.length > 1 && b.length > 1 && a[0] === b[0] && a[a.length - 1] === b[b.length - 1]; }
+  function gk(g) { g = String(g || ''); return /ثالث/.test(g) ? '3' : /ثاني/.test(g) ? '2' : /أول|الاول|اول/.test(g) ? '1' : ''; }
+  async function getJ(path) { try { return await MAAK.json('get', { path: path }); } catch (e) { return null; } }
+  async function putJ(path, obj) { return MAAK.json('put', { path: path, text: JSON.stringify(obj), contentType: 'application/json' }); }
+  $('#impF').addEventListener('change', async function () {
+    var f = this.files && this.files[0]; if (!f) return;
+    var out = $('#impOut'); out.innerHTML = '⏳ جارٍ قراءة الملف…';
+    var R; try { R = JSON.parse(await f.text()); } catch (e) { out.innerHTML = '<div class="note r">❌ الملف غير صالح</div>'; return; }
+    if (!R || R.type !== 'maak-roster' || !PN[R.program] || !Array.isArray(R.students) || !R.students.length) { out.innerHTML = '<div class="note r">❌ هذا ليس ملف كشف طلاب لمنصة مَعَاك</div>'; return; }
+    var P = R.program, cfg = (await getJ('admin-' + P + '-config.json')) || {}; cfg.students = Array.isArray(cfg.students) ? cfg.students : [];
+    var arch = Array.isArray(cfg.archived) ? cfg.archived : [];
+    var cur = cfg.students.filter(function (s) { return s && s.pin && s.status !== 'archived' && !arch.some(function (a) { return String(a.pin) === String(s.pin); }); });
+    var used = {}; cfg.students.concat(arch).forEach(function (s) { if (s && s.pin) used[String(s.pin)] = 1; });
+    var rows = R.students.map(function (n) { var m = cur.find(function (c) { return !c._m && same(c.name, n.name); }); if (m) m._m = 1; return { n: n, m: m || null }; });
+    var gone = cur.filter(function (c) { return !c._m; });
+    var cnt = { 1: 0, 2: 0, 3: 0 }; rows.forEach(function (r) { cnt[gk(r.n.grade)] = (cnt[gk(r.n.grade)] || 0) + 1; });
+    PLAN = { P: P, R: R, cfg: cfg, rows: rows, gone: gone, used: used };
+    out.innerHTML = '<div class="note">📋 <b>' + E(PN[P]) + '</b> — ' + R.students.length + ' طالب (الأول: ' + (cnt[1] || 0) + ' · الثاني: ' + (cnt[2] || 0) + ' · الثالث: ' + (cnt[3] || 0) + ')<br>' +
+      '✅ موجود ويُحدَّث (تبقى خطته وملفه): <b>' + rows.filter(function (r) { return r.m; }).length + '</b> · 🆕 جديد: <b>' + rows.filter(function (r) { return !r.m; }).length + '</b> · 🗄️ يُنقل للأرشيف: <b>' + gone.length + '</b></div>' +
+      '<div style="overflow-x:auto"><table><thead><tr><th>#</th><th>الطالب</th><th>الصف</th><th>الحالة</th></tr></thead><tbody>' +
+      rows.map(function (r, i) { return '<tr><td>' + (i + 1) + '</td><td><b>' + E(r.n.name) + '</b></td><td>' + E(r.n.grade) + '</td><td>' + (r.m ? '<span class="chip ok">موجود — ' + E(r.m.name) + '</span>' : '<span class="chip">🆕 جديد</span>') + '</td></tr>'; }).join('') +
+      gone.map(function (g) { return '<tr><td></td><td>' + E(g.name) + '</td><td>' + E(g.grade) + '</td><td><span class="chip w">🗄️ للأرشيف (ليس في الكشف)</span></td></tr>'; }).join('') +
+      '</tbody></table></div><div class="row" style="margin-top:12px"><button class="btn g" id="impGo">✅ اعتماد الكشف وحفظه</button><span id="impMsg" style="color:var(--mut)"></span></div>';
+    $('#impGo').onclick = run;
+  });
+  async function run() {
+    var X = PLAN; if (!X) return;
+    if (!confirm('اعتماد كشف ' + PN[X.P] + ' (' + X.rows.length + ' طالب) ونقل ' + X.gone.length + ' للأرشيف؟\nتُؤخذ نسخة احتياطية قبل الحفظ.')) return;
+    var btn = $('#impGo'), msg = $('#impMsg'); btn.disabled = true;
+    try {
+      msg.textContent = '⏳ نسخة احتياطية…';
+      var id = ''; for (var i = 0; i < 60; i++) { var b = await MAAK.json('backup', id ? { id: id } : {}); id = b.id; if (!b.remaining) break; }
+      var now = new Date().toISOString(), base = X.P === 'dumaj' ? 4000 : 6000, seq = {};
+      function newPin(g) { var k = base + (+g || 9) * 100 + 1; while (X.used[String(k)]) k++; X.used[String(k)] = 1; return String(k); }
+      var entries = [], asg = (await getJ('teacher-assignments.json')) || {}; asg[X.P] = asg[X.P] || {};
+      var CT = X.R.classTeachers || {};
+      for (var j = 0; j < X.rows.length; j++) {
+        var r = X.rows[j], n = r.n, pin = r.m ? String(r.m.pin) : newPin(gk(n.grade));
+        msg.textContent = '⏳ ' + (j + 1) + ' / ' + X.rows.length + ' — ' + n.name;
+        var path = X.P + '/data/student-' + pin + '.json', d = (r.m ? await getJ(path) : null) || { pin: pin, plan: [], followup: [], reports: [] };
+        INFO.forEach(function (k) { if (n[k] != null && String(n[k]).trim() !== '') d[k] = n[k]; });
+        d.pin = pin; d.status = 'active'; delete d.archived_at; delete d.placeholder; d.roster1448 = now;
+        await putJ(path, d);
+        entries.push({ pin: pin, name: n.name, id_full: n.id_full || '', grade: n.grade, phone: n.phone || '', status: 'active' });
+        var t = CT[gk(n.grade)]; if (t) asg[X.P][pin] = t;
+      }
+      for (var g = 0; g < X.gone.length; g++) {
+        var o = X.gone[g], p2 = X.P + '/data/student-' + o.pin + '.json', od = (await getJ(p2)) || { pin: o.pin, name: o.name, grade: o.grade };
+        Object.assign(od, { status: 'archived', archived_at: now, archive_note: 'غير موجود في كشف ' + (X.R.year || '1448') + 'هـ' });
+        await putJ(p2, od); delete asg[X.P][o.pin];
+      }
+      var cfg = (await getJ('admin-' + X.P + '-config.json')) || X.cfg;
+      cfg.archived = (Array.isArray(cfg.archived) ? cfg.archived : []).concat(X.gone.map(function (o) { return { pin: o.pin, name: o.name, grade: o.grade, archived_at: now, reason: 'غير موجود في كشف ' + (X.R.year || '1448') + 'هـ' }; }));
+      var keepArch = (cfg.students || []).filter(function (s) { return s && X.gone.some(function (o) { return String(o.pin) === String(s.pin); }); }).map(function (s) { return Object.assign({}, s, { status: 'archived' }); });
+      cfg.students = entries.concat(keepArch);
+      cfg.roster = { year: X.R.year || '1448', at: now, count: entries.length, archived: X.gone.length };
+      await putJ('admin-' + X.P + '-config.json', cfg);
+      await putJ('teacher-assignments.json', asg);
+      msg.innerHTML = '';
+      $('#impOut').insertAdjacentHTML('afterbegin', '<div class="note">✅ تم حفظ الكشف: ' + entries.length + ' طالب، ونُقل ' + X.gone.length + ' للأرشيف، وأُسند كل صف لمعلم فصله.<br>الخطوة التالية: «🔑 رموز أولياء الأمور» ← اختر البرنامج ← «توليد رموز لكل طلاب البرنامج» واطبعها.</div>');
+      btn.remove(); PLAN = null;
+    } catch (e) { msg.textContent = '❌ ' + (e && e.message || 'تعذر الحفظ'); btn.disabled = false; }
+  }
 })();
 </script>
 <script src="assets/js/roster.js"></script>
