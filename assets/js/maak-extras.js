@@ -58,6 +58,7 @@
     '.mkx-wk .tr{height:9px;border-radius:99px;background:#EEE8F7;overflow:hidden;margin-top:4px}.mkx-wk .tr i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#8B6ABF,#3F2E63)}.mkx-wk .tr i.g{background:linear-gradient(90deg,#F1C470,#D7A24A)}' +
     '.mkx-wk .nt{background:#FFF8EC;border:1px solid #F3DDB0;border-radius:12px;padding:9px 11px;font-size:12.5px;margin-top:10px;line-height:1.7}' +
     '.mkx-rep{display:inline-flex;align-items:center;gap:6px;border:1px solid #E6DEF2;background:#fff;color:#3F2E63;border-radius:12px;padding:8px 13px;font:800 13px ' + FONT + ';cursor:pointer;text-decoration:none;white-space:nowrap}' +
+    '@media print{#home-fixed-btn,.mkx-bell,.mkx-dd,.mkx-sheet,.mkx-ios,.mkx-tour,.mkx-tour-hl,.mkx-rep{display:none!important}}' +
     '.mkx-rep.dk{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.22);color:#fff}');
 
   // ============================================================ ١) التثبيت على الجوال

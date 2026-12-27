@@ -178,7 +178,7 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
     var title = progs.length > 1 ? 'برنامجا الدمج الفكري ويسير التعليمي' : 'برنامج ' + PN[progs[0]];
     var hRange = hj(mS, { day: 'numeric', month: 'long' }) + ' – ' + hj(mE, { day: 'numeric', month: 'long', year: 'numeric' });
     var who = (ses.user && ses.user.name) || '';
-    var h = '<div class="hd"><img src="moe-logo.png" alt="وزارة التعليم"><div class="t"><h1>التقرير الشهري — قسم ذوي الإعاقة</h1><p>الإدارة العامة للتعليم بمحافظة جدة · متوسطة مكة المكرمة<br>' + E(title) + '</p></div><img src="mark.png" alt="مَعَاك" style="border-radius:12px;background:#1C1033"></div>' +
+    var h = '<div class="hd"><img src="moe-logo-print.png" alt="وزارة التعليم"><div class="t"><h1>التقرير الشهري — قسم ذوي الإعاقة</h1><p>الإدارة العامة للتعليم بمحافظة جدة · متوسطة مكة المكرمة<br>' + E(title) + '</p></div><img src="mark.png" alt="مَعَاك" style="border-radius:12px;background:#1C1033"></div>' +
       '<div class="meta"><span>📅 ' + E(gName(mS)) + ' · ' + E(hRange) + '</span><span>🕒 أُعدّ في ' + E(hj(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })) + '</span></div>' +
       '<div class="kp"><div><b>' + AR(T.n) + '</b><span>طالب</span></div><div><b>' + (T.cnt ? AR(pc(T.pres, T.cnt)) + '٪' : '—') + '</b><span>نسبة الحضور</span></div><div><b>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</b><span>خطط معتمدة نهائياً</span></div><div><b>' + AR(pc(T.cons, T.n)) + '٪</b><span>موافقات أولياء الأمور</span></div></div>';
     h += '<h2>ملخص البرامج</h2><div class="tw"><table><thead><tr><th>البرنامج</th><th>الطلاب</th><th>الحضور</th><th>طلاب لديهم خطة</th><th>خطط معتمدة</th><th>أهداف انتهت هذا الشهر</th><th>أوراق عمل</th><th>متوسط النتائج</th><th>شهادات شكر</th></tr></thead><tbody>' +
@@ -206,6 +206,12 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
   selM.onchange = build; selP.onchange = build;
   build();
 })();
+</script>
+<script>
+(function(){var P=document.getElementById('paper');
+function fit(){if(!P)return;P.style.zoom='';var w=P.style.width;P.style.width='190mm';var h=P.scrollHeight,lim=1040;P.style.width=w;if(h>lim&&h<lim*1.35)P.style.zoom=(lim/h).toFixed(3);}
+window.addEventListener('beforeprint',fit);window.addEventListener('afterprint',function(){if(P)P.style.zoom='';});
+var mq=window.matchMedia&&window.matchMedia('print');if(mq&&mq.addListener)mq.addListener(function(e){if(e.matches)fit();});})();
 </script>
 </body>
 </html>

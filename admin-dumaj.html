@@ -1823,10 +1823,8 @@ function saveIqrarPDF() {
       <div class="footer">
         © 1448هـ — مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد: أ. سعد الزهراني
       </div>
-      <scr' + 'ipt>window.onload=()=>window.print();</scr' + 'ipt>
+      <script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script>
     
-<!-- زر الرئيسية الثابت -->
-<a href="index.html" id="home-fixed-btn" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;text-decoration:none;box-shadow:0 4px 16px rgba(63,46,99,0.45);transition:all 0.2s;" title="العودة للرئيسية" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🏠</a>
 
 
 
@@ -2725,8 +2723,6 @@ function printStudentCard(pin) {
     <div class="footer">© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>
     <scri` + `pt>window.onload=()=>window.print();</scri` + `pt>
   
-<!-- زر الرئيسية الثابت -->
-<a href="index.html" id="home-fixed-btn" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;text-decoration:none;box-shadow:0 4px 16px rgba(63,46,99,0.45);transition:all 0.2s;" title="العودة للرئيسية" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🏠</a>
 
 
 
@@ -3166,8 +3162,6 @@ function printIEP() {
     ${subjectsHTML || '<div style="text-align:center;padding:40px;color:#9ca3af">لا توجد أهداف بعد</div>'}
     <div class="ft">مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — برنامج الدمج الفكري</div>
     <script>window.onload=()=>window.print();<\/script>
-<!-- زر الرئيسية الثابت -->
-<a href="index.html" id="home-fixed-btn" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;text-decoration:none;box-shadow:0 4px 16px rgba(63,46,99,0.45);transition:all 0.2s;" title="العودة للرئيسية" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🏠</a>
 
 
 
@@ -4156,8 +4150,6 @@ function exportAnalysisPDF(pin) {
         window.onload = () => setTimeout(() => window.print(), 400);
       <\/script>
     
-<!-- زر الرئيسية الثابت -->
-<a href="index.html" id="home-fixed-btn" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;text-decoration:none;box-shadow:0 4px 16px rgba(63,46,99,0.45);transition:all 0.2s;" title="العودة للرئيسية" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🏠</a>
 
 
 
@@ -4227,8 +4219,6 @@ function savePlanAsPDF(pin) {
     <div class="footer">© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>
     <script>window.onload=()=>window.print();<\/script>
   
-<!-- زر الرئيسية الثابت -->
-<a href="index.html" id="home-fixed-btn" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;text-decoration:none;box-shadow:0 4px 16px rgba(63,46,99,0.45);transition:all 0.2s;" title="العودة للرئيسية" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🏠</a>
 
 
 
@@ -4368,6 +4358,7 @@ async function renderDumajSchedule() {
         .dumaj-print-hdr{display:flex!important}
         #dumaj-schedule-container{padding:0!important}
         @page{size:A4 landscape;margin:10mm}
+        html,body{min-height:0!important;height:auto!important;background:#fff!important}
         *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
         .dumaj-tbl-wrap{box-shadow:none!important;border:1.5px solid #6B4C9A!important}
         .dumaj-td-cell{padding:4px 3px!important}
@@ -4376,6 +4367,13 @@ async function renderDumajSchedule() {
         .dumaj-cell-inner{padding:3px 5px!important;border-radius:4px!important}
         .dumaj-cell-teacher{font-size:6pt!important}
         .dumaj-cell-subj{font-size:6.5pt!important}
+        .dumaj-th{font-size:10pt!important;padding:8px 4px!important}
+        .dumaj-td-day{font-size:10.5pt!important;font-weight:800!important}
+        .dumaj-td-cell{height:19mm!important;vertical-align:middle!important}
+        .dumaj-cell-teacher{font-size:8.5pt!important}
+        .dumaj-cell-subj{font-size:9.5pt!important;font-weight:700!important}
+        .dumaj-print-hdr{margin-bottom:8px!important}
+        tr{break-inside:avoid;page-break-inside:avoid}
       }
       .dumaj-print-hdr{display:none}
       .dumaj-topbar{
@@ -5238,8 +5236,6 @@ function downloadPDF(idx) {
       <div class="footer">© 1448هـ — مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد: أ. سعد الزهراني</div>
       <script>window.onload=()=>window.print();<\/script>
     
-<!-- زر الرئيسية الثابت -->
-<a href="index.html" id="home-fixed-btn" style="position:fixed;bottom:24px;left:24px;z-index:9999;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.3rem;text-decoration:none;box-shadow:0 4px 16px rgba(63,46,99,0.45);transition:all 0.2s;" title="العودة للرئيسية" onmouseover="this.style.transform='scale(1.1)'" onmouseout="this.style.transform='scale(1)'">🏠</a>
 
 
 

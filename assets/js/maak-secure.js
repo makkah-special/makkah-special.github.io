@@ -2,6 +2,28 @@
    كل قراءة أو كتابة لبيانات Supabase (التخزين والجداول) تُحوَّل إلى بوابة الحماية (الدالة maak)
    مع رمز جلسة المستخدم. الخادم هو من يقرر الصلاحية، فلا تكفي معرفة رابط الملف للوصول إليه.
    يُحمَّل هذا الملف أول شيء في كل صفحة. */
+/* طباعة موحّدة: كل نافذة طباعة تُفتح فارغة تأخذ قواعد أساسية — طباعة الألوان والخلفيات كما تظهر،
+   وعدم قصّ صف جدول أو صورة بين صفحتين، وتكرار رأس الجدول في كل صفحة. */
+(function () {
+  try {
+    var _open = window.open;
+    var CSS = '<style id="mk-print-base">*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}' +
+      '@media print{html,body{min-height:0!important}tr,img,svg{break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}h1,h2,h3,h4{break-after:avoid;page-break-after:avoid}}</style>';
+    window.open = function (u) {
+      var w = _open.apply(window, arguments);
+      try {
+        if (w && (!u || u === 'about:blank')) {
+          var d = w.document, wr = d.write, done = false;
+          d.write = function (h) {
+            if (!done && typeof h === 'string' && /<head[^>]*>/i.test(h)) { h = h.replace(/<head([^>]*)>/i, '<head$1>' + CSS); done = true; }
+            return wr.apply(d, arguments.length > 1 ? [h].concat([].slice.call(arguments, 1)) : [h]);
+          };
+        }
+      } catch (e) {}
+      return w;
+    };
+  } catch (e) {}
+})();
 (function () {
   var SB = 'https://pyrxwqgapwjwhiskowhk.supabase.co';
   var FN = SB + '/functions/v1/maak';
@@ -250,7 +272,8 @@
   // شريط وضع الدعم الفني
   function supportBar() {
     var s = sess(); if (!s || !s.support || /[?&]embed=1/.test(location.search)) return;
-    var b = document.createElement('div');
+    var b = document.createElement('div'); b.className = 'mk-sup-bar';
+    if (!document.getElementById('mk-sup-css')) { var st = document.createElement('style'); st.id = 'mk-sup-css'; st.textContent = '@media print{.mk-sup-bar{display:none!important}}'; document.head.appendChild(st); }
     b.style.cssText = 'position:fixed;bottom:14px;left:50%;transform:translateX(-50%);z-index:2147483000;background:#B45309;color:#fff;border-radius:999px;padding:8px 8px 8px 16px;font:800 13px Tajawal,Cairo,sans-serif;direction:rtl;display:flex;gap:10px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.3)';
     b.innerHTML = '<span>🛠️ وضع الدعم الفني — تتصفح كـ: ' + String(s.as || s.u || s.p || '').replace(/[<>&]/g, '') + '</span><a href="support.html" style="background:#fff;color:#B45309;text-decoration:none;border-radius:999px;padding:5px 12px">↩ لوحة الدعم</a>';
     document.body.appendChild(b);

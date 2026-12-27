@@ -282,6 +282,16 @@ footer strong{color:var(--accent-light);}
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/css/maak-inner.css">
 <script src="assets/js/maak-inner.js" defer></script>
+<style id="att-print">
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  .mk-pr-hide{display:none!important}
+  body.mk-pr-att{background:#fff!important;padding:0!important;margin:0!important;min-height:0!important;height:auto!important}
+  body.mk-pr-att #tab-attendance{width:100%!important;display:block!important;margin:0!important;padding:0!important}
+  #tab-attendance .prog-switch,#tab-attendance .btn-nav,#tab-attendance .btn-load,#tab-attendance .btn-print,#tab-attendance .date-inp{display:none!important}
+  #tab-attendance table{font-size:11px}
+}
+</style>
 </head>
 <body>
 
@@ -1083,6 +1093,11 @@ LeaderHub.auto({ role: 'principal', icon: '🏫', when: '#content', after: '.top
     { group: 'الإدارة المدرسية', items: [{ id: 'l-att', icon: '🗓️', label: 'الحضور', legacy: 'attendance' }, { id: 'l-tt', icon: '📅', label: 'الجداول', legacy: 'timetable' }, { id: 'l-port', icon: '🧾', label: 'الإقرارات', legacy: 'portfolio' }] },
     { group: 'التقارير والإعدادات', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }, { id: 'l-set', icon: '⚙️', label: 'الإشعارات والإعدادات', legacy: 'settings' }] }
   ] });
+</script>
+<script>
+(function(){function on(){var t=document.getElementById('tab-attendance');if(!t||!t.offsetParent)return;document.body.classList.add('mk-pr-att');var n=t;while(n&&n!==document.body){var p=n.parentElement;if(!p)break;for(var c of p.children){if(c!==n&&c.tagName!=='SCRIPT'&&c.tagName!=='STYLE')c.classList.add('mk-pr-hide');}n=p;}}
+function off(){document.body.classList.remove('mk-pr-att');document.querySelectorAll('.mk-pr-hide').forEach(function(e){e.classList.remove('mk-pr-hide');});}
+window.addEventListener('beforeprint',on);window.addEventListener('afterprint',off);})();
 </script>
 </body>
 </html>

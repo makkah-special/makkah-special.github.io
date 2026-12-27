@@ -1775,7 +1775,7 @@ function saveIqrarPDF() {
       <div class="footer">
         © 1448هـ — مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد: أ. سعد الزهراني
       </div>
-      <scr' + 'ipt>window.onload=()=>window.print();</scr' + 'ipt>
+      <script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script>
     </body>
     </html>
   `);
@@ -2920,7 +2920,7 @@ function printCertificate(id) {
   .reason{font-size:1.05rem;color:#221335;margin-bottom:10px;font-weight:800;}
   .msg{font-size:.95rem;color:#221335;line-height:2;margin-bottom:28px;}
   .footer{display:flex;justify-content:space-between;margin-top:36px;font-size:.84rem;color:#6E5F82;border-top:1px solid #EAE1F7;padding-top:14px;}
-  @media print{ body{background:#fff;} .cert{border-color:#6B4C9A;box-shadow:none;} }
+  @page{size:A4 landscape;margin:8mm} @media print{ body{background:#fff;min-height:0;display:block;} .cert{width:100%;max-width:none;height:192mm;border-color:#6B4C9A;box-shadow:none;display:flex;flex-direction:column;justify-content:center;padding:36px 70px;} .emoji{font-size:3.4rem;} h1{font-size:3rem;} .sub{font-size:1.15rem;} .lead{font-size:1.2rem;} .name{font-size:2.6rem;margin:18px 0 22px;} .reason{font-size:1.45rem;} .msg{font-size:1.2rem;} .footer{font-size:1.05rem;margin-top:30px;} }
 </style>
 </head><body>
   <div class="cert">

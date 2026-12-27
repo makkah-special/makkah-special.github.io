@@ -257,6 +257,7 @@ select.sel-inp:focus{ border-color:var(--lav-500); }
 .t-ann-link{font-size:.74rem;color:#6B4C9A;font-weight:700;text-decoration:none;}
 .ann-container{margin-bottom:16px;}
 @media(max-width:640px){.ann-row2{grid-template-columns:1fr;}}
+.sh-curr table{width:100%;border-collapse:collapse;font-size:.82rem;margin-bottom:8px}.sh-curr th{background:var(--lav-100);color:var(--lav-700);padding:8px;text-align:right;font-weight:800;border:1px solid var(--border)}.sh-curr td{border:1px solid var(--border);padding:7px}.sh-curr .curr-week-num{font-weight:800;color:var(--lav-700);white-space:nowrap}
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
@@ -990,6 +991,7 @@ function showCert(id) {
 function closeCertModal(){ document.getElementById('cert-modal').style.display='none'; }
 function printCert() {
   const content = document.getElementById('cert-content')?.outerHTML || '';
+  if (!content || !(document.getElementById('cert-content').textContent||'').trim()) { alert('أنشئ الشهادة أولاً ثم اطبعها'); return; }
   const win = window.open('','_blank');
   if (!win) return;
   win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
@@ -1005,7 +1007,8 @@ function printCert() {
 .praise-cert-body{font-size:1rem;color:#221335;line-height:2;margin-bottom:24px;}
 .praise-cert-sig{border-top:1.5px solid #DCD2EE;padding-top:16px;font-size:.88rem;color:#6E5F82;}
 .praise-cert-sig strong{color:#3F2E63;display:block;font-size:.95rem;}
-@media print{@page{size:A4;margin:14mm}}
+@page{size:A4 landscape;margin:8mm}
+@media print{body{padding:0}.praise-cert{max-width:none;width:100%;height:192mm;display:flex;flex-direction:column;justify-content:center;padding:40px 80px;border-width:6px}.praise-cert-logo{font-size:3.6rem}.praise-cert-school{font-size:1.1rem}.praise-cert-title{font-size:3rem}.praise-cert-to{font-size:1.8rem}.praise-cert-body{font-size:1.25rem}.praise-cert-sig{font-size:1.05rem}.praise-cert-sig strong{font-size:1.15rem}}
 </style></head><body>${content}<script>window.onload=()=>setTimeout(()=>window.print(),350);<\/script></body></html>`);
   win.document.close();
 }
@@ -1082,22 +1085,23 @@ async function openTeacherCurriculum(uname) {
   data.activeSubjects.forEach(key=>{
     const subj=data.subjects[key]; if(!subj) return;
     html+=`<h3 style="font-family:'Tajawal',sans-serif;color:var(--lav-700);margin:16px 0 8px;">📘 ${escHtml(subj.name)}</h3>
-    <div style="overflow-x:auto;">
-    <table style="width:100%;border-collapse:collapse;font-size:.82rem;">
-      <thead><tr>
-        <th style="background:var(--lav-100);color:var(--lav-700);padding:8px;text-align:right;font-weight:800;border:1px solid var(--border);width:90px;">الأسبوع</th>
-        <th style="background:var(--lav-100);color:var(--lav-700);padding:8px;text-align:right;font-weight:800;border:1px solid var(--border);">الموضوع</th>
-        <th style="background:var(--lav-100);color:var(--lav-700);padding:8px;text-align:right;font-weight:800;border:1px solid var(--border);">ملاحظات</th>
-      </tr></thead>
-      <tbody>${subj.weeks.map((w,i)=>`<tr>
-        <td style="border:1px solid var(--border);padding:7px;font-weight:800;color:var(--lav-700);">الأسبوع ${i+1}</td>
-        <td style="border:1px solid var(--border);padding:7px;">${escHtml(w.topic||'—')}</td>
-        <td style="border:1px solid var(--border);padding:7px;">${escHtml(w.notes||'—')}</td>
-      </tr>`).join('')}</tbody>
-    </table></div>`;
+    <div class="sh-curr" style="overflow-x:auto;">${shTerms(subj,false)}</div>`;
   });
 
   el.innerHTML = html;
+}
+
+function shTerms(subj, print) {
+  const C = window.SCHOOL_CAL; C.normCurr(subj);
+  return [1, 2].map(t => { const T = C.TERMS[t - 1], arr = subj['weeks' + t] || [];
+    const rows = C.weeks(t).map(w => {
+      if (!w.n) return `<tr><td colspan="4" style="background:#ECFDF5;color:#065F46;font-weight:700;text-align:center;">🌴 ${escHtml(w.holiday)} — ${C.rangeText(w.from, w.to)}</td></tr>`;
+      const v = arr[w.n - 1] || {}, e = print ? '' : '—';
+      return `<tr><td class="${print ? 'wk' : 'curr-week-num'}">الأسبوع ${w.n}</td><td style="font-size:.75rem;white-space:nowrap">${C.rangeText(w.from, w.to)}<br><span style="color:#888">${C.rangeTextG(w.from, w.to)}</span>${w.exams ? '<br><b style="color:#7A5410">📝 الاختبارات</b>' : ''}${w.holiday ? `<br><b style="color:#7A5410">🌴 ${escHtml(w.holiday)}</b>` : ''}</td><td>${escHtml(v.topic || e)}</td><td>${escHtml(v.notes || e)}</td></tr>`;
+    }).join('');
+    return `<div style="font-weight:800;color:${t === 1 ? '#3F2E63' : '#831843'};background:${t === 1 ? '#F3EEFB' : '#FDF2F8'};padding:8px 12px;border-radius:8px;margin:10px 0 6px;">${t === 1 ? '🍂' : '🌱'} ${T.name} — ${C.rangeText(T.start, T.end)}</div>
+      <table class="${print ? '' : 'curr-table'}"><thead><tr><th style="width:80px">الأسبوع</th><th style="width:120px">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }).join('');
 }
 
 function printTeacherCurriculum() {
@@ -1105,15 +1109,13 @@ function printTeacherCurriculum() {
   const t = currDetailTeacher;
   const subjectsHtml = (currDetailData.activeSubjects||[]).map(key=>{
     const subj=currDetailData.subjects[key]; if(!subj) return '';
-    return `<h2>📘 ${escHtml(subj.name)}</h2>
-    <table><thead><tr><th style="width:90px;">الأسبوع</th><th>الموضوع</th><th>ملاحظات</th></tr></thead>
-    <tbody>${subj.weeks.map((w,i)=>`<tr><td class="wk">الأسبوع ${i+1}</td><td>${escHtml(w.topic||'')}</td><td>${escHtml(w.notes||'')}</td></tr>`).join('')}</tbody></table>`;
+    return `<h2>📘 ${escHtml(subj.name)}</h2>${shTerms(subj,true)}`;
   }).join('');
   const win = window.open('','_blank');
   if(!win) return;
   win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>توزيع المنهج</title>
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@700;900&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
-<style>*{box-sizing:border-box}body{font-family:'Cairo',sans-serif;padding:24px;direction:rtl;color:#221335}h1{font-family:'Tajawal',sans-serif;color:#2E2148}h2{font-family:'Tajawal',sans-serif;color:#6B4C9A;margin:18px 0 8px}table{width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:10px}th{background:#EAE1F7;color:#6B4C9A;padding:8px;text-align:right;font-weight:800;border:1px solid #DCD2EE}td{padding:7px;border:1px solid #DCD2EE}.wk{font-weight:800;color:#6B4C9A;white-space:nowrap}@media print{@page{size:A4;margin:14mm}}</style>
+<style>*{box-sizing:border-box}body{font-family:'Cairo',sans-serif;padding:24px;direction:rtl;color:#221335}h1{font-family:'Tajawal',sans-serif;color:#2E2148}h2{font-family:'Tajawal',sans-serif;color:#6B4C9A;margin:18px 0 8px}table{width:100%;border-collapse:collapse;font-size:.85rem;margin-bottom:10px}th{background:#EAE1F7;color:#6B4C9A;padding:8px;text-align:right;font-weight:800;border:1px solid #DCD2EE}td{padding:7px;border:1px solid #DCD2EE}.wk{font-weight:800;color:#6B4C9A;white-space:nowrap}@media print{@page{size:A4;margin:14mm}}@media print{@page{size:A4;margin:10mm}body{padding:0!important}table{font-size:10pt!important}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}td,th{padding:2px 6px!important;line-height:1.3!important}td[style*='white-space:nowrap']{font-size:7.5pt!important;line-height:1.2!important}td[style*='white-space:nowrap'] br+span{font-size:7pt}h2,h3{break-after:avoid;page-break-after:avoid}table+h2,table+h3,table+div{break-before:page;page-break-before:always}.wk{font-size:10pt}}</style>
 </head><body><h1>📘 توزيع المنهج — ${escHtml(t.name)}</h1><p style="color:#6E5F82;margin-bottom:14px;">${escHtml(t.role)} — العام الدراسي 1448هـ</p>
 ${subjectsHtml}<script>window.onload=()=>setTimeout(()=>window.print(),350);<\/script></body></html>`);
   win.document.close();
