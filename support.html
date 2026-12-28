@@ -64,6 +64,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     <button data-t="as">🛠️ الدخول كمستخدم</button>
     <button data-t="log">📋 سجل الدخول</button>
     <button data-t="imp">📥 استيراد الطلاب</button>
+    <button data-t="cur">📚 توزيع المنهج</button>
     <button data-t="bk">💾 النسخ الاحتياطية</button>
     <button data-t="sec">🛡️ الأمان والطوارئ</button>
   </div>
@@ -123,6 +124,14 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
       <h2>لم يدخلوا أبداً</h2>
       <p class="d">أولياء أمور لديهم رموز ولم يسجلوا دخولاً، وموظفون لم يدخلوا بعد — لتذكيرهم.</p>
       <div id="logNever">—</div>
+    </div>
+  </section>
+
+  <section class="pane" id="p-cur">
+    <div class="card">
+      <h2>توزيع المنهج الفصلي للمعلمين</h2>
+      <p class="d">يُعدّ توزيع المنهج على أسابيع الفصلين الدراسيين (تقويم 1448هـ — تعليم جدة) للمعلم الذي لم يُدخل توزيعاً: معلمو يسير من مكتبة خطط يسير (لغتي والرياضيات لكل مستوى)، ومعلمو الدمج من دروس كتاب الطالب والأنشطة لموادهم وصفوفهم. توزيع أي معلم أدخله بنفسه لا يُمس. والمعلم يقدر يعدّل التوزيع ويطبع كل فصل لوحده.</p>
+      <div id="curOut" style="margin-top:12px"><small>⏳</small></div>
     </div>
   </section>
 
@@ -491,5 +500,10 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
 </script>
 <script src="assets/js/roster.js"></script>
 <script src="assets/js/maak-pack.js"></script>
+<script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/iep-lib.js"></script>
+<script src="assets/js/curr-gen.js"></script>
+<script src="assets/js/curr-admin.js"></script>
 </body>
 </html>
