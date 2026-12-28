@@ -15,11 +15,11 @@
   var GR = { '1': 'الأول المتوسط', '2': 'الثاني المتوسط', '3': 'الثالث المتوسط', '': 'بدون صف' };
   var Y_SUBJ = { arabic: ['لغتي', '📖'], math: ['الرياضيات', '🔢'] };
   var ROLE = {
-    principal: { title: 'لوحة مدير المدرسة', who: 'مدير المدرسة', approve: 'principal', revise: true },
-    supervisor: { title: 'لوحة مشرف ذوي الإعاقة', who: 'مشرف ذوي الإعاقة', approve: 'supervisor', revise: true },
+    principal: { title: 'لوحة مدير المدرسة', who: 'مدير المدرسة', approve: 'final', fin: 'principal', revise: true },
+    supervisor: { title: 'لوحة مشرف ذوي الإعاقة', who: 'مشرف ذوي الإعاقة', approve: null, revise: true, badge: '👁️ اطلاع وملاحظات' },
     head: { title: 'لوحة رئيس قسم ذوي الإعاقة', who: 'رئيس قسم ذوي الإعاقة — إدارة التعليم', approve: null, revise: false },
     counselor: { title: 'لوحة الموجه الطلابي', who: 'الموجه الطلابي', approve: null, revise: false, badge: '🧠 التوجيه والإرشاد' },
-    deputy: { title: 'لوحة وكيل الشؤون التعليمية', who: 'وكيل الشؤون التعليمية', approve: null, revise: true, badge: '📚 الشؤون التعليمية' }
+    deputy: { title: 'لوحة وكيل الشؤون التعليمية', who: 'وكيل الشؤون التعليمية', approve: 'final', fin: 'deputy', revise: true, badge: '📚 الشؤون التعليمية' }
   };
   var H = { cfg: null, R: null, rows: [], approvals: {}, view: 'overview', folder: {}, q: '', pf: 'mine', loaded: false };
 
@@ -35,13 +35,12 @@
   function plansOf(r) { var P = (r.d && r.d.iepPlan) || {}; return Object.keys(P).filter(function (k) { return P[k] && P[k].goals && P[k].goals.length; }); }
   function status(r, k) {
     var a = H.approvals[akey(r, k)] || {}, rev = r.rev && r.rev.status === 'pending';
-    return { sup: a.supervisor, pri: a.principal, rev: rev };
+    return { tch: a.teacher, sup: a.supervisor, pri: a.principal, rev: rev };
   }
+  function iFinal() { return H.R.approve === 'final' && (H.R.fin === 'principal' ? H.fr === 'principal' : H.fr === 'deputy'); }
   function needsMe(r, k) {
-    var st = status(r, k), me = H.R.approve; if (!me || st.rev) return false;
-    if (me === 'supervisor') return !st.sup;
-    if (me === 'principal') return !!st.sup && !st.pri;
-    return false;
+    var st = status(r, k); if (!iFinal() || st.rev) return false;
+    return !!st.tch && !!st.sup && !st.pri;
   }
   function consentN(r) { var F = (r.c && r.c.forms) || {}; return Object.keys(F).length; }
 
@@ -83,12 +82,14 @@
     '#lh-md .info{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}#lh-md .info div{background:#F7F3FD;border-radius:12px;padding:8px 10px}#lh-md .info small{display:block;color:#7A6B93;font-size:11.5px;font-weight:700}#lh-md .info b{font-size:13.5px}' +
     '#lh-toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(80px);background:#2B1B4E;color:#fff;padding:10px 18px;border-radius:12px;font:800 14px Tajawal,Cairo,sans-serif;z-index:9999;transition:.3s;opacity:0}#lh-toast.on{transform:translateX(-50%);opacity:1}' +
     '#lh .mtg{display:none;border:0;background:#fff;border:1px solid #E6DDF3;border-radius:12px;padding:8px 12px;font:800 14px Tajawal,Cairo,sans-serif;color:#4C2F7A}' +
-    '@media(max-width:900px){#lh{grid-template-columns:1fr}#lh .sd{position:fixed;inset:0 0 0 auto;width:260px;z-index:9980;transform:translateX(105%);transition:.25s;height:100%}#lh.nav-on .sd{transform:none;box-shadow:-10px 0 30px rgba(0,0,0,.3)}#lh .mtg{display:none}#lh .mh{display:flex}#lh .kp{grid-template-columns:1fr 1fr}#lh .g2,#lh .pg{grid-template-columns:1fr}#lh .mn{padding:14px}#lh .tp h1{font-size:18px}#lh-md .info{grid-template-columns:1fr 1fr}}';
+    '#lh .g2>*,#lh .pg>*,#lh .kp>*{min-width:0}#lh .mn{overflow-x:hidden}#lh .cd{max-width:100%}' +
+    '@media(max-width:900px){#lh .sr{min-width:0;width:100%}#lh .cd h3{flex-wrap:wrap}#lh{grid-template-columns:1fr}#lh .sd{position:fixed;inset:0 0 0 auto;width:260px;z-index:9980;transform:translateX(105%);transition:.25s;height:100%}#lh.nav-on .sd{transform:none;box-shadow:-10px 0 30px rgba(0,0,0,.3)}#lh .mtg{display:none}#lh .mh{display:flex}#lh .kp{grid-template-columns:1fr 1fr}#lh .g2,#lh .pg{grid-template-columns:1fr}#lh .mn{padding:14px}#lh .tp h1{font-size:18px}#lh-md .info{grid-template-columns:1fr 1fr}}';
 
   // ---------- البيانات ----------
   async function load() {
     var cfgs = await Promise.all([pub('reports/admin-yaseer-config.json'), pub('reports/admin-dumaj-config.json'), pub('reports/approvals.json'), pub('reports/teacher-assignments.json')]);
     H.approvals = cfgs[2] || {}; H.assign = cfgs[3] || {};
+    try { H.fr = (await MAAK.json('settings_get')).finalApprover || 'deputy'; } catch (e) { H.fr = 'deputy'; }
     var list = [];
     [['yaseer', cfgs[0]], ['dumaj', cfgs[1]]].forEach(function (x) { (window.Roster ? Roster.active(x[1]) : ((x[1] && x[1].students) || []).filter(function (s) { return s && s.status !== 'archived'; })).forEach(function (s) { list.push({ prog: x[0], s: s }); }); });
     await Promise.all(list.map(async function (r) {
@@ -113,7 +114,7 @@
     var nav = '<aside class="sd"><div class="br"><div class="lg">' + '<img src="mark.png" alt="مَعَاك" style="width:100%;height:100%;display:block;border-radius:inherit">' + '</div><div><b>' + E(H.R.title) + '</b><span>متوسطة مكة المكرمة</span></div></div>';
     cfg.nav.forEach(function (g) { nav += '<div class="gp">' + E(g.group) + '</div>' + g.items.map(function (it) { if (it.href) return '<a class="nv" href="' + it.href + '" style="text-decoration:none">' + it.icon + ' ' + E(it.label) + '</a>'; return '<button class="nv" data-v="' + it.id + '">' + it.icon + ' ' + E(it.label) + (it.badge ? '<span class="c" data-badge="' + it.badge + '" hidden></span>' : '') + '</button>'; }).join(''); });
     nav += (cfg.logout ? '<button class="nv out" data-out="1">🚪 تسجيل الخروج</button>' : '') + '</aside>';
-    root.innerHTML = nav + '<main class="mn"><div class="mh"><img src="mark.png" alt=""><span><b>' + E(H.R.title) + '</b><small>مَعَاك · متوسطة مكة المكرمة</small></span><button class="mhb" data-mtg="1" aria-label="القائمة">☰</button></div><div class="tp"><div style="display:flex;gap:10px;align-items:center"><button class="mtg" data-mtg="1">☰ القائمة</button><div><h1 id="lh-h1"></h1><p id="lh-sub"></p></div></div><div class="who"><div class="av">' + E((cfg.userName() || '؟').trim().charAt(0)) + '</div><div><b style="font-size:13px">' + E(cfg.userName() || '') + '</b><div style="font-size:11px;color:#7A6B93">' + E(H.R.who) + '</div>' + (H.R.badge ? '<span class="ro" style="background:#EDE6F8;color:#4C2F7A">' + E(H.R.badge) + '</span>' : H.R.approve ? '' : '<span class="ro">👁️ صلاحية اطلاع</span>') + '</div></div></div><div id="lh-v"></div><div id="lh-legacy"></div></main>';
+    root.innerHTML = nav + '<main class="mn"><div class="mh"><img src="mark.png" alt=""><span><b>' + E(H.R.title) + '</b><small>مَعَاك · متوسطة مكة المكرمة</small></span><button class="mhb" data-mtg="1" aria-label="القائمة">☰</button></div><div class="tp"><div style="display:flex;gap:10px;align-items:center"><button class="mtg" data-mtg="1">☰ القائمة</button><div><h1 id="lh-h1"></h1><p id="lh-sub"></p></div></div><div class="who"><div class="av">' + E((cfg.userName() || '؟').trim().charAt(0)) + '</div><div><b style="font-size:13px">' + E(cfg.userName() || '') + '</b><div style="font-size:11px;color:#7A6B93">' + E(H.R.who) + '</div>' + (H.R.badge ? '<span class="ro" style="background:#EDE6F8;color:#4C2F7A">' + E(H.R.badge) + '</span>' : H.R.approve ? '' : '<span class="ro">👁️ صلاحية اطلاع</span>') + ' <button class="ro" data-mysig="1" style="border:0;cursor:pointer;background:#F1EBFA;color:#4C2F7A;font-family:inherit">✍️ توقيعي</button></div></div></div><div id="lh-v"></div><div id="lh-legacy"></div></main>';
     var host = document.querySelector(cfg.after) || document.body.firstChild;
     host.parentNode.insertBefore(root, host.nextSibling);
     // الأقسام الخاصة بالصفحة تنتقل داخل اللوحة
@@ -142,7 +143,7 @@
     leg.style.display = 'none';
     if (!H.loaded && id !== 'djdash') { v.innerHTML = '<div class="cd em">⏳ جارٍ تجميع بيانات الطلاب والخطط...</div>'; return; }
     if (H.cfg.views && H.cfg.views[id]) { v.innerHTML = ''; try { H.cfg.views[id](v, API); } catch (e) { v.innerHTML = '<div class="cd em">تعذر عرض القسم</div>'; } return; }
-    if (id === 'overview') { v.innerHTML = overview(); capPanel(v); }
+    if (id === 'overview') { v.innerHTML = overview(); capPanel(v); frPanel(v); }
     else if (id === 'students') v.innerHTML = students();
     else if (id === 'plans') v.innerHTML = plans();
     else if (id === 'report') v.innerHTML = report();
@@ -164,18 +165,18 @@
     var pc = function (a, b) { return b ? Math.round(a * 100 / b) : 0; };
     var k = function (ic, l, v, sub, col, bar) { return '<div class="k"><i>' + ic + '</i><small>' + l + '</small><b style="color:' + (col || '#2E2148') + '">' + v + '</b>' + (bar != null ? '<div class="bar"><span style="width:' + bar + '%;background:' + col + '"></span></div>' : '<small>' + sub + '</small>') + '</div>'; };
     var h = '<div class="kp">' + k('🎓', 'إجمالي الطلاب', AR(R.length), 'يسير ' + AR(y.length) + ' · الدمج ' + AR(d.length)) +
-      (H.R.approve ? k('📘', 'خطط بانتظار اعتمادك', AR(mine.length), '', '#B45309', pc(mine.length, tot || 1)) : k('📘', 'خطط معتمدة نهائياً', AR(appr) + ' / ' + AR(tot), '', '#6B4C9A', pc(appr, tot))) +
+      (iFinal() ? k('📘', 'خطط بانتظار اعتمادك النهائي', AR(mine.length), '', '#B45309', pc(mine.length, tot || 1)) : k('📘', 'خطط معتمدة نهائياً', AR(appr) + ' / ' + AR(tot), '', '#6B4C9A', pc(appr, tot))) +
       k('🗂️', 'خطط تربوية مبنية', AR(tot), AR(R.length - noPlan) + ' طالب لديهم خطة') +
       k('✍️', 'موافقات أولياء الأمور مكتملة', AR(pc(cons, R.length)) + '٪', '', '#7B5BB5', pc(cons, R.length)) + '</div>';
     var todo = '';
-    mine.slice(0, 6).forEach(function (x) { var r = x[0], sn = subjName(r.prog, x[1]); todo += '<div class="td"><div class="ic" style="background:#FEF3C7">📘</div><div><b>' + (H.R.approve === 'principal' ? 'الاعتماد النهائي' : 'اعتماد') + ' خطة ' + E(sn[0]) + ' — ' + E(r.s.name) + '</b><small>' + PROG[r.prog].short + ' · ' + GR[r.g] + (r.teacher ? ' · ' + E(r.teacher) : '') + '</small></div><div class="ms"><button class="bt" data-stu="' + r.prog + ':' + r.s.pin + '">مراجعة واعتماد</button></div></div>'; });
+    mine.slice(0, 6).forEach(function (x) { var r = x[0], sn = subjName(r.prog, x[1]); todo += '<div class="td"><div class="ic" style="background:#FEF3C7">📘</div><div><b>' + 'الاعتماد النهائي — خطة ' + E(sn[0]) + ' — ' + E(r.s.name) + '</b><small>' + PROG[r.prog].short + ' · ' + GR[r.g] + (r.teacher ? ' · ' + E(r.teacher) : '') + '</small></div><div class="ms"><button class="bt" data-stu="' + r.prog + ':' + r.s.pin + '">مراجعة واعتماد</button></div></div>'; });
     revs.slice(0, 4).forEach(function (r) { todo += '<div class="td"><div class="ic" style="background:#FCE7F3">🔁</div><div><b>طلب تعديل بانتظار المعلم — ' + E(r.s.name) + '</b><small>' + E(String(r.rev.notes || '').slice(0, 70)) + '</small></div><div class="ms"><button class="bt o" data-stu="' + r.prog + ':' + r.s.pin + '">عرض</button></div></div>'; });
-    if (!todo) todo = '<div class="em">' + (H.R.approve ? '✅ لا توجد إجراءات معلّقة عليك الآن' : '👁️ صلاحيتك اطلاع: تابع البرنامجين والخطط والتقارير من القائمة') + '</div>';
+    if (!todo) todo = '<div class="em">' + (iFinal() ? '✅ لا توجد إجراءات معلّقة عليك الآن' : H.R.approve === 'final' ? '👁️ الاعتماد النهائي للخطط مفوَّض حالياً لـ' + (H.fr === 'principal' ? 'مدير المدرسة' : 'وكيل الشؤون التعليمية') : '👁️ صلاحيتك اطلاع وملاحظات: تابع البرنامجين والخطط والتقارير من القائمة') + '</div>';
     var prog = ['yaseer', 'dumaj'].map(function (p) {
       var L = R.filter(function (r) { return r.prog === p; }), n = 0; L.forEach(function (r) { n += plansOf(r).length; });
       return '<div class="td"><div class="ic" style="background:' + PROG[p].bg + '">' + PROG[p].icon + '</div><div><b>' + PROG[p].name + '</b><small>' + AR(L.length) + ' طالب · ' + AR(n) + ' خطة تربوية</small></div><div class="ms"><button class="bt o" data-folder="' + p + '">الطلاب</button></div></div>';
     }).join('') + '<div class="td"><div class="ic" style="background:#FFF7E6">✍️</div><div><b>موافقات أولياء الأمور</b><small>' + AR(cons) + ' من ' + AR(R.length) + ' طالب وقّع ولي أمره جميع النماذج</small></div></div>';
-    return h + '<div class="g2"><div class="cd"><h3>⚡ ' + (H.R.approve ? 'يحتاج إجراءك' : 'آخر المستجدات') + '</h3>' + todo + '</div><div class="cd"><h3>📊 البرنامجان</h3>' + prog + '</div></div>' + '<div class="cd"><h3>🎓 الطلاب حسب البرنامج والفصل <button class="bt o" data-v2="students">فتح الطلاب ←</button></h3>' + folders(true) + '</div>';
+    return h + '<div class="g2"><div class="cd"><h3>⚡ ' + (iFinal() ? 'يحتاج إجراءك' : 'آخر المستجدات') + '</h3>' + todo + '</div><div class="cd"><h3>📊 البرنامجان</h3>' + prog + '</div></div>' + '<div class="cd"><h3>🎓 الطلاب حسب البرنامج والفصل <button class="bt o" data-v2="students">فتح الطلاب ←</button></h3>' + folders(true) + '</div>';
   }
   // ---------- الطلاب ----------
   function pillFor(r) {
@@ -203,14 +204,15 @@
   function plans() {
     var rows = []; H.rows.forEach(function (r) { plansOf(r).forEach(function (k) { rows.push([r, k]); }); });
     var f = H.pf, L = rows.filter(function (x) { var st = status(x[0], x[1]); return f === 'all' ? true : f === 'mine' ? needsMe(x[0], x[1]) : f === 'done' ? !!st.pri : f === 'rev' ? st.rev : true; });
-    var chips = [['mine', H.R.approve ? '⏳ بانتظار اعتمادي' : null], ['all', '📋 جميع الخطط'], ['done', '✅ معتمدة نهائياً'], ['rev', '🔁 طلبات تعديل']].filter(function (c) { return c[1]; });
-    if (!H.R.approve && f === 'mine') { H.pf = 'all'; return plans(); }
+    var chips = [['mine', iFinal() ? '⏳ بانتظار اعتمادي' : null], ['all', '📋 جميع الخطط'], ['done', '✅ معتمدة نهائياً'], ['rev', '🔁 طلبات تعديل']].filter(function (c) { return c[1]; });
+    if (!iFinal() && f === 'mine') { H.pf = 'all'; return plans(); }
+    var finL = H.fr === 'principal' ? 'المدير' : 'الوكيل';
     var chip = function (st, who) { return st ? '<span class="pl ok" title="' + E(st.name || '') + '">✓ ' + who + '</span>' : '<span class="pl no">⏳ ' + who + '</span>'; };
-    return '<div class="cd"><h3>📘 الخطط التربوية الفردية والاعتماد</h3><div class="dj" style="font-size:12.5px;color:#6E5F82;margin:-4px 0 10px">مسار الاعتماد: المعلم يبني الخطة ← <b>مشرف ذوي الإعاقة</b> يعتمد ← <b>مدير المدرسة</b> يعتمد نهائياً. ولأي منهما طلب تعديل يعود للمعلم. رئيس قسم ذوي الإعاقة: اطلاع.</div>' +
+    return '<div class="cd"><h3>📘 الخطط التربوية الفردية والاعتماد</h3><div class="dj" style="font-size:12.5px;color:#6E5F82;margin:-4px 0 10px">مسار الاعتماد (حسب الدليل التنظيمي): <b>معلم البرنامج</b> يعتمد ويوقّع ← <b>مشرف البرنامج</b> يراجع ويعتمد ← <b>' + (H.fr === 'principal' ? 'مدير المدرسة' : 'وكيل الشؤون التعليمية') + '</b> يعتمد نهائياً. كل اعتماد بتوقيع صاحبه، ولأي منهم طلب تعديل يعود للمعلم. مشرف ذوي الإعاقة ورئيس القسم: اطلاع وملاحظات.</div>' +
       '<div class="ch">' + chips.map(function (c) { return '<button class="' + (f === c[0] ? 'on' : '') + '" data-pf="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
       (L.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>الطالب</th><th>البرنامج / الصف</th><th>المادة</th><th>الأهداف</th><th>الاعتماد</th><th></th></tr>' + L.map(function (x) {
         var r = x[0], k = x[1], P = r.d.iepPlan[k], st = status(r, k), sn = subjName(r.prog, k);
-        return '<tr><td><b>' + E(r.s.name) + '</b></td><td>' + PROG[r.prog].short + ' · ' + GR[r.g] + '</td><td>' + sn[1] + ' ' + E(sn[0]) + '</td><td>' + AR((P.goals || []).length) + '</td><td>' + (st.rev ? '<span class="pl rv">طلب تعديل</span>' : chip(st.sup, 'المشرف') + chip(st.pri, 'المدير')) + '</td><td style="white-space:nowrap">' + actions(r, k) + '</td></tr>';
+        return '<tr><td><b>' + E(r.s.name) + '</b></td><td>' + PROG[r.prog].short + ' · ' + GR[r.g] + '</td><td>' + sn[1] + ' ' + E(sn[0]) + '</td><td>' + AR((P.goals || []).length) + '</td><td>' + (st.rev ? '<span class="pl rv">طلب تعديل</span>' : chip(st.tch, 'المعلم') + chip(st.sup, 'المشرف') + chip(st.pri, st.pri && st.pri.role === 'principal' ? 'المدير' : finL)) + '</td><td style="white-space:nowrap">' + actions(r, k) + '</td></tr>';
       }).join('') + '</table></div>' : '<div class="em">لا توجد خطط في هذا التصنيف</div>') + '</div>';
   }
   function actions(r, k) {
@@ -227,7 +229,7 @@
     var info = '<div class="info"><div><small>البرنامج</small><b>' + PROG[r.prog].name + '</b></div><div><small>الصف</small><b>' + E(r.s.grade || GR[r.g]) + '</b></div><div><small>المعلم</small><b>' + E(r.teacher || '—') + '</b></div></div>';
     var pl = ks.length ? ks.map(function (k) {
       var P = d.iepPlan[k], st = status(r, k), sn = subjName(r.prog, k);
-      return '<div class="row"><span style="font-size:20px">' + sn[1] + '</span><div><b>' + E(sn[0]) + '</b><div style="font-size:12px;color:#7A6B93">' + AR((P.goals || []).length) + ' أهداف' + (P.builtAt ? ' · بُنيت ' + hijri(P.builtAt) : '') + '</div><div>' + (st.rev ? '<span class="pl rv">طلب تعديل بانتظار المعلم</span>' : (st.sup ? '<span class="pl ok">✓ المشرف</span>' : '<span class="pl no">⏳ المشرف</span>') + (st.pri ? '<span class="pl ok">✓ المدير</span>' : '<span class="pl no">⏳ المدير</span>')) + '</div></div><div class="ms" style="margin-inline-start:auto">' + actions(r, k) + '</div></div>';
+      return '<div class="row"><span style="font-size:20px">' + sn[1] + '</span><div><b>' + E(sn[0]) + '</b><div style="font-size:12px;color:#7A6B93">' + AR((P.goals || []).length) + ' أهداف' + (P.builtAt ? ' · بُنيت ' + hijri(P.builtAt) : '') + '</div><div>' + (st.rev ? '<span class="pl rv">طلب تعديل بانتظار المعلم</span>' : (st.tch ? '<span class="pl ok">✓ المعلم</span>' : '<span class="pl no">⏳ المعلم</span>') + (st.sup ? '<span class="pl ok">✓ المشرف</span>' : '<span class="pl no">⏳ المشرف</span>') + (st.pri ? '<span class="pl ok">✓ ' + (st.pri.role === 'principal' ? 'المدير' : 'الوكيل') + '</span>' : '<span class="pl no">⏳ ' + (H.fr === 'principal' ? 'المدير' : 'الوكيل') + '</span>')) + '</div></div><div class="ms" style="margin-inline-start:auto">' + actions(r, k) + '</div></div>';
     }).join('') : '<div class="em">لم يبنِ المعلم خطة تربوية فردية إلكترونية بعد</div>';
     if (r.prog === 'dumaj' && window.DUMAJ) {
       a = DUMAJ.ORDER.map(function (k) { var s = DUMAJ.stats(d, r.g || '1', k); return s.done ? '<span class="pl ' + (s.pct >= 80 ? 'ok' : 'wt') + '">' + DUMAJ.SUBJ[k].icon + ' ' + E(DUMAJ.SUBJ[k].name) + ' ' + AR(s.pct) + '٪</span>' : ''; }).join('') || '<span class="pl no">لم يُطبّق تقييم الأداء الحالي بعد</span>';
@@ -236,9 +238,10 @@
     }
     var rev = r.rev && r.rev.status === 'pending' ? '<div class="row" style="background:#FDF2F8;border-color:#FBCFE8"><b>🔁 طلب تعديل:</b> ' + E(r.rev.notes || '') + (r.rev.by ? ' <small style="color:#9D174D">— ' + E(r.rev.by) + '</small>' : '') + '</div>' : '';
     document.getElementById('lh-mdb').innerHTML = '<div class="hd"><div class="av">' + E(String(r.s.name || '؟').charAt(0)) + '</div><div><b>' + E(r.s.name) + '</b><small>' + PROG[r.prog].name + ' · ' + E(r.s.grade || GR[r.g]) + '</small></div><button class="x" data-close="1">✕</button></div><div class="bd">' + info + rev +
-      '<h4>📘 الخطط التربوية الفردية</h4>' + pl + '<h4>🧪 ' + (r.prog === 'dumaj' ? 'تقييم الأداء الحالي (نسبة الإتقان)' : 'تحديد المستوى') + '</h4><div>' + a + '</div><h4>✍️ موافقات ولي الأمر</h4><div id="lh-cons">' + (window.CONSENTS ? CONSENTS.statusHTML(r.c) : AR(consentN(r)) + ' من ٦ نماذج') + '</div></div>';
+      '<h4>📘 الخطط التربوية الفردية</h4>' + pl + (ks.length && window.MKAppr ? '<h4>✍️ الاعتماد والتوقيع</h4><div id="lh-appr"></div>' : '') + '<h4>🧪 ' + (r.prog === 'dumaj' ? 'تقييم الأداء الحالي (نسبة الإتقان)' : 'تحديد المستوى') + '</h4><div>' + a + '</div><h4>✍️ موافقات ولي الأمر</h4><div id="lh-cons">' + (window.CONSENTS ? CONSENTS.statusHTML(r.c) : AR(consentN(r)) + ' من ٦ نماذج') + '</div></div>';
     document.getElementById('lh-md').classList.add('on'); H.cur = r.prog + ':' + r.s.pin;
     if (window.CONSENTS && CONSENTS.renderStatus) CONSENTS.renderStatus('lh-cons', r.prog, r.s.pin, null, r.s.name);
+    if (ks.length && window.MKAppr) MKAppr.render('lh-appr', r.prog, r.s.pin, { onChange: reloadAppr });
     if (H.cfg.stuExtra) { var bd = document.querySelector('#lh-mdb .bd'), ex = document.createElement('div'); ex.id = 'lh-stx'; bd.insertBefore(ex, bd.children[1] || null); try { H.cfg.stuExtra(r, ex, API); } catch (e) {} }
   }
   // اعتماد نماذج الموافقات النهائي (مدير المدرسة) — جماعي
@@ -261,30 +264,38 @@
       try { var rr = await MAAK.json('capr_principal', { items: items }); box.innerHTML = '<h3>🖋️ نماذج موافقات أولياء الأمور</h3><div style="color:#11612F;font-weight:800">✅ اعتُمدت نماذج ' + AR(rr.done) + ' طالب نهائياً</div>'; } catch (e) { go.disabled = false; alert('تعذر الاعتماد'); }
     };
   }
+  // تفويض الاعتماد النهائي للخطط (مدير المدرسة)
+  function frPanel(v) {
+    if (H.R.fin !== 'principal') return;
+    var box = document.createElement('div'); box.className = 'cd';
+    box.innerHTML = '<h3>🖋️ الاعتماد النهائي للخطط التربوية</h3><div style="font-size:13px;color:#6E5F82;margin-bottom:8px">حسب الدليل التنظيمي يرأس مدير المدرسة لجنة الخطط وينوب عنه وكيل الشؤون التعليمية. اختر من يعتمد الخطط نهائياً:</div><div class="ch"><button class="' + (H.fr === 'deputy' ? 'on' : '') + '" data-frset="deputy">📚 وكيل الشؤون التعليمية (تفويض)</button><button class="' + (H.fr === 'principal' ? 'on' : '') + '" data-frset="principal">🏫 مدير المدرسة</button></div>';
+    v.appendChild(box);
+  }
+  async function setFinal(w) {
+    if (w === H.fr) return; if (!confirm(w === 'deputy' ? 'تفويض الاعتماد النهائي للخطط لوكيل الشؤون التعليمية؟' : 'إرجاع الاعتماد النهائي للخطط لمدير المدرسة؟')) return;
+    try { var r = await MAAK.json('settings_set', { finalApprover: w }); H.fr = r.finalApprover; toast('✅ تم'); badges(); go(H.view); } catch (e) { toast('⚠️ ' + e.message); }
+  }
   function closeMd() { document.getElementById('lh-md').classList.remove('on'); H.cur = null; }
   function refresh() { badges(); if (H.cur) openStu(H.cur); go(H.view); }
   // ---------- الإجراءات ----------
+  async function reloadAppr() { var all = await pub('reports/approvals.json'); if (all) H.approvals = all; badges(); go(H.view); if (H.cur) openStu(H.cur); }
   async function approve(id) {
     var x = find(id), r = x.r, k = x.k; if (!r || !needsMe(r, k)) return;
     var sn = subjName(r.prog, k);
-    if (!confirm((H.R.approve === 'principal' ? 'الاعتماد النهائي' : 'اعتماد') + ' خطة ' + sn[0] + ' للطالب ' + r.s.name + '؟')) return;
-    var all = (await pub('reports/approvals.json')) || {}, key = akey(r, k);
-    all[key] = all[key] || {}; all[key][H.R.approve] = { name: H.cfg.userName() || H.R.who, at: new Date().toISOString() };
-    if (await put('reports/approvals.json', all)) { H.approvals = all; toast('✅ تم الاعتماد'); refresh(); } else toast('⚠️ تعذر الحفظ، تحقق من الاتصال');
+    if (window.MKSign && !(await MKSign.ensure())) return;
+    if (!confirm('الاعتماد النهائي لخطة ' + sn[0] + ' للطالب ' + r.s.name + ' ووضع توقيعك عليها؟')) return;
+    try { await MAAK.json('iep_appr', { prog: r.prog, pin: r.s.pin, subj: k }); toast('✅ تم الاعتماد والتوقيع'); await reloadAppr(); }
+    catch (e) { if (/توقيعك/.test(e.message) && window.MKSign) MKSign.open(); else toast('⚠️ ' + e.message); }
   }
   async function revise(id) {
     var x = find(id), r = x.r, k = x.k; if (!r || !H.R.revise) return;
     var sn = subjName(r.prog, k), n = prompt('ملاحظات طلب التعديل على خطة ' + sn[0] + ' (تصل للمعلم):'); if (!n || !n.trim()) return;
-    var d = { pin: r.s.pin, status: 'pending', notes: sn[0] + ': ' + n.trim(), subject: k, requestedAt: new Date().toISOString(), by: H.R.who + ' — ' + (H.cfg.userName() || '') };
-    if (await put('reports/' + r.prog + '/revisions/revision-' + r.s.pin + '.json', d)) {
-      r.rev = d; var all = (await pub('reports/approvals.json')) || {}, key = akey(r, k);
-      if (all[key]) { delete all[key]; await put('reports/approvals.json', all); H.approvals = all; }
-      toast('🔁 أُرسل طلب التعديل للمعلم'); refresh();
-    } else toast('⚠️ تعذر الإرسال');
+    try { await MAAK.json('iep_revise', { prog: r.prog, pin: r.s.pin, subj: k, notes: n.trim() }); r.rev = { status: 'pending', notes: sn[0] + ': ' + n.trim() }; toast('🔁 أُرسل طلب التعديل للمعلم'); await reloadAppr(); }
+    catch (e) { toast('⚠️ ' + e.message); }
   }
   function viewPlan(id) {
     var x = find(id), r = x.r, k = x.k; if (!r || !window.EIEP) return;
-    try { EIEP.setProgram(r.prog); EIEP.printPlan({ name: r.s.name, grade: r.s.grade || '', rows: [] }, r.d.iepPlan[k], k); } catch (e) { toast('تعذر فتح الخطة'); }
+    try { EIEP.setProgram(r.prog); EIEP.printPlan({ name: r.s.name, grade: r.s.grade || '', rows: [], pin: r.s.pin }, Object.assign({ prog: r.prog }, r.d.iepPlan[k]), k); } catch (e) { toast('تعذر فتح الخطة'); }
   }
   // ---------- التقرير ----------
   function report() {
@@ -309,6 +320,8 @@
     if (ds.v) return go(ds.v);
     if (ds.v2) return go(ds.v2);
     if (ds.out) return H.cfg.logout();
+    if (ds.mysig) return window.MKSign && MKSign.open();
+    if (ds.frset) return setFinal(ds.frset);
     if (ds.mtg) return document.getElementById('lh').classList.toggle('nav-on');
     if (ds.close) return closeMd();
     if (ds.folder) { H.folder[ds.folder] = H.folder[ds.folder] != null ? H.folder[ds.folder] : '1'; return go('students'); }

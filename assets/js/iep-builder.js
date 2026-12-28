@@ -751,6 +751,7 @@
       currentDetail.data = merged; ST.dirty = false; render();
       tst(silentDel ? '🗑️ تم حذف الخطة' : '✅ حُفظت الخطة، وظهرت أهدافها في «تقييم الأهداف» وصفحة ولي الأمر');
       try { if (typeof renderIEPEval === 'function') renderIEPEval(); } catch (e) {}
+      try { document.dispatchEvent(new CustomEvent('eiep:saved')); } catch (e) {}
     } else tst('⚠️ تعذّر الحفظ، حاول مرة أخرى');
   }
 
@@ -902,7 +903,7 @@
           '<td class="cbv">' + ASSESS.map(function (x) { return box((l.assess || []).indexOf(x) >= 0) + ' ' + x; }).join('<br>') + '</td>' +
           '<td class="cbv">' + FINALS.map(function (x) { return box(l.final === x) + ' ' + x; }).join(' &nbsp; ') + '<br>ملاحظات: ' + esc(l.finalNote) + '</td></tr></table>' +
           (function () { var hb = hwBlock(stu, P, k, l); return '<table class="l bl"><tr><th style="width:56%">الواجب المنزلي</th><th>الملاحظات</th></tr><tr><td class="tall hwc">' + hb.hw + '</td><td class="tall hwc">' + hb.notes + '</td></tr></table>'; })() +
-          '<table class="l sig"><tr><th>معلم البرنامج</th><td>' + esc(P.sign.teacher) + '</td><th class="s">التوقيع</th><td class="sv"></td></tr><tr><th>مدير المدرسة</th><td>' + esc(P.sign.principal) + '</td><th class="s">التوقيع</th><td class="sv"></td></tr><tr><th>المشرف التربوي</th><td>' + esc(P.sign.supervisor) + '</td><th class="s">التوقيع</th><td class="sv"></td></tr></table></section>';
+          sigTable(P, k) + '</section>';
       });
     });
     var FB = location.href.replace(/[^/]*$/, '') + 'assets/fonts/';
@@ -928,10 +929,21 @@
     return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>الخطة التربوية الفردية — ' + esc(subj) + ' — ' + esc(stu.name) + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap"><style>' + cssP + '</style></head><body>' +
       '<div class="tools"><span>الخطة التربوية الفردية — ' + esc(subj) + (stu.name ? ' — ' + esc(stu.name) : '') + '</span><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>' + cover + info + prog + les + '<script>(function(){var MM=96/25.4,H=285*MM;function fit(){document.querySelectorAll(".pg").forEach(function(p){var k=[].slice.call(p.children);k.forEach(function(c){c.style.zoom="";});var fl=[].slice.call(p.querySelectorAll(".proc,.tall"));fl.forEach(function(e){e.style.height="";});[].slice.call(p.querySelectorAll("table.l,table.g")).forEach(function(t){t.style.marginTop="";});p.style.minHeight="0";var h=p.scrollHeight;p.style.minHeight="";if(h>H+2){var z=Math.max(.7,(H-6)/h).toFixed(3);k.forEach(function(c){c.style.zoom=z;});}else if(H-h>24){var gap=H-h-12,tb=[].slice.call(p.querySelectorAll("table.l,table.g"));tb.forEach(function(t){t.style.marginTop="";});var used=0;if(fl.length){var g=Math.min(120,gap*0.55/fl.length);fl.forEach(function(e){e.style.height=(e.offsetHeight+g)+"px";});used=g*fl.length;}var rest=gap-used;if(tb.length&&rest>0){var m=Math.min(44,rest/tb.length);tb.forEach(function(t){t.style.marginTop=(6+m)+"px";});}}});}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);window.addEventListener("load",fit);setTimeout(fit,600);})();<\/script></body></html>';
   }
+  // خانات التوقيع: توقيع كل من اعتمد الخطة يظهر في خانته مع اسمه وتاريخ اعتماده
+  function sigTable(P, k) {
+    var A = (ST.appr && ST.appr.plans && ST.appr.plans[k]) || {}, fr = (ST.appr && ST.appr.finalRole) || 'deputy';
+    var cell = function (x) { return x ? (x.sig ? '<img src="' + esc(x.sig) + '" alt="التوقيع" style="max-height:34px;max-width:150px;display:block;margin:0 auto">' : '') + '<div style="font-size:7.5pt;color:#555;text-align:center">' + esc(hijri(String(x.at || '').slice(0, 10))) + '</div>' : ''; };
+    var fin = A.final, finLbl = (fin ? fin.role : fr) === 'principal' ? 'مدير المدرسة' : 'وكيل الشؤون التعليمية';
+    var row = function (lbl, name, x) { if (x && x.skip) return '<tr><th>' + lbl + '</th><td colspan="3" style="color:#555">— المعلم هو مشرف البرنامج</td></tr>'; return '<tr><th>' + lbl + '</th><td>' + esc(x ? String(x.name || '').replace(/ \(الدعم الفني\)$/, '') : name) + '</td><th class="s">التوقيع</th><td class="sv">' + cell(x) + '</td></tr>'; };
+    return '<table class="l sig">' + row('معلم البرنامج', P.sign.teacher, A.teacher) + row('مشرف البرنامج', '', A.supervisor) + row(finLbl, finLbl === 'مدير المدرسة' ? P.sign.principal : '', fin) + (finLbl !== 'مدير المدرسة' ? row('مدير المدرسة', P.sign.principal, null) : '') + '</table>';
+  }
   function printPlan(stu, P, k) {
     var w = window.open('', '_blank');
     if (!w) { tst('⚠️ اسمح بالنوافذ المنبثقة لعرض الخطة'); return; }
-    w.document.open(); w.document.write(printHTML(stu, P, k)); w.document.close();
+    var pin = (stu && stu.pin) || (stu && stu.data && stu.data.pin) || ((CD() || {}).pin), prog = P.prog || (isD() ? 'dumaj' : 'yaseer');
+    var go = function (A) { ST.appr = A || null; w.document.open(); w.document.write(printHTML(stu, P, k)); w.document.close(); ST.appr = null; };
+    if (window.MAAK && pin) { try { w.document.write('<p style="font-family:Tahoma;text-align:center;margin-top:60px">⏳ جارٍ تجهيز الخطة...</p>'); } catch (e) {} MAAK.json('iep_state', { prog: prog, pin: String(pin) }).then(go, function () { go(null); }); }
+    else go(null);
   }
 
   // ---------- عرض ولي الأمر (للاطلاع فقط) ----------

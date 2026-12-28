@@ -557,6 +557,7 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
     <div class="tab-pane" id="main-tab-booking"><div id="bk-host"></div></div>
 
     <div class="tab-pane" id="main-tab-account">
+      <div class="s-card" style="margin-bottom:14px"><div class="s-card-head"><span>✍️ توقيعي الإلكتروني</span></div><div class="s-card-body"><div style="font-size:.85rem;color:var(--muted);margin-bottom:10px">ارسم توقيعك مرة واحدة، ويُضاف تلقائياً في خانة توقيعك عند اعتماد الخطط ونماذج الموافقات. تقدر تغيّره في أي وقت.</div><button class="btn-sm btn-sm-primary" onclick="MKSign.open()">✍️ رسم / تغيير توقيعي</button></div></div>
       <div data-mk-pass></div>
     </div>
 
@@ -728,6 +729,10 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
         <div class="s-card">
           <div class="s-card-head"><span>📘 الخطة التربوية الفردية الإلكترونية</span></div>
           <div class="s-card-body" id="eiep-host"></div>
+        </div>
+        <div class="s-card">
+          <div class="s-card-head"><span>✍️ اعتماد الخطة والتوقيع</span><span style="font-size:.75rem;color:var(--muted);font-weight:600">المعلم ← مشرف البرنامج ← الاعتماد النهائي</span></div>
+          <div class="s-card-body" id="appr-host"></div>
         </div>
       </div>
 
@@ -1286,6 +1291,7 @@ async function openStudentDetail(program, pin) {
     // أوراق العمل: يسير، ومعلم فصل الدمج (لغتي والرياضيات)
     const djWS = dj && window.DJT && DJT.mySubjects().some(k => k === 'arabic' || k === 'math');
     const wb = document.getElementById('ws-detail-btn'); if (wb) wb.style.display = (program === 'yaseer' || djWS) ? '' : 'none';
+    if (window.MKAppr) { try { MKAppr.render('appr-host', program, currentDetail.pin); } catch (e) {} }
     if ((program === 'yaseer' || dj) && window.EIEP) { try { EIEP.mountTeacher('eiep-host'); if (program === 'yaseer' || djWS) EIEP.mountWS('ws-host'); } catch (e) { console.error(e); } } }
   renderIEPEval();
   renderDiagEditor();
@@ -2831,6 +2837,9 @@ function dgPrintResult() {
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/teacher-tools.js" defer></script>
 <script src="assets/js/consents.js"></script>
+<script src="assets/js/my-sign.js"></script>
+<script src="assets/js/plan-appr.js"></script>
+<script>document.addEventListener('eiep:saved', function () { try { if (window.MKAppr && currentDetail) MKAppr.render('appr-host', currentDetail.program, currentDetail.pin); } catch (e) {} });</script>
 <script src="assets/js/arabic-tts.js"></script>
 </body>
 </html>

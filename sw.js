@@ -15,8 +15,11 @@ self.addEventListener('activate', event => {
 
 // لا تخزّن أي شيء — اطلب دائماً من الشبكة
 self.addEventListener('fetch', event => {
+  const req = event.request;
+  // طلبات الدخول والحفظ (POST) وطلبات الخادم الخارجي تمر مباشرة دون تدخل
+  if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
   event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
+    fetch(req).catch(() => caches.match(req).then(r => r || Response.error()))
   );
 });
 

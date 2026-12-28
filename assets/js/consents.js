@@ -139,8 +139,9 @@
         '<div class="ap">اعتماد المعلم: ' + (a && a.valid ? '<b>' + esc(a.name) + '</b> — ' + esc(fmt(a.at)) : '—') + '</div></div>';
     }).join('');
     var lastT = FORMS.map(function (f) { return AF[f.id]; }).filter(function (a) { return a && a.valid; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }).pop();
-    var sig = '<div class="sigs"><div><b>معلم البرنامج</b><span>' + (lastT ? esc(lastT.name) + '<br>' + esc(fmt(lastT.at)) : '') + '</span></div>' +
-      '<div><b>مشرف البرنامج</b><span>' + (A && A.sup ? esc(A.sup.name) + '<br>' + esc(fmt(A.sup.at)) : '') + '</span></div><div><b>مدير المدرسة</b><span>' + (A && A.principal ? esc(A.principal.name) + '<br>' + esc(fmt(A.principal.at)) : '') + '</span></div></div>';
+    var sgI = function (x) { return x && x.sig ? '<img src="' + esc(x.sig) + '" alt="التوقيع" style="max-height:38px;max-width:160px;display:block;margin:2px auto">' : ''; };
+    var sig = '<div class="sigs"><div><b>معلم البرنامج</b>' + sgI(lastT) + '<span>' + (lastT ? esc(lastT.name) + '<br>' + esc(fmt(lastT.at)) : '') + '</span></div>' +
+      '<div><b>مشرف البرنامج</b>' + sgI(A && A.sup) + '<span>' + (A && A.sup ? esc(A.sup.name) + '<br>' + esc(fmt(A.sup.at)) : '') + '</span></div><div><b>مدير المدرسة</b>' + sgI(A && A.principal) + '<span>' + (A && A.principal ? esc(A.principal.name) + '<br>' + esc(fmt(A.principal.at)) : '') + '</span></div></div>';
     var w = window.open('', '_blank'); if (!w) return;
     w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>نماذج موافقات ولي الأمر — ' + esc(name || '') + '</title><style>@page{size:A4;margin:10mm}body{font-family:Cairo,Tahoma,sans-serif;color:#111;margin:0}' +
       '.hd{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;line-height:1.7;border-bottom:3px solid #3F2E63;padding-bottom:8px;margin-bottom:10px}.hd img{height:64px}h1{text-align:center;color:#3F2E63;font-size:20px;margin:6px 0 4px}.sub{text-align:center;color:#444;font-size:13px;margin-bottom:10px}' +
@@ -161,7 +162,9 @@
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.capprint != null) return printForms(d, A, name, prog);
       var act = b.dataset.capt ? ['capr_teacher', { prog: prog, pin: pin, forms: [b.dataset.capt] }] : b.dataset.capall != null ? ['capr_teacher', { prog: prog, pin: pin }] : b.dataset.capsup != null ? ['capr_sup', { prog: prog, pin: pin }] : b.dataset.capp != null ? ['capr_principal', { prog: prog, pin: pin }] : null;
-      if (!act) return; b.disabled = true;
+      if (!act) return;
+      if (window.MKSign && !(await MKSign.ensure())) return; // التوقيع المحفوظ يُضاف للاعتماد
+      b.disabled = true;
       try { await MAAK.json(act[0], act[1]); } catch (x) { alert(x && x.message || 'تعذر الحفظ'); }
       renderStatus(h, prog, pin, url, name);
     };
