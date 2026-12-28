@@ -1185,7 +1185,7 @@ async function handle(req: Request): Promise<Response> {
       const AP: any = (await sGetJSON("approvals.json")) || {}, rv: any = await sGetJSON(`${p}/revisions/revision-${pin}.json`);
       const isT = await canWrite(tok, dp) && (has(tok, "teacher") || has(tok, "supervisor_" + p)), isS = has(tok, "supervisor_" + p), isF = canFinal(tok, fr);
       const can = { teacher: isT, supervisor: isS, final: isF, revise: has(tok, "supervisor_" + p, "deputy", "principal", "general_supervisor") };
-      const stageOf = (a: any) => !a || !a.teacher ? "teacher" : !a.supervisor ? "supervisor" : !a.principal ? "final" : "done";
+      const stageOf = (a: any) => a && a.principal ? "done" : !a || !a.teacher ? "teacher" : !a.supervisor ? "supervisor" : "final";
       if (a === "iep_state") {
         const plans: any = {};
         for (const k of Object.keys(P)) { if (!(P[k] && P[k].goals && P[k].goals.length)) continue; const x = AP[p + ":" + pin + ":" + k] || {}; plans[k] = { teacher: x.teacher || null, supervisor: x.supervisor || null, final: x.principal || null, stage: stageOf(x) }; }
@@ -1222,6 +1222,13 @@ async function handle(req: Request): Promise<Response> {
     }
     case "notifs": {
       if (!tok) return J(req, { error: "غير مسجّل" }, 401);
+      // وضع الدعم الفني: تظهر تنبيهات الحساب المعروض لا تنبيهات مدير المنصة
+      if (b.as && typeof b.as === "object" && tok.t === "s" && tok.r.includes("admin")) {
+        const as: any = b.as;
+        if (as.kind === "student" && (PROGRAMS as readonly string[]).includes(String(as.prog)) && as.pin) return J(req, { items: await notifItems({ t: "p", r: [], pr: [], pg: String(as.prog), k: String(as.pin), exp: tok.exp }) });
+        const acc = await loadAccounts(); const st = acc?.staff[String(as.u || "")];
+        if (st) return J(req, { items: await notifItems({ t: "s", u: String(as.u), n: st.name, r: (st.roles || []).filter((x: string) => x !== "admin"), pr: st.programs || [], exp: tok.exp }) });
+      }
       return J(req, { items: await notifItems(tok) });
     }
     case "backup": {
