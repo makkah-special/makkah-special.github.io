@@ -14,7 +14,7 @@
   var EXTS = ['pdf', 'PDF', 'docx', 'doc', 'jpg', 'png'];
   function folder(prog) { return prog === 'dumaj' ? 'dumaj/' : ''; }
   function objPath(prog, key, pin, ext) { return folder(prog) + key + '-' + pin + '.' + ext; }
-  function publicUrl(prog, key, pin, ext) { return SB + '/storage/v1/object/public/reports/' + objPath(prog, key, pin, ext); }
+  function publicUrl(prog, key, pin, ext) { if (ext === 'gen') return 'periodic.html?p=' + encodeURIComponent(prog) + '&pin=' + encodeURIComponent(pin) + '&k=' + encodeURIComponent(key); return SB + '/storage/v1/object/public/reports/' + objPath(prog, key, pin, ext); }
   function teacherFileUrl(prog, r) { return r && r.fileKey && r.ext ? SB + '/storage/v1/object/public/reports/' + prog + '/' + r.fileKey + '.' + r.ext : ''; }
   async function headOk(url) { try { var r = await fetch(url + '?t=' + Date.now(), { method: 'HEAD' }); return r.ok; } catch (e) { return false; } }
   // يبحث عن ملف كل نوع: من الفهرس أولاً، ثم بفحص الامتدادات (للملفات القديمة المرفوعة قبل الفهرس)

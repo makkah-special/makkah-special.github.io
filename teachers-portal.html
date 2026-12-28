@@ -1678,7 +1678,8 @@ async function renderTypedReports() {
         <div><div class="file-name">${t.label}</div><div class="file-type">${f ? '✅ مرفوع' + (f.date ? ' — ' + escHtml(f.date) : '') + (f.by ? ' — ' + escHtml(f.by) : '') : '— لم يُرفع بعد'}</div>${f && f.status === 'pending' ? '<div class="file-type" style="color:#B45309;font-weight:800">⏳ بانتظار اعتماد وكيل الشؤون التعليمية — لا يظهر لولي الأمر قبل الاعتماد</div>' : f && f.status === 'returned' ? '<div class="file-type" style="color:#B91C1C;font-weight:800">↩️ أُعيد للتعديل' + (f.note ? ': ' + escHtml(f.note) : '') + '</div>' : f && f.status === 'approved' ? '<div class="file-type" style="color:#15803D;font-weight:800">✔ اعتمده ' + escHtml((f.appr && f.appr.name) || 'الوكيل') + ' — يظهر لولي الأمر</div>' : ''}</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${f ? `<a href="${f.url}" target="_blank" class="btn-sm btn-sm-outline">👁️ عرض</a>` : ''}
-        <label class="btn-sm btn-sm-primary" style="cursor:pointer">📤 ${f ? 'استبدال' : 'رفع'}<input type="file" accept=".pdf,.doc,.docx,.jpg,.png" style="display:none" onchange="uploadTypedReport('${t.key}', this)"></label>
+        ${/^report/.test(t.key) && window.PERIODIC ? `<button class="btn-sm btn-sm-primary" onclick="PERIODIC.open('${t.key}')">⚡ ${f && f.ext === 'gen' ? 'تحديث التقرير' : 'تجهيز إلكتروني'}</button>` : ''}
+        <label class="btn-sm ${/^report/.test(t.key) ? 'btn-sm-outline' : 'btn-sm-primary'}" style="cursor:pointer">📤 ${f ? 'استبدال' : 'رفع'}${/^report/.test(t.key) ? ' ملف' : ''}<input type="file" accept=".pdf,.doc,.docx,.jpg,.png" style="display:none" onchange="uploadTypedReport('${t.key}', this)"></label>
         ${f ? `<button class="btn-sm btn-sm-danger" onclick="deleteTypedReport('${t.key}')">🗑️</button>` : ''}
       </div></div>`;
   }).join('');
@@ -2848,6 +2849,7 @@ function dgPrintResult() {
 <script src="assets/js/consents.js"></script>
 <script src="assets/js/my-sign.js"></script>
 <script src="assets/js/plan-appr.js"></script>
+<script src="assets/js/periodic.js"></script>
 <script>document.addEventListener('eiep:saved', function () { try { if (window.MKAppr && currentDetail) MKAppr.render('appr-host', currentDetail.program, currentDetail.pin); } catch (e) {} });</script>
 <script src="assets/js/arabic-tts.js"></script>
 </body>

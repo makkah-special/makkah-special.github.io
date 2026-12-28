@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<script>(function () { try { var s = JSON.parse(sessionStorage.getItem('mk_sess') || 'null'); if (!s || !s.token) { document.documentElement.style.visibility = 'hidden'; location.replace('login.html'); } } catch (e) { location.replace('login.html'); } })();</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>التقرير الدوري | منصة مَعَاك</title>
+<link rel="icon" type="image/png" href="mark.png">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+<script src="assets/js/maak-secure.js"></script>
+<style>
+body{margin:0;background:#F5F3FA;font-family:Tajawal,Tahoma,sans-serif}
+.tools{background:linear-gradient(135deg,#1C1033,#4C2F7A);color:#fff;padding:10px 16px;display:flex;gap:10px;align-items:center}.tools b{flex:1}.tools button,.tools a{color:#fff;border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);border-radius:10px;padding:7px 12px;font:800 13px Tajawal,sans-serif;cursor:pointer;text-decoration:none}
+.page{max-width:850px;margin:16px auto;background:#fff;border-radius:14px;padding:18px 22px;box-shadow:0 6px 24px rgba(40,20,80,.08)}
+.msg{text-align:center;color:#6E5F82;padding:40px 10px;font-size:15px}
+@page{size:A4;margin:11mm}@media print{body{background:#fff}.tools{display:none}.page{box-shadow:none;margin:0;padding:0;max-width:none}}
+</style>
+</head>
+<body>
+<div class="tools"><b>📄 التقرير الدوري</b><button onclick="print()">🖨️ طباعة</button><a href="javascript:history.length>1?history.back():window.close()">↩ رجوع</a></div>
+<div class="page" id="pg"><div class="msg">⏳ جارٍ تحميل التقرير...</div></div>
+<script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/periodic.js"></script>
+<script>
+(async function () {
+  var q = new URLSearchParams(location.search), p = q.get('p'), pin = q.get('pin'), k = q.get('k'), pg = document.getElementById('pg');
+  var st = document.createElement('style'); st.textContent = PERIODIC.CSS; document.head.appendChild(st);
+  if (!/^(dumaj|yaseer)$/.test(p || '') || !pin || !PERIODIC.PER[k]) { pg.innerHTML = '<div class="msg">رابط غير صالح</div>'; return; }
+  var d; try { d = await MAAK.json('get', { path: p + '/data/student-' + pin + '.json' }); } catch (e) { pg.innerHTML = '<div class="msg">تعذر فتح التقرير</div>'; return; }
+  var S = (d.periodic || {})[k], rf = (d.reportFiles || {})[k] || {};
+  if (!S) { pg.innerHTML = '<div class="msg">' + (rf.status && rf.status !== 'approved' ? '⏳ التقرير بانتظار اعتماد وكيل الشؤون التعليمية' : 'لا يوجد تقرير إلكتروني') + '</div>'; return; }
+  document.title = PERIODIC.PER[k].label + ' — ' + (d.name || '') + ' | منصة مَعَاك';
+  pg.innerHTML = (rf.status === 'pending' ? '<div class="msg" style="padding:8px;background:#FFFBEB;border-radius:10px;margin-bottom:10px;color:#92400E">⏳ بانتظار اعتماد وكيل الشؤون التعليمية — لا يظهر لولي الأمر بعد</div>' : rf.status === 'returned' ? '<div class="msg" style="padding:8px;background:#FDF2F8;border-radius:10px;margin-bottom:10px;color:#9D174D">↩️ أُعيد للمعلم' + (rf.note ? ': ' + rf.note.replace(/</g, '&lt;') : '') + '</div>' : '') +
+    PERIODIC.html({ name: d.name || '', grade: d.grade || '', prog: p }, S, { appr: rf.status === 'approved' ? rf.appr : null, pendingLabel: rf.status === 'approved' ? '' : 'بانتظار الاعتماد' });
+})();
+</script>
+</body>
+</html>
