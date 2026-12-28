@@ -632,6 +632,12 @@ async function handle(req: Request): Promise<Response> {
         const kk = String(tok.k || ""); const one = a.data && a.data[kk] ? { [kk]: a.data[kk] } : {};
         return J(req, { ...a, data: one });
       }
+      // ولي الأمر: التقرير الدوري الإلكتروني لا يُسلَّم قبل اعتماد الوكيل
+      if (tok && tok.t === "p" && path === `${tok.pg}/data/student-${tok.k}.json`) {
+        const d: any = await sGetJSON(path); if (!d) return J(req, { error: "غير موجود" }, 404);
+        if (d.periodic) { const RF = d.reportFiles || {}; for (const k of Object.keys(d.periodic)) { const r = RF[k]; if (!r || r.ext !== "gen" || (r.status && r.status !== "approved")) delete d.periodic[k]; } }
+        return J(req, stripLegacy(path, d));
+      }
       const r = await sGet(path);
       if (!r.ok) return J(req, { error: "غير موجود" }, 404);
       const type = r.headers.get("content-type") || "application/octet-stream";
@@ -673,7 +679,7 @@ async function handle(req: Request): Promise<Response> {
               for (const k of REP_KEYS) {
                 const n = RF[k], o = CR[k];
                 if (!n) { if (o) await repIdxSet(pp, pin, k, null); continue; }
-                const same = o && o.ext === n.ext && o.name === n.name && o.date === n.date;
+                const same = o && o.ext === n.ext && o.name === n.name && o.date === n.date && (n.ext !== "gen" || JSON.stringify((inc.periodic || {})[k] || null) === JSON.stringify((cur.periodic || {})[k] || null));
                 if (same) { for (const f of ["status", "appr", "note"]) { if (o[f] !== undefined) n[f] = o[f]; else delete n[f]; } continue; }
                 if (!apr) { n.status = "pending"; delete n.appr; delete n.note; await repIdxSet(pp, pin, k, { status: "pending", name: String(inc.name || cur.name || ""), by: n.by || tok.n || "", at: new Date().toISOString() }); }
               }
