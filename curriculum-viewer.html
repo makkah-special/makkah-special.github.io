@@ -190,17 +190,17 @@ function cvTerms(subj, print) {
   const C = window.SCHOOL_CAL; C.normCurr(subj);
   return [1, 2].filter(t => !CV_TERM || t === CV_TERM).map(t => { const T = C.TERMS[t - 1], arr = subj['weeks' + t] || [];
     const rows = C.weeks(t).map(w => {
-      if (!w.n) return `<tr><td colspan="4" style="background:#ECFDF5;color:#065F46;font-weight:700;text-align:center;">🌴 ${escHtml(w.holiday)} — ${C.rangeText(w.from, w.to)}</td></tr>`;
+      if (!w.n) return `<tr><td colspan="5" style="background:#ECFDF5;color:#065F46;font-weight:700;text-align:center;">🌴 ${escHtml(w.holiday)} — ${C.rangeText(w.from, w.to)}</td></tr>`;
       const v = arr[w.n - 1] || {}, e = print ? '' : '—';
-      return `<tr><td class="${print ? 'wk' : 'curr-week-num'}">الأسبوع ${w.n}</td><td style="font-size:.75rem;white-space:nowrap">${C.rangeText(w.from, w.to)}<br><span style="color:#888">${C.rangeTextG(w.from, w.to)}</span>${w.exams ? '<br><b style="color:#7A5410">📝 الاختبارات</b>' : ''}${w.holiday ? `<br><b style="color:#7A5410">🌴 ${escHtml(w.holiday)}</b>` : ''}</td><td>${escHtml(v.topic || e)}</td><td>${escHtml(v.notes || e)}</td></tr>`;
+      return `<tr><td class="${print ? 'wk' : 'curr-week-num'}">الأسبوع ${w.n}</td><td style="font-size:.75rem;white-space:nowrap">${C.rangeText(w.from, w.to)}<br><span style="color:#888">${C.rangeTextG(w.from, w.to)}</span>${w.exams ? '<br><b style="color:#7A5410">📝 الاختبارات</b>' : ''}${w.holiday ? `<br><b style="color:#7A5410">🌴 ${escHtml(w.holiday)}</b>` : ''}</td><td>${escHtml(v.topic || e)}</td><td>${escHtml(v.notes || e)}</td><td style="text-align:center;font-weight:800;color:${v.done ? '#15803D' : (w.to < new Date().toISOString().slice(0, 10) ? '#B45309' : '#999')}">${v.done ? '✔ نُفّذ' : (w.to < new Date().toISOString().slice(0, 10) ? '—' : '')}</td></tr>`;
     }).join('');
     return `<div style="font-weight:800;color:${t === 1 ? '#3F2E63' : '#831843'};background:${t === 1 ? '#F3EEFB' : '#FDF2F8'};padding:8px 12px;border-radius:8px;margin:10px 0 6px;">${t === 1 ? '🍂' : '🌱'} ${T.name} — ${C.rangeText(T.start, T.end)}</div>
-      <table class="${print ? '' : 'curr-table'}"><thead><tr><th style="width:80px">الأسبوع</th><th style="width:120px">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead><tbody>${rows}</tbody></table>`;
+      <table class="${print ? '' : 'curr-table'}"><thead><tr><th style="width:80px">الأسبوع</th><th style="width:120px">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th><th style="width:70px">التنفيذ</th></tr></thead><tbody>${rows}</tbody></table>`;
   }).join('');
 }
 const SB_URL = "https://pyrxwqgapwjwhiskowhk.supabase.co";
 
-const TEACHERS = {
+let TEACHERS = {
   "m.suhayymi": { name:"محمد أحمد السهيمي",   role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"س" },
   "z.qarni":    { name:"زين العابدين القرني", role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"ز" },
   "a.ghamdi":   { name:"علي سعيد الغامدي",    role:"معلم ذوي الإعاقة — الدمج الفكري", program:"dumaj",  avatar:"غ" },
@@ -332,6 +332,20 @@ function printTeacherCurriculum() {
 }
 
 renderTeachersGrid();
+// أسماء المعلمين من حسابات الموظفين مباشرة (أي معلم جديد يظهر هنا دون تعديل في الكود)
+(async function () {
+  try {
+    if (!window.MAAK || !MAAK.session()) return;
+    const r = await MAAK.json('staff_dir'); let ch = false;
+    (r.staff || []).forEach(s => {
+      if ((s.roles || []).indexOf('teacher') < 0) return;
+      const prog = (s.programs || []).filter(p => p === 'dumaj' || p === 'yaseer')[0]; if (!prog) return;
+      if (TEACHERS[s.u]) { if (TEACHERS[s.u].name !== s.name) { TEACHERS[s.u].name = s.name; ch = true; } return; }
+      TEACHERS[s.u] = { name: s.name, role: 'معلم ذوي الإعاقة — ' + (prog === 'dumaj' ? 'الدمج الفكري' : 'يسير'), program: prog, avatar: String(s.name || '؟').trim().split(' ').pop().charAt(0) }; ch = true;
+    });
+    if (ch) renderTeachersGrid();
+  } catch (e) {}
+})();
 </script>
 <script src="assets/js/common-ui.js" defer></script>
 </body>

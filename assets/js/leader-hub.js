@@ -90,6 +90,7 @@
     var cfgs = await Promise.all([pub('reports/admin-yaseer-config.json'), pub('reports/admin-dumaj-config.json'), pub('reports/approvals.json'), pub('reports/teacher-assignments.json')]);
     H.approvals = cfgs[2] || {}; H.assign = cfgs[3] || {};
     try { H.fr = (await MAAK.json('settings_get')).finalApprover || 'deputy'; } catch (e) { H.fr = 'deputy'; }
+    try { ((await MAAK.json('staff_dir')).staff || []).forEach(function (x) { TEACHERS[x.u] = x.name; }); } catch (e) {}
     var list = [];
     [['yaseer', cfgs[0]], ['dumaj', cfgs[1]]].forEach(function (x) { (window.Roster ? Roster.active(x[1]) : ((x[1] && x[1].students) || []).filter(function (s) { return s && s.status !== 'archived'; })).forEach(function (s) { list.push({ prog: x[0], s: s }); }); });
     await Promise.all(list.map(async function (r) {

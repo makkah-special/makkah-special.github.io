@@ -23,7 +23,10 @@
     var out = {};
     await Promise.all(TYPES.map(async function (t) {
       var f = index[t.key];
-      if (f && f.ext) { out[t.key] = { url: publicUrl(prog, t.key, pin, f.ext), ext: f.ext, name: f.name || '', date: f.date || '', by: f.by || '' }; return; }
+      var isParent = false; try { isParent = window.MAAK && MAAK.session() && MAAK.session().kind === 'student'; } catch (e) {}
+      if (f && f.ext && isParent && f.status && f.status !== 'approved') return; // التقرير الدوري لا يظهر لولي الأمر قبل اعتماده
+      if (f && f.ext) { out[t.key] = { url: publicUrl(prog, t.key, pin, f.ext), ext: f.ext, name: f.name || '', date: f.date || '', by: f.by || '', status: f.status || '', note: f.note || '', appr: f.appr || null }; return; }
+      if (isParent && /^report/.test(t.key)) return;
       var exts = quick ? ['pdf'] : EXTS;
       for (var i = 0; i < exts.length; i++) { var u = publicUrl(prog, t.key, pin, exts[i]); if (await headOk(u)) { out[t.key] = { url: u, ext: exts[i] }; return; } }
     }));

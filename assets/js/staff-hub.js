@@ -217,7 +217,7 @@
     var R = A.H.rows, tot = 0, appr = 0, noPlan = 0, rev = 0;
     R.forEach(function (r) { var ks = A.plansOf(r); if (!ks.length) noPlan++; ks.forEach(function (k) { tot++; if (A.status(r, k).pri) appr++; }); if (r.rev && r.rev.status === 'pending') rev++; });
     v.innerHTML = '<div class="kp">' + kp('🎓', 'إجمالي الطلاب', AR(R.length), 'يسير ' + AR(rowsOf('yaseer').length) + ' · الدمج ' + AR(rowsOf('dumaj').length)) + kp('📘', 'الخطط المعتمدة نهائياً', AR(appr) + ' / ' + AR(tot), '', '#6B4C9A') + kp('⚠️', 'طلاب بلا خطة تربوية', AR(noPlan), '', '#B45309') + kp('🔁', 'طلبات تعديل مفتوحة', AR(rev), '', '#9D174D') + '</div>' +
-      '<div class="g2"><div class="cd"><h3>🧭 مهامك في المنصة</h3>' + [['att', '🚸', 'الحضور والغياب', 'نسبة الحضور الأسبوعية والطلاب الأكثر غياباً'], ['tt', '📅', 'الجداول الدراسية', 'جدولا البرنامجين للاطلاع والطباعة'], ['tch', '👨‍🏫', 'المعلمون والإسناد', 'الطلاب والخطط لكل معلم'], ['plans', '📘', 'الخطط التربوية', 'متابعة البناء والاعتماد وطلب التعديل'], ['report', '📊', 'تقرير البرنامجين', 'للطباعة والرفع للإدارة']].map(function (x) { return '<div class="td"><div class="ic" style="background:#EDE6F8">' + x[1] + '</div><div><b>' + x[2] + '</b><small>' + x[3] + '</small></div><div class="ms"><button class="bt o" data-v2="' + x[0] + '">فتح</button></div></div>'; }).join('') + '</div>' +
+      '<div class="g2"><div class="cd"><h3>🧭 مهامك في المنصة</h3>' + [['plans', '📘', 'الخطط التربوية والاعتماد', 'الاعتماد النهائي بتوقيعك وطلب التعديل'], ['reps', '📄', 'اعتماد التقارير الدورية', 'لا تظهر لولي الأمر قبل اعتمادك'], ['currx', '📅', 'متابعة تنفيذ توزيع المنهج', 'نسبة التنفيذ الأسبوعية لكل معلم'], ['att', '🚸', 'الحضور والغياب', 'نسبة الحضور الأسبوعية والطلاب الأكثر غياباً'], ['tt', '🗓️', 'الجداول الدراسية', 'جدولا البرنامجين للاطلاع والطباعة']].map(function (x) { return '<div class="td"><div class="ic" style="background:#EDE6F8">' + x[1] + '</div><div><b>' + x[2] + '</b><small>' + x[3] + '</small></div><div class="ms"><button class="bt o" data-v2="' + x[0] + '">فتح</button></div></div>'; }).join('') + '</div>' +
       '<div class="cd"><h3>📊 الحضور هذا الأسبوع</h3><div id="sh-att" class="em">⏳</div></div></div>' +
       '<div class="cd"><h3>🎓 الطلاب حسب البرنامج والفصل <button class="bt o" data-v2="students">فتح الطلاب ←</button></h3><div id="sh-fold"></div></div>';
     var fe = document.getElementById('sh-fold'); if (fe) fe.innerHTML = A.folders(true);
@@ -236,6 +236,73 @@
     v.innerHTML = '<div class="cd"><h3>📊 تقرير أعمال التوجيه والإرشاد <button class="bt" data-crp="1">🖨️ طباعة</button></h3><div id="crp">' + body + '</div><div style="font-size:12px;color:#7A6B93">لا يتضمن التقرير أسماء الطلاب أو تفاصيل الجلسات حفاظاً على السرية.</div></div>';
   }
 
+  // ---------------- اعتماد التقارير الدورية (الوكيل) ----------------
+  var RPN = { report1: 'التقرير الدوري ١', report2: 'التقرير الدوري ٢', report3: 'التقرير الدوري ٣' };
+  async function vReps(v) {
+    A = A || LeaderHub.api; css();
+    v.innerHTML = '<div class="cd em">⏳ جارٍ تحميل التقارير الدورية...</div>';
+    var I = {}; try { I = (await MAAK.json('rep_list')).items || {}; } catch (e) { v.innerHTML = '<div class="cd em">' + E(e.message) + '</div>'; return; }
+    var f = A.H.rpf || 'pending', L = Object.keys(I).map(function (k) { var p = k.split(':'); return { k: k, prog: p[0], pin: p[1], key: p[2], v: I[k], r: byKey(p[0] + ':' + p[1]) }; }).filter(function (x) { return x.r && (f === 'all' || x.v.status === f); });
+    L.sort(function (a, b) { return String(b.v.at).localeCompare(String(a.v.at)); });
+    var cnt = function (st) { return Object.keys(I).filter(function (k) { return I[k].status === st; }).length; };
+    v.innerHTML = '<div class="kp">' + kp('⏳', 'بانتظار اعتمادك', AR(cnt('pending')), 'لا تظهر لولي الأمر بعد', '#B45309') + kp('✅', 'معتمدة', AR(cnt('approved')), 'تظهر لولي الأمر', '#15803D') + kp('↩️', 'أُعيدت للمعلم', AR(cnt('returned')), '', '#9D174D') + kp('📄', 'الإجمالي', AR(Object.keys(I).length)) + '</div>' +
+      '<div class="cd"><h3>📄 اعتماد التقارير الدورية قبل إرسالها لأولياء الأمور</h3><div style="font-size:12.5px;color:#6E5F82;margin:-4px 0 10px">حسب الدليل التنظيمي: يعتمد وكيل الشؤون التعليمية التقارير الدورية عن مستوى الطلاب ذوي الإعاقة قبل تزويد أولياء الأمور بها. اعتمادك يضيف توقيعك المحفوظ.</div><div class="ch">' +
+      [['pending', '⏳ بانتظار الاعتماد'], ['returned', '↩️ أُعيدت'], ['approved', '✅ معتمدة'], ['all', '📋 الكل']].map(function (c) { return '<button class="' + (f === c[0] ? 'on' : '') + '" data-rpf="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+      (L.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>الطالب</th><th>البرنامج / الصف</th><th>التقرير</th><th>رفعه</th><th>الحالة</th><th></th></tr>' + L.map(function (x) {
+        var url = window.MK_REPORTS ? MK_REPORTS.publicUrl(x.prog, x.key, x.pin, ((x.r.d.reportFiles || {})[x.key] || {}).ext || 'pdf') : '#';
+        var st = x.v.status === 'approved' ? chip('✅ معتمد — ' + E(x.v.decidedBy || ''), 'ok') : x.v.status === 'returned' ? chip('↩️ أُعيد', 'rv') + (x.v.note ? '<div style="font-size:11px;color:#9D174D">' + E(x.v.note) + '</div>' : '') : chip('⏳ بانتظار الاعتماد', 'wt');
+        return '<tr><td><b>' + E(x.r.s.name) + '</b></td><td>' + A.PROG[x.prog].short + ' · ' + A.GR[x.r.g] + '</td><td>' + E(RPN[x.key]) + '</td><td>' + E(x.v.by || '') + '<div style="font-size:11px;color:#7A6B93">' + E(x.v.at && x.v.at.length > 12 ? dt(x.v.at.slice(0, 10)) : x.v.at || '') + '</div></td><td>' + st + '</td><td style="white-space:nowrap"><a class="bt o" target="_blank" href="' + E(url) + '">👁️ عرض</a> ' + (x.v.status !== 'approved' ? '<button class="bt g" data-rpok="' + x.k + '">✅ اعتماد وتوقيع</button> ' : '') + (x.v.status === 'pending' ? '<button class="bt w" data-rpno="' + x.k + '">↩️ إعادة</button>' : '') + '</td></tr>';
+      }).join('') + '</table></div>' : '<div class="em">لا توجد تقارير في هذا التصنيف</div>') + '</div>';
+  }
+  async function repDecide(k, ok) {
+    var p = k.split(':'), note = '';
+    if (ok) { if (window.MKSign && !(await MKSign.ensure())) return; if (!confirm('اعتماد التقرير وإظهاره لولي الأمر مع توقيعك؟')) return; }
+    else { note = prompt('سبب الإعادة / الملاحظات للمعلم:'); if (!note || !note.trim()) return; }
+    try { await MAAK.json('rep_appr', { prog: p[0], pin: p[1], key: p[2], decision: ok ? 'approve' : 'return', note: note }); A.toast(ok ? '✅ اعتُمد التقرير وأصبح يظهر لولي الأمر' : '↩️ أُعيد التقرير للمعلم'); A.go(A.H.view); }
+    catch (e) { if (/توقيعك/.test(e.message) && window.MKSign) MKSign.open(); else A.toast('⚠️ ' + e.message); }
+  }
+
+  // ---------------- متابعة تنفيذ توزيع المنهج (الوكيل) ----------------
+  async function vCurrX(v) {
+    A = A || LeaderHub.api; css();
+    v.innerHTML = '<div class="cd em">⏳ جارٍ تجميع توزيعات المنهج...</div>';
+    var dir = []; try { dir = ((await MAAK.json('staff_dir')).staff || []).filter(function (s) { return (s.roles || []).indexOf('teacher') >= 0 && (s.programs || []).some(function (p) { return p === 'dumaj' || p === 'yaseer'; }); }); } catch (e) {}
+    var td = today(), rows = await Promise.all(dir.map(async function (s) {
+      var pg = (s.programs || []).filter(function (p) { return p === 'dumaj' || p === 'yaseer'; })[0], c = null;
+      try { c = await MAAK.json('get', { path: 'curriculum/' + pg + '/' + s.u + '.json' }); } catch (e) {}
+      var due = 0, done = 0, subs = 0, late = [];
+      (c && c.activeSubjects || []).forEach(function (k) { var sj = (c.subjects || {})[k]; if (!sj) return; subs++; [1, 2].forEach(function (t) { var W = SCHOOL_CAL.weeks(t).filter(function (w) { return w.n; }), arr = sj['weeks' + t] || []; W.forEach(function (w) { var x = arr[w.n - 1]; if (!x || !String(x.topic || '').trim() || w.to >= td) return; due++; if (x.done) done++; else if (late.length < 3) late.push(sj.name + ' — الأسبوع ' + w.n); }); }); });
+      return { s: s, pg: pg, has: !!(c && c.activeSubjects && c.activeSubjects.length), subs: subs, due: due, done: done, late: late };
+    }));
+    rows.sort(function (a, b) { return (a.due ? a.done / a.due : 1) - (b.due ? b.done / b.due : 1); });
+    var bar = function (p) { var c = p >= 80 ? '#16A34A' : p >= 50 ? '#D97706' : '#DC2626'; return '<div style="display:flex;align-items:center;gap:6px"><div style="flex:1;height:8px;background:#F1EBFA;border-radius:99px;overflow:hidden;min-width:80px"><span style="display:block;height:100%;width:' + p + '%;background:' + c + '"></span></div><b style="color:' + c + '">' + AR(p) + '٪</b></div>'; };
+    v.innerHTML = '<div class="cd"><h3>📅 متابعة تنفيذ توزيع المنهج <a class="bt o" href="curriculum-viewer.html">📘 عرض التوزيعات</a></h3><div style="font-size:12.5px;color:#6E5F82;margin:-4px 0 10px">حسب الدليل التنظيمي يتابع وكيل الشؤون التعليمية إنجاز المعلمين لتدريس المواد وفق الخطط الأسبوعية. يعلّم المعلم «✓ نُفّذ» على كل أسبوع في «توزيع المنهج»، والنسبة هنا للأسابيع التي انتهت.</div>' +
+      '<div style="overflow-x:auto"><table class="tb"><tr><th>المعلم</th><th>البرنامج</th><th>المواد</th><th>أسابيع انتهت</th><th>نُفّذ</th><th style="min-width:160px">نسبة التنفيذ</th><th>متأخر</th></tr>' + rows.map(function (x) {
+        var p = x.due ? Math.round(x.done * 100 / x.due) : 0;
+        return '<tr><td><b>' + E(x.s.name) + '</b></td><td>' + (A.PROG[x.pg] ? A.PROG[x.pg].short : '') + '</td><td>' + (x.has ? AR(x.subs) : chip('لا يوجد توزيع', 'wt')) + '</td><td>' + AR(x.due) + '</td><td>' + AR(x.done) + '</td><td>' + (x.due ? bar(p) : '—') + '</td><td style="font-size:11.5px;color:#9D174D">' + x.late.map(E).join('<br>') + '</td></tr>';
+      }).join('') + '</table></div></div>';
+  }
+
+  // ---------------- سجل الاعتمادات (للزيارات الإشرافية) ----------------
+  var KN = { plan: '📘 خطة تربوية', consent: '✍️ نماذج الموافقات', report: '📄 تقرير دوري' };
+  async function vALog(v) {
+    A = A || LeaderHub.api; css();
+    v.innerHTML = '<div class="cd em">⏳ جارٍ تجميع سجل الاعتمادات...</div>';
+    var L = []; try { L = (await MAAK.json('appr_log')).items || []; } catch (e) { v.innerHTML = '<div class="cd em">' + E(e.message) + '</div>'; return; }
+    var f = A.H.alf || 'all', pf = A.H.alp || 'all';
+    var X = L.filter(function (x) { return (f === 'all' || x.kind === f) && (pf === 'all' || x.prog === pf); });
+    X.sort(function (a, b) { var la = (a.steps.final || a.steps.supervisor || a.steps.teacher || {}).at || '', lb = (b.steps.final || b.steps.supervisor || b.steps.teacher || {}).at || ''; return String(lb).localeCompare(String(la)); });
+    var cell = function (x) { if (!x) return '<span style="color:#C9BDDD">—</span>'; if (x.skip) return '<small>لا يلزم</small>'; return (x.sig ? '<img src="' + E(x.sig) + '" alt="" style="max-height:24px;max-width:90px;display:block">' : '') + '<b style="font-size:12px">' + E(String(x.name || '').replace(/ \(الدعم الفني\)$/, '')) + '</b><div style="font-size:11px;color:#7A6B93">' + E(x.at ? dt(String(x.at).slice(0, 10)) : '') + '</div>'; };
+    var subjL = function (x) { return x.kind === 'plan' ? E(A.subjName(x.prog, x.subj)[0]) : x.kind === 'report' ? E(RPN[x.subj] || x.subj) : '6 نماذج'; };
+    A.H.alogRows = X;
+    v.innerHTML = '<div class="cd"><h3>🗂️ سجل الاعتمادات <button class="bt" data-alprint="1">🖨️ طباعة السجل</button></h3><div style="font-size:12.5px;color:#6E5F82;margin:-4px 0 10px">كل اعتماد في المنصة بمن اعتمده ومتى وتوقيعه — جاهز للعرض في الزيارات الإشرافية.</div><div class="ch">' +
+      [['all', '📋 الكل'], ['plan', KN.plan], ['consent', KN.consent], ['report', KN.report]].map(function (c) { return '<button class="' + (f === c[0] ? 'on' : '') + '" data-alf="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '<span style="width:12px"></span>' +
+      [['all', 'البرنامجان'], ['yaseer', '🎯 يسير'], ['dumaj', '🧩 الدمج']].map(function (c) { return '<button class="' + (pf === c[0] ? 'on' : '') + '" data-alp="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+      (X.length ? '<div style="overflow-x:auto"><table class="tb" id="alog-t"><tr><th>النوع</th><th>الطالب</th><th>المادة / البند</th><th>المعلم</th><th>مشرف البرنامج</th><th>الاعتماد النهائي</th></tr>' + X.map(function (x) {
+        return '<tr><td>' + KN[x.kind] + '</td><td><b>' + E(x.student) + '</b><div style="font-size:11px;color:#7A6B93">' + (A.PROG[x.prog] ? A.PROG[x.prog].short : '') + '</div></td><td>' + subjL(x) + '</td><td>' + cell(x.steps.teacher) + '</td><td>' + (x.kind === 'report' ? '<small>—</small>' : cell(x.steps.supervisor)) + '</td><td>' + cell(x.steps.final) + (x.steps.final && x.steps.final.role ? '<div style="font-size:10.5px;color:#6B4C9A">' + (x.steps.final.role === 'principal' ? 'مدير المدرسة' : 'وكيل الشؤون التعليمية') + '</div>' : '') + '</td></tr>';
+      }).join('') + '</table></div>' : '<div class="em">لا توجد اعتمادات مسجلة بعد</div>') + '</div>';
+  }
+
   // ---------------- ربط الأحداث ----------------
   document.addEventListener('change', function (e) {
     var t = e.target; if (!t || !A) return;
@@ -244,8 +311,14 @@
   });
   document.addEventListener('input', function (e) { var t = e.target; if (t && t.id === 'cs-q') { A.H.csq = t.value; var pos = t.selectionStart; A.go('cases'); var i = document.getElementById('cs-q'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } } });
   document.addEventListener('click', function (e) {
-    if (!A) return; var b = e.target.closest && e.target.closest('button'); if (!b) return; var d = b.dataset;
+    A = A || (window.LeaderHub && LeaderHub.api); if (!A) return; var b = e.target.closest && e.target.closest('button'); if (!b) return; var d = b.dataset;
     if (d.repf) { A.H.repF = d.repf; return A.go('rep'); }
+    if (d.rpf) { A.H.rpf = d.rpf; return A.go(A.H.view); }
+    if (d.rpok) return repDecide(d.rpok, true);
+    if (d.rpno) return repDecide(d.rpno, false);
+    if (d.alf) { A.H.alf = d.alf; return A.go(A.H.view); }
+    if (d.alp) { A.H.alp = d.alp; return A.go(A.H.view); }
+    if (d.alprint) { var t = document.getElementById('alog-t'); if (t) printWin('سجل الاعتمادات', '<h2>سجل الاعتمادات — قسم ذوي الإعاقة</h2>' + t.outerHTML.replace(/class="tb"/, '')); return; }
     if (d.rff) { A.H.rff = d.rff; return A.go('refs'); }
     if (d.ttf) { A.H.ttF = d.ttf; return A.go('tt'); }
     if (d.ttprint) return printTT();
@@ -271,22 +344,24 @@
       common.nav = [
         { group: 'الرئيسية', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }] },
         { group: 'التوجيه والإرشاد', items: [{ id: 'rep', icon: '🧠', label: 'التقارير النفسية والطبية' }, { id: 'cases', icon: '📝', label: 'سجل الإرشاد ودراسة الحالة' }, { id: 'refs', icon: '🔁', label: 'الإحالات' }, { id: 'att', icon: '🚸', label: 'متابعة الغياب' }] },
-        { group: 'الاطلاع', items: [{ id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
-        { group: 'التقارير', items: [{ id: 'creport', icon: '📊', label: 'تقرير أعمال التوجيه' }] }];
-      common.views = { overview: vOverC, rep: function (v) { vReports(v, true); }, cases: vCases, refs: vRefs, att: function (v) { vAtt(v, { counsel: true }); }, creport: vCReport };
+        { group: 'الاطلاع', items: [{ id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'team', icon: '📝', label: 'محاضر فريق التربية الخاصة', href: 'team.html' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
+        { group: 'التقارير', items: [{ id: 'creport', icon: '📊', label: 'تقرير أعمال التوجيه' }, { id: 'alog', icon: '🗂️', label: 'سجل الاعتمادات' }] }];
+      common.views = { overview: vOverC, rep: function (v) { vReports(v, true); }, cases: vCases, refs: vRefs, att: function (v) { vAtt(v, { counsel: true }); }, creport: vCReport, alog: vALog };
       common.stuExtra = function (r, el) { el.innerHTML = '<h4>🧠 التوجيه والإرشاد</h4><div class="row"><b>التقرير النفسي:</b> ' + repCell(r, 'psych', true) + '<span style="margin-inline-start:auto"></span><b>الطبي:</b> ' + repCell(r, 'medical', true) + '</div><div class="ms"><button class="bt" data-cs="' + stuKey(r) + '">📝 سجل الإرشاد</button><button class="bt o" data-csref="' + stuKey(r) + '">🔁 إحالة</button></div>'; };
     } else {
       common.nav = [
         { group: 'الرئيسية', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }] },
-        { group: 'الشؤون التعليمية', items: [{ id: 'att', icon: '🚸', label: 'الحضور والغياب' }, { id: 'tt', icon: '📅', label: 'الجداول الدراسية' }, { id: 'tch', icon: '👨‍🏫', label: 'المعلمون والإسناد' }, { id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
+        { group: 'الشؤون التعليمية', items: [{ id: 'plans', icon: '📘', label: 'الخطط التربوية والاعتماد', badge: 'mine' }, { id: 'reps', icon: '📄', label: 'اعتماد التقارير الدورية' }, { id: 'currx', icon: '📅', label: 'متابعة تنفيذ توزيع المنهج' }, { id: 'att', icon: '🚸', label: 'الحضور والغياب' }, { id: 'tt', icon: '🗓️', label: 'الجداول الدراسية' }, { id: 'tch', icon: '👨‍🏫', label: 'المعلمون والإسناد' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
+        { group: 'فريق التربية الخاصة', items: [{ id: 'team', icon: '📝', label: 'محاضر الاجتماعات', href: 'team.html' }, { id: 'alog', icon: '🗂️', label: 'سجل الاعتمادات' }] },
         { group: 'الاطلاع', items: [{ id: 'kpi', icon: '📈', label: 'المؤشرات وملف الزيارة', href: 'dashboard.html' }, { id: 'cur', icon: '📚', label: 'المناهج', href: 'curriculum-viewer.html' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
         { group: 'التقارير', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }] }];
-      common.views = { overview: vOverD, att: function (v) { vAtt(v, {}); }, tt: vTT, tch: vTeachers };
+      common.views = { overview: vOverD, att: function (v) { vAtt(v, {}); }, tt: vTT, tch: vTeachers, reps: vReps, currx: vCurrX, alog: vALog };
       common.stuExtra = function (r, el) { el.innerHTML = '<h4>🧠 التقارير</h4><div class="row"><b>التقرير النفسي:</b> ' + repCell(r, 'psych', false) + '<span style="margin-inline-start:auto"></span><b>الطبي:</b> ' + repCell(r, 'medical', false) + '</div>'; };
     }
     A = LeaderHub.api;
     LeaderHub.mount(common);
+    var hv = location.hash.slice(1); if (hv && common.views[hv]) { var iv = setInterval(function () { if (A.H.loaded) { clearInterval(iv); A.go(hv); } }, 300); }
     if (role === 'counselor') loadIdx().then(function () { if (A.H.loaded) A.go(A.H.view); });
   }
-  window.StaffHub = { start: start };
+  window.StaffHub = { start: start, views: { alog: vALog, reps: vReps, currx: vCurrX } };
 })();

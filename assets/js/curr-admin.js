@@ -39,6 +39,8 @@
   }
   async function load() {
     var box = $('#curOut'); box.innerHTML = '⏳ جارٍ فحص توزيع المنهج لكل معلم…';
+    // أي معلم جديد في حسابات الموظفين يُضاف للقائمة تلقائياً
+    try { var dir = await MAAK.json('staff_dir'); (dir.staff || []).forEach(function (s) { if ((s.roles || []).indexOf('teacher') < 0) return; var pg = (s.programs || []).filter(function (p) { return p === 'dumaj' || p === 'yaseer'; })[0]; if (!pg) return; var ex = T.filter(function (t) { return t[0] === s.u; })[0]; if (ex) ex[2] = s.name; else T.push([s.u, pg, s.name]); }); } catch (e) {}
     var ctx = { asg: (await getJ('teacher-assignments.json')) || {}, tt: {} };
     var g = await Promise.all(Object.keys(DJG).map(function (x) { return tt('dumaj_timetable_' + x); })); Object.keys(DJG).forEach(function (x, i) { ctx.tt[x] = g[i]; });
     ST.rows = await Promise.all(T.map(async function (t) { var cur = await getJ('curriculum/' + t[1] + '/' + t[0] + '.json'); return { u: t[0], prog: t[1], name: t[2], cur: cur, n: filled(cur), p: await planFor(t[0], t[1], ctx) }; }));

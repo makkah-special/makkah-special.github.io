@@ -1086,7 +1086,9 @@ async function openDumajDash() {
 <script src="assets/js/consents.js"></script>
 <script src="assets/js/my-sign.js"></script>
 <script src="assets/js/plan-appr.js"></script>
+<script src="assets/js/report-types.js"></script>
 <script src="assets/js/leader-hub.js"></script>
+<script src="assets/js/staff-hub.js"></script>
 <script>
 LeaderHub.auto({ role: 'principal', icon: '🏫', when: '#content', after: '.topbar',
   hide: ['header', '#content'], paneSel: '.tab-pane', panePrefix: 'tab-',
@@ -1096,8 +1098,10 @@ LeaderHub.auto({ role: 'principal', icon: '🏫', when: '#content', after: '.top
   nav: [
     { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط والاعتماد', badge: 'mine' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }, { id: 'kpi', icon: '📊', label: 'المؤشرات وملف الزيارة', href: 'dashboard.html' }] },
     { group: 'الإدارة المدرسية', items: [{ id: 'l-att', icon: '🗓️', label: 'الحضور', legacy: 'attendance' }, { id: 'l-tt', icon: '📅', label: 'الجداول', legacy: 'timetable' }, { id: 'l-port', icon: '🧾', label: 'الإقرارات', legacy: 'portfolio' }] },
+    { group: 'فريق التربية الخاصة', items: [{ id: 'reps', icon: '📄', label: 'التقارير الدورية' }, { id: 'team', icon: '📝', label: 'محاضر الاجتماعات', href: 'team.html' }, { id: 'alog', icon: '🗂️', label: 'سجل الاعتمادات' }] },
     { group: 'التقارير والإعدادات', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }, { id: 'l-set', icon: '⚙️', label: 'الإشعارات والإعدادات', legacy: 'settings' }] }
-  ] });
+  ],
+  views: window.StaffHub ? { reps: StaffHub.views.reps, alog: StaffHub.views.alog } : {} });
 </script>
 <script>
 (function(){function on(){var t=document.getElementById('tab-attendance');if(!t||!t.offsetParent)return;document.body.classList.add('mk-pr-att');var n=t;while(n&&n!==document.body){var p=n.parentElement;if(!p)break;for(var c of p.children){if(c!==n&&c.tagName!=='SCRIPT'&&c.tagName!=='STYLE')c.classList.add('mk-pr-hide');}n=p;}}

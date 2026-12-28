@@ -550,6 +550,7 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
       <button class="tab-btn" id="admin-tab-btn" style="display:none;" onclick="openMainTab('admin',this);mountProgramAdmin()">⚙️ إدارة البرنامج</button>
       <button class="tab-btn" id="kpi-tab-btn" style="display:none;" onclick="location.href='dashboard.html'">📊 المؤشرات وملف الزيارة ↗</button>
       <button class="tab-btn" onclick="openMainTab('booking',this)">🗓️ مواعيد أولياء الأمور</button>
+      <button class="tab-btn" onclick="location.href='team.html'">📝 محاضر الفريق ↗</button>
       <button class="tab-btn" onclick="openMainTab('account',this)">🔐 حسابي</button>
     </div>
 
@@ -1674,7 +1675,7 @@ async function renderTypedReports() {
     const f = found[t.key];
     return `<div class="file-row">
       <div class="file-left"><div class="file-icon" style="background:${t.bg}">${t.icon}</div>
-        <div><div class="file-name">${t.label}</div><div class="file-type">${f ? '✅ مرفوع' + (f.date ? ' — ' + escHtml(f.date) : '') + (f.by ? ' — ' + escHtml(f.by) : '') : '— لم يُرفع بعد'}</div></div></div>
+        <div><div class="file-name">${t.label}</div><div class="file-type">${f ? '✅ مرفوع' + (f.date ? ' — ' + escHtml(f.date) : '') + (f.by ? ' — ' + escHtml(f.by) : '') : '— لم يُرفع بعد'}</div>${f && f.status === 'pending' ? '<div class="file-type" style="color:#B45309;font-weight:800">⏳ بانتظار اعتماد وكيل الشؤون التعليمية — لا يظهر لولي الأمر قبل الاعتماد</div>' : f && f.status === 'returned' ? '<div class="file-type" style="color:#B91C1C;font-weight:800">↩️ أُعيد للتعديل' + (f.note ? ': ' + escHtml(f.note) : '') + '</div>' : f && f.status === 'approved' ? '<div class="file-type" style="color:#15803D;font-weight:800">✔ اعتمده ' + escHtml((f.appr && f.appr.name) || 'الوكيل') + ' — يظهر لولي الأمر</div>' : ''}</div></div>
       <div style="display:flex;gap:6px;flex-wrap:wrap">
         ${f ? `<a href="${f.url}" target="_blank" class="btn-sm btn-sm-outline">👁️ عرض</a>` : ''}
         <label class="btn-sm btn-sm-primary" style="cursor:pointer">📤 ${f ? 'استبدال' : 'رفع'}<input type="file" accept=".pdf,.doc,.docx,.jpg,.png" style="display:none" onchange="uploadTypedReport('${t.key}', this)"></label>
@@ -2239,13 +2240,15 @@ function normCurrSubj(subj) { return window.SCHOOL_CAL ? SCHOOL_CAL.normCurr(sub
 function currTermRows(subj, t, mode) {
   const W = SCHOOL_CAL.weeks(t), arr = subj['weeks' + t] || [];
   return W.map(w => {
-    if (!w.n) return `<tr class="curr-hol"><td colspan="${mode === 'print' ? 4 : 4}">🌴 ${escHtml(w.holiday)} <span>${SCHOOL_CAL.rangeText(w.from, w.to)}</span></td></tr>`;
+    if (!w.n) return `<tr class="curr-hol"><td colspan="${mode === 'print' ? 5 : 5}">🌴 ${escHtml(w.holiday)} <span>${SCHOOL_CAL.rangeText(w.from, w.to)}</span></td></tr>`;
     const i = w.n - 1, v = arr[i] || {};
     const date = `<div class="curr-dt">${SCHOOL_CAL.rangeText(w.from, w.to)}</div><div class="curr-dg">${SCHOOL_CAL.rangeTextG(w.from, w.to)}</div>${w.exams ? '<div class="curr-tag">📝 الاختبارات</div>' : ''}${w.holiday ? `<div class="curr-tag">🌴 ${escHtml(w.holiday)}</div>` : ''}`;
-    if (mode === 'print') return `<tr><td class="wk">الأسبوع ${w.n}</td><td class="dt">${date}</td><td>${escHtml(v.topic || '')}</td><td>${escHtml(v.notes || '')}</td></tr>`;
+    if (mode === 'print') return `<tr><td class="wk">الأسبوع ${w.n}</td><td class="dt">${date}</td><td>${escHtml(v.topic || '')}</td><td>${escHtml(v.notes || '')}</td><td style="text-align:center">${v.done ? '✔' : ''}</td></tr>`;
+    const past = w.to < new Date().toISOString().slice(0, 10);
     return `<tr><td class="curr-week-num">الأسبوع ${w.n}</td><td class="curr-date">${date}</td>
       <td><input type="text" class="curr-input" data-subj="${mode}" data-term="${t}" data-week="${i}" data-field="topic" value="${escHtml(v.topic || '')}" placeholder="${w.exams ? 'مراجعة واختبارات...' : 'موضوع/درس هذا الأسبوع...'}"></td>
-      <td><input type="text" class="curr-input" data-subj="${mode}" data-term="${t}" data-week="${i}" data-field="notes" value="${escHtml(v.notes || '')}" placeholder="ملاحظات..."></td></tr>`;
+      <td><input type="text" class="curr-input" data-subj="${mode}" data-term="${t}" data-week="${i}" data-field="notes" value="${escHtml(v.notes || '')}" placeholder="ملاحظات..."></td>
+      <td style="text-align:center;white-space:nowrap"><label style="cursor:pointer;font-size:.78rem;font-weight:800;color:${v.done ? '#15803D' : past ? '#B45309' : 'var(--muted)'}"><input type="checkbox" class="curr-done" data-subj="${mode}" data-term="${t}" data-week="${i}" ${v.done ? 'checked' : ''}> ${v.done ? 'نُفّذ' : past ? 'لم يُعلَّم' : 'نُفّذ'}</label></td></tr>`;
   }).join('');
 }
 
@@ -2303,7 +2306,7 @@ async function renderCurriculumTab() {
         ${[1, 2].filter(t => !CURR_TERM || t === CURR_TERM).map(t => { const T = SCHOOL_CAL.TERMS[t - 1]; return `
         <div class="curr-term t${t}">${t === 1 ? '🍂' : '🌱'} ${T.name} — ${SCHOOL_CAL.rangeText(T.start, T.end)} <span>(${SCHOOL_CAL.weeks(t).filter(w => w.n).length} أسبوعاً)</span></div>
         <table class="curr-table">
-          <thead><tr><th style="width:80px;">الأسبوع</th><th style="width:130px;">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead>
+          <thead><tr><th style="width:80px;">الأسبوع</th><th style="width:130px;">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th><th style="width:90px;">التنفيذ</th></tr></thead>
           <tbody>${currTermRows(subj, t, key)}</tbody>
         </table>`; }).join('')}
       </div>
@@ -2329,6 +2332,12 @@ function collectCurriculumInputs() {
     const field = inp.dataset.field;
     const arr = myCurriculum.subjects[subj] && myCurriculum.subjects[subj]['weeks' + (inp.dataset.term || '1')];
     if (arr && arr[week]) arr[week][field] = inp.value;
+  });
+  document.querySelectorAll('.curr-done').forEach(cb => {
+    const arr = myCurriculum.subjects[cb.dataset.subj] && myCurriculum.subjects[cb.dataset.subj]['weeks' + (cb.dataset.term || '1')];
+    const w = arr && arr[+cb.dataset.week]; if (!w) return;
+    if (cb.checked && !w.done) w.doneAt = new Date().toISOString();
+    w.done = cb.checked; if (!cb.checked) delete w.doneAt;
   });
 }
 
@@ -2372,7 +2381,7 @@ function printCurriculum() {
       <h2>📘 ${escHtml(subj.name)}</h2>
       ${[1, 2].filter(t => !CURR_TERM || t === CURR_TERM).map(t => `<h3>${SCHOOL_CAL.TERMS[t - 1].name} — ${SCHOOL_CAL.rangeText(SCHOOL_CAL.TERMS[t - 1].start, SCHOOL_CAL.TERMS[t - 1].end)}</h3>
       <table>
-        <thead><tr><th style="width:70px;">الأسبوع</th><th style="width:120px;">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th></tr></thead>
+        <thead><tr><th style="width:70px;">الأسبوع</th><th style="width:120px;">التاريخ</th><th>الموضوع / الدرس</th><th>ملاحظات</th><th style="width:50px;">التنفيذ</th></tr></thead>
         <tbody>${currTermRows(normCurrSubj(subj), t, 'print')}</tbody>
       </table>`).join('')}`;
   }).join('');
