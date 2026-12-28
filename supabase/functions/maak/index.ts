@@ -19,7 +19,7 @@ const ORIGINS = (Deno.env.get("MAAK_ORIGINS") || "https://makkah-special.github.
 
 const ACCOUNTS = "_secure/accounts.json";
 const PROGRAMS = ["dumaj", "yaseer"] as const;
-const STAFF_ROLES = ["admin", "principal", "section_head", "general_supervisor", "supervisor_dumaj", "supervisor_yaseer", "teacher"];
+const STAFF_ROLES = ["admin", "principal", "section_head", "general_supervisor", "supervisor_dumaj", "supervisor_yaseer", "teacher", "counselor", "deputy"];
 const LEADERS = ["admin", "principal", "section_head", "general_supervisor"];
 const TABLES = ["signatures", "teacher_portfolios", "dumaj_students", "yaseer_students", "classes"];
 // ملفات يقرأها أي زائر بدون دخول
@@ -81,6 +81,7 @@ async function pushSend(sub: any, payload: unknown): Promise<number> {
 const CFORMS = ["enroll", "assess", "iep", "homework", "activities", "photo"];
 const caprPath = (p: string, pin: string) => `_secure/consent-appr/${p}/${pin}.json`;
 const CAPR_IDX = "_secure/consent-appr/index.json";
+const CS_IDX = "_secure/counsel/index.json";
 async function caprState(p: string, pin: string) {
   const C: any = (await sGetJSON(`${p}/consents/consent-${pin}.json`)) || {}; const F = C.forms || {};
   const A: any = (await sGetJSON(caprPath(p, pin))) || { forms: {} }; A.forms = A.forms || {};
@@ -125,7 +126,7 @@ async function notifItems(tok: Tok): Promise<any[]> {
       const t = Date.parse((x && x.date) || ""); if (t && nowMs - t < 10 * day && x.by === "teacher") add("ws:" + k + ":" + key + ":" + x.date, "📝", "صحّح المعلم ورقة عمل" + (x.pct != null ? " — النتيجة " + x.pct + "٪" : ""), "أوراق العمل", x.date, { tab: "ws" });
     }
   } else {
-    const lead = tok.r.includes("admin") || tok.r.some((r) => ["principal", "section_head", "general_supervisor"].includes(r));
+    const lead = tok.r.includes("admin") || tok.r.some((r) => ["principal", "section_head", "general_supervisor", "counselor", "deputy"].includes(r));
     const progs = lead ? [...PROGRAMS] : PROGRAMS.filter((p) => (tok.pr || []).includes(p));
     const isTeacher = tok.r.includes("teacher"), mine = isTeacher ? await teacherKeys(tok.u || "") : null;
     for (const p of progs) {
@@ -398,6 +399,10 @@ async function canWrite(tok: Tok | null, path: string): Promise<boolean> {
     if (sup.some((p) => path.startsWith(p + "/"))) return true;
     if (sup.includes("yaseer") && /^[a-z0-9]+-\d+\.[a-z0-9]+$/i.test(path)) return true;
   }
+  // الموجه الطلابي: يرفع التقارير النفسية والطبية لطلاب البرنامجين (الفهرس يُحدَّث عبر cs_repidx)
+  if (has(tok, "counselor") && /^(dumaj\/)?(psych|medical)-[\w-]+\.(pdf|docx|doc|jpg|jpeg|png)$/i.test(path)) return true;
+  // وكيل الشؤون التعليمية: طلب تعديل على الخطط التربوية (يعود للمعلم)
+  if (has(tok, "deputy") && /^(dumaj|yaseer)\/revisions\/revision-[\w-]+\.json$/.test(path)) return true;
   // اضطرابات النطق واللغة: معلم البرنامج يعمل على مجلد speech/ كاملاً
   if (has(tok, "teacher") && (tok.pr || []).includes("speech") && path.startsWith("speech/")) return true;
   if (has(tok, "teacher")) {
@@ -1095,6 +1100,44 @@ async function handle(req: Request): Promise<Response> {
         st.A.principal = { by: tok.u, name: caprName(tok, has(tok, "principal")), at: new Date().toISOString() }; await sPutJSON(caprPath(p, pin), st.A); await caprSync(p, pin); done++;
       }
       return J(req, { ok: true, done, skipped });
+    }
+    // ---------------- الموجه الطلابي: سجل الإرشاد والإحالات (سري: الموجه والمدير ومدير المنصة)
+    case "cs_list": case "cs_get": case "cs_save": case "cs_del": case "cs_repidx": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const canR = has(tok, "counselor", "principal"), canW = has(tok, "counselor");
+      if (!canR) return J(req, { error: "هذا السجل خاص بالموجه الطلابي ومدير المدرسة" }, 403);
+      if (a === "cs_list") return J(req, { items: (await sGetJSON(CS_IDX)) || {}, can: { write: canW } });
+      const p = String(b.prog || ""), pin = String(b.pin || "").replace(/[^\w-]/g, "");
+      if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "بيانات غير مكتملة" }, 400);
+      if (a === "cs_repidx") {
+        if (!canW) return J(req, { error: "غير مصرح" }, 403);
+        const key = String(b.key || ""); if (!["psych", "medical"].includes(key)) return J(req, { error: "نوع غير مسموح" }, 400);
+        const dp = `${p}/data/student-${pin}.json`, d: any = (await sGetJSON(dp)) || {}; if (!d.pin && !d.name) return J(req, { error: "الطالب غير موجود" }, 404);
+        d.reportFiles = { ...(d.reportFiles || {}) };
+        if (b.val && typeof b.val === "object") d.reportFiles[key] = { ext: String(b.val.ext || "pdf").slice(0, 5), name: String(b.val.name || "").slice(0, 160), date: String(b.val.date || "").slice(0, 40), by: tok.n || tok.u }; else delete d.reportFiles[key];
+        await sPutJSON(dp, d); return J(req, { ok: true, reportFiles: d.reportFiles });
+      }
+      const cp = `_secure/counsel/${p}-${pin}.json`, C: any = (await sGetJSON(cp)) || { sessions: [], refs: [] };
+      if (a === "cs_get") return J(req, { ...C, can: { write: canW } });
+      if (!canW) return J(req, { error: "التعديل للموجه الطلابي فقط" }, 403);
+      const kind = b.kind === "ref" ? "refs" : "sessions", L: any[] = Array.isArray(C[kind]) ? C[kind] : (C[kind] = []);
+      if (a === "cs_del") { C[kind] = L.filter((x) => x.id !== b.id); }
+      else {
+        const it: any = b.item && typeof b.item === "object" ? b.item : {}, clean: any = {};
+        const F = kind === "refs" ? ["date", "to", "reason", "status", "note"] : ["date", "type", "topic", "notes", "rec", "follow", "attend"];
+        for (const k of F) if (it[k] != null) clean[k] = String(it[k]).slice(0, 4000);
+        const at = new Date().toISOString(), i = L.findIndex((x) => x.id === it.id);
+        if (i >= 0) L[i] = { ...L[i], ...clean, editedAt: at, editedBy: tok.n || tok.u };
+        else L.unshift({ id: rand(6), ...clean, by: tok.n || tok.u, at });
+      }
+      C.name = String(b.name || C.name || ""); C.updatedAt = new Date().toISOString();
+      await sPutJSON(cp, C);
+      const I: any = (await sGetJSON(CS_IDX)) || {}, today = new Date().toISOString().slice(0, 10);
+      const S = C.sessions || [], RF = C.refs || [];
+      I[p + ":" + pin] = { name: C.name, s: S.length, r: RF.length, open: RF.filter((x: any) => x.status !== "report").length, last: S[0] ? S[0].date || "" : "", follow: S.map((x: any) => x.follow || "").filter((x: string) => x && x >= today).sort()[0] || "" };
+      if (!S.length && !RF.length) delete I[p + ":" + pin];
+      await sPutJSON(CS_IDX, I);
+      return J(req, { ok: true, ...C, can: { write: true } });
     }
     case "capr_list": {
       if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
