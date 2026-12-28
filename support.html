@@ -429,6 +429,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     var f = this.files && this.files[0]; if (!f) return;
     var out = $('#impOut'); out.innerHTML = '⏳ جارٍ قراءة الملف…';
     var R; try { R = JSON.parse(await f.text()); } catch (e) { out.innerHTML = '<div class="note r">❌ الملف غير صالح</div>'; return; }
+    if (R && R.type === 'maak-pack' && window.MKPack) { this.value = ''; return MKPack.show(R, out); }
     if (!R || R.type !== 'maak-roster' || !PN[R.program] || !Array.isArray(R.students) || !R.students.length) { out.innerHTML = '<div class="note r">❌ هذا ليس ملف كشف طلاب لمنصة مَعَاك</div>'; return; }
     var P = R.program, cfg = (await getJ('admin-' + P + '-config.json')) || {}; cfg.students = Array.isArray(cfg.students) ? cfg.students : [];
     var arch = Array.isArray(cfg.archived) ? cfg.archived : [];
@@ -487,5 +488,6 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
 })();
 </script>
 <script src="assets/js/roster.js"></script>
+<script src="assets/js/maak-pack.js"></script>
 </body>
 </html>
