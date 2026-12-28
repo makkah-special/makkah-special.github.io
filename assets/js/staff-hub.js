@@ -1,0 +1,292 @@
+/* ============================================================
+   لوحتا الموجه الطلابي ووكيل الشؤون التعليمية — مبنيتان على LeaderHub
+   الموجه الطلابي: التقارير النفسية والطبية (رفع/استبدال)، سجل الإرشاد ودراسة الحالة، الإحالات وخطاب الإحالة،
+                   متابعة الغياب، تقرير أعمال التوجيه. السجل سري (الموجه + مدير المدرسة فقط).
+   الوكيل: الحضور والغياب، الجداول الدراسية، المعلمون والإسناد، الخطط (مع طلب تعديل)، المؤشرات، المناهج، التقارير.
+   ============================================================ */
+(function () {
+  'use strict';
+  var A = null; // LeaderHub.api
+  var E = function (s) { return A.E(s); }, AR = function (v) { return A.AR(v); };
+  var PN = { yaseer: 'يسير التعليمي', dumaj: 'الدمج الفكري' };
+  var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+  var TT_NAMES = { suhaimy: 'محمد السهيمي', alqarni: 'زين العابدين القرني', alghamdi: 'علي الغامدي', almalki: 'علي المالكي', alyani: 'حسن العلياني', husain: 'حسين الكبيشي', saad: 'سعد الزهراني', rami: 'رامي المالكي' };
+  var REP = { psych: ['🧠', 'التقرير النفسي الموحد'], medical: ['🏥', 'التقرير الطبي'] };
+  var S_TYPES = ['جلسة إرشاد فردي', 'جلسة إرشاد جماعي', 'دراسة حالة', 'لقاء ولي الأمر', 'متابعة غياب', 'متابعة سلوك', 'متابعة تحصيل', 'تعزيز وتحفيز', 'أخرى'];
+  var R_TO = ['وحدة القياس والتشخيص', 'أخصائي النطق والتخاطب', 'الوحدة الصحية / طبيب', 'الأخصائي النفسي', 'الضمان / الخدمات الاجتماعية', 'أخرى'];
+  var R_ST = { sent: ['📤', 'أُرسلت', 'wt'], done: ['🧪', 'تم الفحص', 'wt'], report: ['✅', 'وصل التقرير', 'ok'] };
+  var CS = { idx: {}, can: false, loaded: false };
+
+  function today() { return new Date().toISOString().slice(0, 10); }
+  function sess() { return (window.MAAK && MAAK.session()) || {}; }
+  function me() { var s = sess(); return (s.user && s.user.name) || ''; }
+  function rowsOf(p) { return A.H.rows.filter(function (r) { return !p || r.prog === p; }); }
+  function stuKey(r) { return r.prog + ':' + r.s.pin; }
+  function byKey(k) { var p = k.split(':'); return A.H.rows.filter(function (r) { return r.prog === p[0] && String(r.s.pin) === p[1]; })[0]; }
+  function chip(t, c) { return '<span class="pl ' + (c || 'no') + '">' + t + '</span>'; }
+  function kp(ic, l, v, sub, col) { return '<div class="k"><i>' + ic + '</i><small>' + l + '</small><b style="color:' + (col || '#2E2148') + '">' + v + '</b><small>' + (sub || '') + '</small></div>'; }
+  function dt(d) { if (!d) return ''; try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d + (d.length === 10 ? 'T12:00:00' : ''))); } catch (e) { return d; } }
+  function opt(L, v) { return L.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + E(x) + '</option>'; }).join(''); }
+  var FCSS = '#lh .fm,#lh-md .fm{display:grid;grid-template-columns:1fr 1fr;gap:8px}#lh-md .fm label{font-size:12px;font-weight:800;color:#6E5F82;display:flex;flex-direction:column;gap:4px}#lh-md .fm .w{grid-column:1/-1}#lh-md .fm input,#lh-md .fm select,#lh-md .fm textarea{font:600 14px Tajawal,Cairo,sans-serif;border:1.5px solid #E6DDF3;border-radius:10px;padding:8px 10px;background:#fff}#lh-md .fm textarea{min-height:70px;resize:vertical}#lh-md .it{border:1px solid #EEE7F8;border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#FCFBFE}#lh-md .it b{font-size:13.5px}#lh-md .it p{margin:4px 0 0;font-size:13px;white-space:pre-wrap;color:#3F2E63}#lh-md .it small{color:#7A6B93}#lh .sel{font:700 13px Tajawal,Cairo,sans-serif;border:1.5px solid #E6DDF3;border-radius:10px;padding:6px 10px;background:#fff}#lh .ttb td,#lh .ttb th{text-align:center;font-size:12px}#lh .ttb td small{display:block;color:#7A6B93}@media(max-width:700px){#lh-md .fm{grid-template-columns:1fr}}';
+  function css() { if (document.getElementById('sh-css')) return; var s = document.createElement('style'); s.id = 'sh-css'; s.textContent = FCSS; document.head.appendChild(s); }
+
+  // ---------------- التقارير النفسية والطبية ----------------
+  function repOf(r, k) { return (r.d && r.d.reportFiles && r.d.reportFiles[k]) || null; }
+  function repCell(r, k, canUp) {
+    var f = repOf(r, k), id = stuKey(r) + ':' + k;
+    var view = f ? '<a class="bt o" target="_blank" href="' + E(window.MK_REPORTS ? MK_REPORTS.publicUrl(r.prog, k, r.s.pin, f.ext || 'pdf') : '#') + '">👁️</a> ' : '';
+    var up = canUp ? '<label class="bt' + (f ? ' o' : '') + '" style="cursor:pointer">📤 ' + (f ? 'استبدال' : 'رفع') + '<input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" data-up="' + id + '" style="display:none"></label>' : '';
+    return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + (f ? chip('✅ ' + E(f.date || 'مرفوع'), 'ok') : chip('— لم يُرفع', 'no')) + view + up + '</div>' + (f && f.by ? '<div style="font-size:11px;color:#7A6B93;margin-top:2px">' + E(f.by) + '</div>' : '');
+  }
+  function vReports(v, canUp) {
+    var f = A.H.repF || 'all', L = rowsOf().filter(function (r) { return f === 'all' || (f === 'none' ? !repOf(r, 'psych') : r.prog === f); });
+    var n = rowsOf().filter(function (r) { return repOf(r, 'psych'); }).length;
+    v.innerHTML = '<div class="kp">' + kp('🎓', 'الطلاب', AR(rowsOf().length)) + kp('🧠', 'لديهم تقرير نفسي', AR(n), 'من ' + AR(rowsOf().length), '#15803D') + kp('⚠️', 'بدون تقرير نفسي', AR(rowsOf().length - n), 'يحتاج متابعة', '#B45309') + kp('🏥', 'تقارير طبية', AR(rowsOf().filter(function (r) { return repOf(r, 'medical'); }).length)) + '</div>' +
+      '<div class="cd"><h3>🧠 التقارير النفسية والطبية' + (canUp ? '<small style="font-weight:600;color:#7A6B93;font-size:12px">ما ترفعه يظهر للمعلم والمشرفين وولي الأمر في ملف الطالب</small>' : '') + '</h3><div class="ch">' +
+      [['all', 'الكل'], ['yaseer', '🎯 يسير'], ['dumaj', '🧩 الدمج'], ['none', '⚠️ بدون تقرير نفسي']].map(function (c) { return '<button class="' + (f === c[0] ? 'on' : '') + '" data-repf="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+      '<div style="overflow-x:auto"><table class="tb"><tr><th>الطالب</th><th>البرنامج / الصف</th><th>🧠 التقرير النفسي</th><th>🏥 التقرير الطبي</th></tr>' +
+      L.map(function (r) { return '<tr><td><button class="bt o" data-stu="' + stuKey(r) + '" style="font-size:13px">' + E(r.s.name) + '</button></td><td>' + A.PROG[r.prog].short + ' · ' + A.GR[r.g] + '</td><td>' + repCell(r, 'psych', canUp) + '</td><td>' + repCell(r, 'medical', canUp) + '</td></tr>'; }).join('') + '</table></div></div>';
+  }
+  async function upload(id, file) {
+    var p = id.split(':'), r = byKey(p[0] + ':' + p[1]), k = p[2]; if (!r || !file) return;
+    if (file.size > 10 * 1024 * 1024) return A.toast('⚠️ الملف أكبر من 10 ميجا — صغّره ثم أعد المحاولة');
+    A.toast('⏳ جارٍ رفع ' + REP[k][1] + '...');
+    var ext = await MK_REPORTS.upload(r.prog, k, r.s.pin, file);
+    if (!ext) return A.toast('⚠️ تعذر رفع الملف');
+    try { var x = await MAAK.json('cs_repidx', { prog: r.prog, pin: r.s.pin, key: k, val: { ext: ext, name: file.name, date: A.hijri() } }); r.d.reportFiles = x.reportFiles; } catch (e) { return A.toast('⚠️ ' + e.message); }
+    A.toast('✅ تم رفع ' + REP[k][1] + ' — ' + r.s.name); A.go(A.H.view);
+  }
+
+  // ---------------- سجل الإرشاد ----------------
+  async function loadIdx() { try { var r = await MAAK.json('cs_list'); CS.idx = r.items || {}; CS.can = !!(r.can && r.can.write); } catch (e) { CS.idx = {}; CS.can = false; } CS.loaded = true; }
+  function vCases(v) {
+    var q = (A.H.csq || '').trim(), L = rowsOf().filter(function (r) { return !q || String(r.s.name).indexOf(q) >= 0; });
+    L.sort(function (a, b) { var x = CS.idx[stuKey(a)], y = CS.idx[stuKey(b)]; return (y ? 1 : 0) - (x ? 1 : 0) || String((y || {}).last || '').localeCompare(String((x || {}).last || '')); });
+    var I = CS.idx, ks = Object.keys(I), ses = 0, due = 0; ks.forEach(function (k) { ses += I[k].s || 0; if (I[k].follow && I[k].follow <= addDays(7)) due++; });
+    v.innerHTML = '<div class="kp">' + kp('📝', 'طلاب لهم سجل إرشاد', AR(ks.length)) + kp('🗣️', 'الجلسات والمتابعات', AR(ses)) + kp('⏰', 'متابعات خلال أسبوع', AR(due), '', '#B45309') + kp('🔁', 'إحالات مفتوحة', AR(ks.reduce(function (a, k) { return a + (I[k].open || 0); }, 0)), '', '#9D174D') + '</div>' +
+      '<div class="cd"><h3><span>📝 سجل الإرشاد ودراسة الحالة</span><span class="sr">🔍<input id="cs-q" placeholder="ابحث باسم الطالب..." value="' + E(q) + '"></span></h3>' +
+      '<div style="font-size:12.5px;color:#6E5F82;margin:-4px 0 10px">🔒 السجل سري: يطّلع عليه الموجه الطلابي ومدير المدرسة فقط.</div>' +
+      '<div style="overflow-x:auto"><table class="tb"><tr><th>الطالب</th><th>البرنامج / الصف</th><th>الجلسات</th><th>آخر جلسة</th><th>المتابعة القادمة</th><th>الإحالات</th><th></th></tr>' +
+      L.map(function (r) { var x = I[stuKey(r)] || {}; return '<tr><td><b>' + E(r.s.name) + '</b></td><td>' + A.PROG[r.prog].short + ' · ' + A.GR[r.g] + '</td><td>' + AR(x.s || 0) + '</td><td>' + (x.last ? E(dt(x.last)) : '—') + '</td><td>' + (x.follow ? chip('⏰ ' + E(dt(x.follow)), x.follow <= addDays(7) ? 'wt' : 'no') : '—') + '</td><td>' + (x.r ? AR(x.r) + (x.open ? ' ' + chip(AR(x.open) + ' مفتوحة', 'rv') : '') : '—') + '</td><td><button class="bt" data-cs="' + stuKey(r) + '">📂 فتح السجل</button></td></tr>'; }).join('') + '</table></div></div>';
+  }
+  function addDays(n) { var d = new Date(); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+  async function openCase(k, tab) {
+    var r = byKey(k); if (!r) return; A.H.csCur = k; A.H.csTab = tab || A.H.csTab || 'sessions';
+    var C; try { C = await MAAK.json('cs_get', { prog: r.prog, pin: r.s.pin }); } catch (e) { return A.toast('⚠️ ' + e.message); }
+    CS.cur = C; CS.can = !!(C.can && C.can.write); drawCase(r, C);
+  }
+  function drawCase(r, C, edit) {
+    var t = A.H.csTab, S = C.sessions || [], RF = C.refs || [], w = CS.can;
+    var tabs = '<div class="ch" style="margin:0 0 10px">' + [['sessions', '🗣️ الجلسات والمتابعات (' + AR(S.length) + ')'], ['refs', '🔁 الإحالات (' + AR(RF.length) + ')']].map(function (c) { return '<button class="bt ' + (t === c[0] ? '' : 'o') + '" data-cst="' + c[0] + '">' + c[1] + '</button>'; }).join(' ') + '</div>';
+    var e = edit || {}, form = '';
+    if (w && t === 'sessions') form = '<div class="it" style="background:#F7F3FD"><b>' + (e.id ? '✏️ تعديل' : '➕ إضافة') + ' جلسة / متابعة</b><div class="fm" style="margin-top:8px" data-form="s" data-id="' + E(e.id || '') + '">' +
+      '<label>التاريخ<input type="date" name="date" value="' + E(e.date || today()) + '"></label><label>النوع<select name="type">' + opt(S_TYPES, e.type || S_TYPES[0]) + '</select></label>' +
+      '<label class="w">الموضوع / سبب الجلسة<input name="topic" value="' + E(e.topic || '') + '" placeholder="مثال: تشتت الانتباه داخل الفصل"></label>' +
+      '<label class="w">الملاحظات وما تم<textarea name="notes">' + E(e.notes || '') + '</textarea></label>' +
+      '<label class="w">التوصيات والإجراءات<textarea name="rec" style="min-height:50px">' + E(e.rec || '') + '</textarea></label>' +
+      '<label>الحضور<input name="attend" value="' + E(e.attend || '') + '" placeholder="الطالب / ولي الأمر / المعلم"></label><label>موعد المتابعة القادمة<input type="date" name="follow" value="' + E(e.follow || '') + '"></label>' +
+      '<div class="w ms"><button class="bt g" data-cssave="s">💾 حفظ</button>' + (e.id ? '<button class="bt o" data-csnew="1">إلغاء</button>' : '') + '</div></div></div>';
+    if (w && t === 'refs') form = '<div class="it" style="background:#F7F3FD"><b>' + (e.id ? '✏️ تعديل' : '➕ إحالة جديدة') + '</b><div class="fm" style="margin-top:8px" data-form="r" data-id="' + E(e.id || '') + '">' +
+      '<label>التاريخ<input type="date" name="date" value="' + E(e.date || today()) + '"></label><label>جهة الإحالة<select name="to">' + opt(R_TO, e.to || R_TO[0]) + '</select></label>' +
+      '<label class="w">سبب الإحالة والمطلوب<textarea name="reason" placeholder="مثال: إعادة القياس النفسي وفحص النطق لتحديد المكان التربوي المناسب">' + E(e.reason || '') + '</textarea></label>' +
+      '<label>الحالة<select name="status">' + Object.keys(R_ST).map(function (k) { return '<option value="' + k + '"' + ((e.status || 'sent') === k ? ' selected' : '') + '>' + R_ST[k][0] + ' ' + R_ST[k][1] + '</option>'; }).join('') + '</select></label><label>ملاحظة / رقم الخطاب<input name="note" value="' + E(e.note || '') + '"></label>' +
+      '<div class="w ms"><button class="bt g" data-cssave="r">💾 حفظ</button>' + (e.id ? '<button class="bt o" data-csnew="1">إلغاء</button>' : '') + '</div></div></div>';
+    var list = t === 'sessions' ? (S.length ? S.map(function (x) { return '<div class="it"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>' + E(x.type || '') + (x.topic ? ' — ' + E(x.topic) : '') + '</b><small>' + E(dt(x.date)) + (x.by ? ' · ' + E(x.by) : '') + '</small>' + (w ? '<span class="ms"><button class="bt o" data-csed="s:' + x.id + '">✏️</button><button class="bt w" data-csdel="s:' + x.id + '">🗑️</button></span>' : '') + '</div>' + (x.notes ? '<p>' + E(x.notes) + '</p>' : '') + (x.rec ? '<p><b style="font-size:12px">التوصيات:</b> ' + E(x.rec) + '</p>' : '') + ((x.attend || x.follow) ? '<small>' + (x.attend ? '👥 ' + E(x.attend) : '') + (x.follow ? ' · ⏰ المتابعة: ' + E(dt(x.follow)) : '') + '</small>' : '') + '</div>'; }).join('') : '<div class="em">لا توجد جلسات مسجلة بعد</div>')
+      : (RF.length ? RF.map(function (x) { var st = R_ST[x.status] || R_ST.sent; return '<div class="it"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>🔁 ' + E(x.to || '') + '</b>' + chip(st[0] + ' ' + st[1], st[2]) + '<small>' + E(dt(x.date)) + (x.note ? ' · ' + E(x.note) : '') + '</small><span class="ms"><button class="bt o" data-csprint="' + x.id + '">🖨️ خطاب الإحالة</button>' + (w ? '<button class="bt o" data-csed="r:' + x.id + '">✏️</button><button class="bt w" data-csdel="r:' + x.id + '">🗑️</button>' : '') + '</span></div>' + (x.reason ? '<p>' + E(x.reason) + '</p>' : '') + '</div>'; }).join('') : '<div class="em">لا توجد إحالات</div>');
+    A.md('<div class="hd"><div class="av">' + E(String(r.s.name || '؟').charAt(0)) + '</div><div><b>📝 سجل الإرشاد — ' + E(r.s.name) + '</b><small>' + A.PROG[r.prog].name + ' · ' + E(r.s.grade || A.GR[r.g]) + ' · 🔒 سري</small></div><button class="x" data-close="1">✕</button></div><div class="bd">' +
+      '<div class="ms" style="margin-bottom:10px"><button class="bt o" data-stu="' + stuKey(r) + '">🎓 ملف الطالب</button><button class="bt o" data-csall="1">🖨️ طباعة السجل</button></div>' + tabs + form + list + '</div>');
+  }
+  async function saveCase(kind, box) {
+    var r = byKey(A.H.csCur); if (!r) return; var it = { id: box.dataset.id || undefined };
+    box.querySelectorAll('[name]').forEach(function (x) { it[x.name] = x.value.trim(); });
+    if (kind === 's' && !it.topic && !it.notes) return A.toast('⚠️ اكتب الموضوع أو الملاحظات');
+    if (kind === 'r' && !it.reason) return A.toast('⚠️ اكتب سبب الإحالة');
+    try { var C = await MAAK.json('cs_save', { prog: r.prog, pin: r.s.pin, name: r.s.name, kind: kind === 'r' ? 'ref' : 'session', item: it }); CS.cur = C; await loadIdx(); drawCase(r, C); A.toast('✅ تم الحفظ'); } catch (e) { A.toast('⚠️ ' + e.message); }
+  }
+  async function delCase(spec) {
+    var p = spec.split(':'), r = byKey(A.H.csCur); if (!r || !confirm('حذف هذا السجل؟')) return;
+    try { var C = await MAAK.json('cs_del', { prog: r.prog, pin: r.s.pin, name: r.s.name, kind: p[0] === 'r' ? 'ref' : 'session', id: p[1] }); CS.cur = C; await loadIdx(); drawCase(r, C); A.toast('🗑️ تم الحذف'); } catch (e) { A.toast('⚠️ ' + e.message); }
+  }
+  function head(base, t) { return '<table class="hd"><tr><td style="text-align:right;width:36%">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>متوسطة مكة المكرمة — قسم ذوي الإعاقة</td><td style="text-align:center"><img src="' + base + 'assets/plans/img/moe.jpg" style="height:76px"></td><td style="text-align:left;width:36%">' + E(t) + '<br>' + E(A.hijri()) + '</td></tr></table>'; }
+  function printWin(title, body) {
+    var w = window.open('', '_blank'); if (!w) return; var base = location.href.replace(/[^/]*$/, '');
+    w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + E(title) + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap"><style>@page{size:A4;margin:12mm}body{font-family:Tajawal,Tahoma,sans-serif;direction:rtl;margin:0;padding:8px 12px;font-size:14px;color:#111}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border:1px solid #777;padding:6px 8px;font-size:13px}th{background:#EDE6F8}.hd td{border:0;font-weight:700;font-size:12.5px}h2{text-align:center;color:#3F2E63;margin:10px 0}.box{border:1px solid #999;border-radius:6px;padding:8px 10px;margin:8px 0;min-height:40px;white-space:pre-wrap}.sg{display:flex;gap:16px;margin-top:26px}.sg div{flex:1;border:1px solid #999;border-radius:8px;padding:10px;text-align:center;min-height:70px}.tools{background:#4C2F7A;color:#fff;padding:8px;display:flex;justify-content:space-between;margin:-8px -12px 8px}.tools button{font-family:inherit;border:0;border-radius:8px;padding:5px 12px;font-weight:800}@media print{.tools{display:none}}</style></head><body><div class="tools"><span>' + E(title) + '</span><button onclick="print()">🖨️ طباعة</button></div>' + head(base, title) + body + '</body></html>');
+    w.document.close();
+  }
+  function printRef(id) {
+    var r = byKey(A.H.csCur), C = CS.cur || {}, x = (C.refs || []).filter(function (y) { return y.id === id; })[0]; if (!r || !x) return; var d = r.d || {};
+    printWin('خطاب إحالة', '<h2>إحالة طالب — ' + E(x.to) + '</h2><p>المكرم / مدير ' + E(x.to) + ' &nbsp;&nbsp; وفقه الله</p><p>السلام عليكم ورحمة الله وبركاته، وبعد:</p><p>نظراً لما لوحظ على الطالب الموضحة بياناته أدناه، نأمل منكم التكرم بإجراء اللازم وإفادتنا بالنتائج والتوصيات.</p>' +
+      '<table><tr><th>اسم الطالب</th><th>السجل المدني / الإقامة</th><th>الجنسية</th><th>الصف</th><th>البرنامج</th></tr><tr><td>' + E(r.s.name) + '</td><td>' + E(d.id_full || r.s.id_full || '') + '</td><td>' + E(d.nationality || '') + '</td><td>' + E(r.s.grade || '') + '</td><td>' + E(PN[r.prog]) + '</td></tr><tr><th>العمر</th><th>تاريخ الميلاد</th><th>رقم التواصل</th><th colspan="2">التشخيص الحالي</th></tr><tr><td>' + E(d.age || '') + '</td><td>' + E(d.birthdate || '') + '</td><td>' + E(d.phone || r.s.phone || '') + '</td><td colspan="2">' + E(d.diagnosis || '') + '</td></tr></table>' +
+      '<b>سبب الإحالة والمطلوب:</b><div class="box">' + E(x.reason || '') + '</div>' + (x.note ? '<b>ملاحظة:</b><div class="box" style="min-height:0">' + E(x.note) + '</div>' : '') + '<p>تاريخ الإحالة: ' + E(dt(x.date)) + '</p><p style="text-align:center">شاكرين تعاونكم،،،</p>' +
+      '<div class="sg"><div><b>الموجه الطلابي</b><br><br>' + E(x.by || me()) + '<br>التوقيع: ............</div><div><b>مدير المدرسة</b><br><br>..........................<br>التوقيع: ............</div></div>');
+  }
+  function printCase() {
+    var r = byKey(A.H.csCur), C = CS.cur || {}; if (!r) return;
+    printWin('سجل الإرشاد — ' + r.s.name, '<h2>سجل الإرشاد ودراسة الحالة — سري</h2><table><tr><th>الطالب</th><td>' + E(r.s.name) + '</td><th>البرنامج / الصف</th><td>' + E(PN[r.prog]) + ' — ' + E(r.s.grade || '') + '</td></tr></table>' +
+      '<table><tr><th>التاريخ</th><th>النوع</th><th>الموضوع</th><th>الملاحظات</th><th>التوصيات</th><th>المتابعة</th></tr>' + ((C.sessions || []).map(function (x) { return '<tr><td>' + E(dt(x.date)) + '</td><td>' + E(x.type) + '</td><td>' + E(x.topic) + '</td><td>' + E(x.notes) + '</td><td>' + E(x.rec) + '</td><td>' + E(dt(x.follow)) + '</td></tr>'; }).join('') || '<tr><td colspan="6">لا توجد جلسات</td></tr>') + '</table>' +
+      '<table><tr><th>التاريخ</th><th>جهة الإحالة</th><th>السبب</th><th>الحالة</th></tr>' + ((C.refs || []).map(function (x) { return '<tr><td>' + E(dt(x.date)) + '</td><td>' + E(x.to) + '</td><td>' + E(x.reason) + '</td><td>' + E((R_ST[x.status] || R_ST.sent)[1]) + '</td></tr>'; }).join('') || '<tr><td colspan="4">لا توجد إحالات</td></tr>') + '</table>' +
+      '<div class="sg"><div><b>الموجه الطلابي</b><br><br>' + E(me()) + '</div><div><b>مدير المدرسة</b><br><br>..........................</div></div>');
+  }
+  async function vRefs(v) {
+    v.innerHTML = '<div class="cd em">⏳ جارٍ تجميع الإحالات...</div>';
+    var ks = Object.keys(CS.idx).filter(function (k) { return CS.idx[k].r; }), all = [];
+    await Promise.all(ks.map(async function (k) { var p = k.split(':'); try { var C = await MAAK.json('cs_get', { prog: p[0], pin: p[1] }); (C.refs || []).forEach(function (x) { all.push({ k: k, x: x, name: C.name || (byKey(k) || { s: {} }).s.name }); }); } catch (e) {} }));
+    all.sort(function (a, b) { return String(b.x.date).localeCompare(String(a.x.date)); });
+    var f = A.H.rff || 'open', L = all.filter(function (a) { return f === 'all' || (f === 'open' ? a.x.status !== 'report' : a.x.status === 'report'); });
+    v.innerHTML = '<div class="cd"><h3>🔁 الإحالات</h3><div class="ch">' + [['open', '⏳ مفتوحة'], ['done', '✅ وصل التقرير'], ['all', '📋 الكل']].map(function (c) { return '<button class="' + (f === c[0] ? 'on' : '') + '" data-rff="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
+      (L.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>التاريخ</th><th>الطالب</th><th>جهة الإحالة</th><th>السبب</th><th>الحالة</th><th></th></tr>' + L.map(function (a) { var st = R_ST[a.x.status] || R_ST.sent; return '<tr><td>' + E(dt(a.x.date)) + '</td><td><b>' + E(a.name) + '</b></td><td>' + E(a.x.to) + '</td><td style="max-width:320px">' + E(String(a.x.reason || '').slice(0, 120)) + '</td><td>' + chip(st[0] + ' ' + st[1], st[2]) + '</td><td><button class="bt o" data-csref="' + a.k + '">فتح</button></td></tr>'; }).join('') + '</table></div>' : '<div class="em">لا توجد إحالات في هذا التصنيف — أضف الإحالة من «سجل الإرشاد» ← الطالب ← الإحالات</div>') + '</div>';
+  }
+
+  // ---------------- الحضور والغياب ----------------
+  var ATT = { files: null };
+  async function loadAtt() {
+    if (ATT.files) return ATT.files; var out = [];
+    for (var p of ['yaseer', 'dumaj']) {
+      var L = []; try { L = await MAAK.json('list', { prefix: p + '/attendance/' }); } catch (e) { L = []; }
+      var names = (Array.isArray(L) ? L : []).map(function (x) { return x.name; }).filter(function (n) { return /^attendance-\d{4}-\d{2}-\d{2}\.json$/.test(n); }).sort().slice(-40);
+      var got = await Promise.all(names.map(function (n) { return MAAK.json('get', { path: p + '/attendance/' + n }).catch(function () { return null; }); }));
+      got.forEach(function (g, i) { if (g && g.data) out.push({ prog: p, wk: names[i].slice(11, 21), data: g.data }); });
+    }
+    ATT.files = out; return out;
+  }
+  function absOf(files) {
+    var M = {}; files.forEach(function (f) { Object.keys(f.data || {}).forEach(function (pin) { var rec = f.data[pin] || {}, k = f.prog + ':' + pin; M[k] = M[k] || { a: 0, l: 0, e: 0, p: 0, last: '' }; for (var i = 0; i < 5; i++) { var x = rec['d' + i]; if (x === 'a') { M[k].a++; if (f.wk > M[k].last) M[k].last = f.wk; } else if (x === 'l') M[k].l++; else if (x === 'e') M[k].e++; else if (x === 'p') M[k].p++; } }); });
+    return M;
+  }
+  async function vAtt(v, opts) {
+    v.innerHTML = '<div class="cd em">⏳ جارٍ تجميع سجلات الحضور...</div>';
+    var files = await loadAtt(), wks = Array.from(new Set(files.map(function (f) { return f.wk; }))).sort().reverse();
+    var wk = A.H.attWk || wks[0] || '', cur = files.filter(function (f) { return f.wk === wk; }), M = absOf(files), W = absOf(cur);
+    var tot = { a: 0, l: 0, e: 0, p: 0 }; Object.keys(W).forEach(function (k) { ['a', 'l', 'e', 'p'].forEach(function (t) { tot[t] += W[k][t]; }); });
+    var marked = tot.a + tot.l + tot.e + tot.p, rate = marked ? Math.round((tot.p + tot.l) * 100 / marked) : 0;
+    var byProg = ['yaseer', 'dumaj'].map(function (p) { var s = { a: 0, n: 0 }; Object.keys(W).forEach(function (k) { if (k.indexOf(p + ':') === 0) { s.a += W[k].a; s.n += W[k].a + W[k].l + W[k].e + W[k].p; } }); var f = cur.filter(function (x) { return x.prog === p; }).length; return '<div class="td"><div class="ic" style="background:' + A.PROG[p].bg + '">' + A.PROG[p].icon + '</div><div><b>' + A.PROG[p].name + '</b><small>' + (f ? 'نسبة الحضور ' + AR(s.n ? Math.round((s.n - s.a) * 100 / s.n) : 0) + '٪ · ' + AR(s.a) + ' يوم غياب هذا الأسبوع' : '⚠️ لم يُرصد حضور هذا الأسبوع') + '</small></div></div>'; }).join('');
+    var top = Object.keys(M).map(function (k) { return { k: k, r: byKey(k), m: M[k] }; }).filter(function (x) { return x.r && x.m.a > 0; }).sort(function (a, b) { return b.m.a - a.m.a; });
+    v.innerHTML = '<div class="kp">' + kp('✅', 'نسبة الحضور (الأسبوع)', AR(rate) + '٪', wk ? 'أسبوع ' + E(dt(wk)) : 'لا توجد سجلات', '#15803D') + kp('❌', 'أيام الغياب (الأسبوع)', AR(tot.a), '', '#B91C1C') + kp('⏰', 'التأخر (الأسبوع)', AR(tot.l), '', '#B45309') + kp('⚠️', 'طلاب غيابهم ٣ أيام فأكثر', AR(top.filter(function (x) { return x.m.a >= 3; }).length), 'منذ بداية السجلات', '#9D174D') + '</div>' +
+      '<div class="g2"><div class="cd"><h3><span>🚸 الطلاب الأكثر غياباً</span>' + (wks.length ? '<select class="sel" id="att-wk">' + wks.map(function (w) { return '<option value="' + w + '"' + (w === wk ? ' selected' : '') + '>أسبوع ' + E(dt(w)) + '</option>'; }).join('') + '</select>' : '') + '</h3>' +
+      (top.length ? '<div style="overflow-x:auto"><table class="tb"><tr><th>الطالب</th><th>البرنامج / الصف</th><th>غياب</th><th>تأخر</th><th>بعذر</th><th>آخر غياب</th><th></th></tr>' + top.slice(0, 40).map(function (x) { return '<tr><td><b>' + E(x.r.s.name) + '</b></td><td>' + A.PROG[x.r.prog].short + ' · ' + A.GR[x.r.g] + '</td><td>' + chip(AR(x.m.a) + ' يوم', x.m.a >= 3 ? 'rv' : 'wt') + '</td><td>' + AR(x.m.l) + '</td><td>' + AR(x.m.e) + '</td><td>' + E(dt(x.m.last)) + '</td><td>' + (opts && opts.counsel ? '<button class="bt o" data-csabs="' + x.k + '">📝 متابعة</button>' : '<button class="bt o" data-stu="' + x.k + '">الملف</button>') + '</td></tr>'; }).join('') + '</table></div>' : '<div class="em">✅ لا يوجد غياب مسجّل</div>') + '</div>' +
+      '<div class="cd"><h3>📊 الحضور حسب البرنامج</h3>' + byProg + '<div style="font-size:12px;color:#7A6B93;margin-top:8px">يرصد الحضور معلمو البرنامجين من صفحات الحضور. الأرقام من آخر ' + AR(wks.length) + ' أسبوع مسجّل.</div></div></div>';
+  }
+
+  // ---------------- الجداول الدراسية ----------------
+  async function tt(key) { try { var r = await MAAK.json('db', { method: 'GET', table: 'teacher_portfolios', query: 'teacher_key=eq.' + encodeURIComponent(key) + '&select=data' }); return (Array.isArray(r) && r[0] && r[0].data) || null; } catch (e) { return null; } }
+  var DJG = ['أول متوسط', 'ثاني متوسط', 'ثالث متوسط'], DJ_P = 7, Y_P = 5;
+  function cellHTML(c) {
+    if (!c) return '<td style="color:#C9BDDD">—</td>';
+    var L = Array.isArray(c.list) ? c.list : [c];
+    var h = L.map(function (x) { if (!x) return ''; var t = TT_NAMES[x.teacher] || x.teacher || ''; if (x.students && x.students.length) return '<b>' + E(t) + '</b><small>' + x.students.map(function (s) { return E(s.name) + ' (' + E(s.subject || '') + ')'; }).join('، ') + '</small>'; if (!x.type || x.type === 'empty') return ''; var lb = x.type === 'lesson' ? (x.subject || 'حصة') : x.type === 'break_sup' ? '☕ إشراف فسحة' : x.type === 'end_sup' ? '🏫 نهاية الدوام' : (x.subject || ''); return '<b>' + E(lb) + '</b>' + (t ? '<small>' + E(t) + '</small>' : ''); }).join('<hr style="border:0;border-top:1px dashed #E6DDF3;margin:3px 0">');
+    return '<td>' + (h || '<span style="color:#C9BDDD">—</span>') + '</td>';
+  }
+  function grid(g, n) { return '<div style="overflow-x:auto"><table class="tb ttb"><tr><th>اليوم</th>' + Array.from({ length: n }, function (_, i) { return '<th>الحصة ' + AR(i + 1) + '</th>'; }).join('') + '</tr>' + DAYS.map(function (d) { return '<tr><td><b>' + d + '</b></td>' + Array.from({ length: n }, function (_, i) { return cellHTML(g && g[d] && g[d][i + 1]); }).join('') + '</tr>'; }).join('') + '</table></div>'; }
+  async function vTT(v) {
+    var f = A.H.ttF || 'yaseer';
+    v.innerHTML = '<div class="cd"><h3>📅 الجداول الدراسية <button class="bt" data-ttprint="1">🖨️ طباعة</button></h3><div class="ch">' + [['yaseer', '🎯 يسير التعليمي'], ['dumaj', '🧩 الدمج الفكري']].map(function (c) { return '<button class="' + (f === c[0] ? 'on' : '') + '" data-ttf="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div><div id="tt-b" class="em">⏳ جارٍ تحميل الجدول...</div><div style="font-size:12px;color:#7A6B93;margin-top:6px">يعتمد مشرف كل برنامج الجدول من لوحته، ويظهر هنا للاطلاع والطباعة.</div></div>';
+    var b = document.getElementById('tt-b'), h = '';
+    if (f === 'yaseer') { var g = await tt('yaseer_timetable_main'); h = g ? grid(g, Y_P) : '<div class="em">لم يُعتمد جدول يسير بعد</div>'; }
+    else { var gs = await Promise.all(DJG.map(function (x) { return tt('dumaj_timetable_' + x); })); h = DJG.map(function (x, i) { return '<h4 style="margin:12px 0 6px">🏫 ' + x + '</h4>' + (gs[i] ? grid(gs[i], DJ_P) : '<div class="em">لم يُعتمد جدول هذا الصف بعد</div>'); }).join(''); }
+    if (b) { b.className = ''; b.innerHTML = h; }
+  }
+  function printTT() { var b = document.getElementById('tt-b'); if (!b) return; printWin('الجدول الدراسي — ' + PN[A.H.ttF || 'yaseer'], '<h2>الجدول الدراسي — برنامج ' + E(PN[A.H.ttF || 'yaseer']) + '</h2>' + b.innerHTML.replace(/class="tb ttb"/g, '')); }
+
+  // ---------------- المعلمون والإسناد ----------------
+  async function vTeachers(v) {
+    var names = {}; try { names = (await MAAK.json('staff_names')).names || {}; } catch (e) {}
+    var asg = A.H.assign || {}, M = {};
+    A.H.rows.forEach(function (r) {
+      var u = (asg[r.prog] || {})[r.s.pin] || ''; var t = u ? (names[u] || u) : (r.teacher || 'غير مُسند');
+      M[t] = M[t] || { n: 0, plans: 0, appr: 0, progs: {}, noPlan: 0 }; M[t].n++; M[t].progs[r.prog] = 1;
+      var ks = A.plansOf(r); M[t].plans += ks.length; if (!ks.length) M[t].noPlan++; ks.forEach(function (k) { if (A.status(r, k).pri) M[t].appr++; });
+    });
+    var L = Object.keys(M).sort(function (a, b) { return M[b].n - M[a].n; });
+    v.innerHTML = '<div class="cd"><h3>👨‍🏫 المعلمون والإسناد</h3><div style="overflow-x:auto"><table class="tb"><tr><th>المعلم</th><th>البرنامج</th><th>الطلاب المسندون</th><th>الخطط المبنية</th><th>المعتمدة نهائياً</th><th>طلاب بلا خطة</th></tr>' +
+      L.map(function (t) { var x = M[t]; return '<tr><td><b>' + E(t) + '</b></td><td>' + Object.keys(x.progs).map(function (p) { return A.PROG[p].short; }).join(' و ') + '</td><td>' + AR(x.n) + '</td><td>' + AR(x.plans) + '</td><td>' + AR(x.appr) + '</td><td>' + (x.noPlan ? chip(AR(x.noPlan), 'wt') : chip('✓', 'ok')) + '</td></tr>'; }).join('') + '</table></div>' +
+      '<div style="font-size:12px;color:#7A6B93;margin-top:6px">في الدمج الفكري يُحسب الطالب على معلم فصله. الإسناد يعدّله مشرف البرنامج.</div></div>';
+  }
+
+  // ---------------- النظرة العامة ----------------
+  function vOverC(v) {
+    var R = A.H.rows, I = CS.idx, ks = Object.keys(I), n = R.filter(function (r) { return repOf(r, 'psych'); }).length, due = ks.filter(function (k) { return I[k].follow && I[k].follow <= addDays(7); });
+    var todo = due.slice(0, 6).map(function (k) { var r = byKey(k); return r ? '<div class="td"><div class="ic" style="background:#FEF3C7">⏰</div><div><b>متابعة — ' + E(r.s.name) + '</b><small>' + E(dt(I[k].follow)) + '</small></div><div class="ms"><button class="bt" data-cs="' + k + '">فتح السجل</button></div></div>' : ''; }).join('');
+    var noRep = R.filter(function (r) { return !repOf(r, 'psych'); }).slice(0, 5).map(function (r) { return '<div class="td"><div class="ic" style="background:#FCE7F3">🧠</div><div><b>لا يوجد تقرير نفسي — ' + E(r.s.name) + '</b><small>' + A.PROG[r.prog].short + ' · ' + A.GR[r.g] + '</small></div><div class="ms"><button class="bt o" data-v2="rep">رفع</button></div></div>'; }).join('');
+    v.innerHTML = '<div class="kp">' + kp('🎓', 'إجمالي الطلاب', AR(R.length), 'يسير ' + AR(rowsOf('yaseer').length) + ' · الدمج ' + AR(rowsOf('dumaj').length)) + kp('🧠', 'لديهم تقرير نفسي', AR(n) + ' / ' + AR(R.length), '', '#15803D') + kp('📝', 'طلاب لهم سجل إرشاد', AR(ks.length)) + kp('🔁', 'إحالات مفتوحة', AR(ks.reduce(function (a, k) { return a + (I[k].open || 0); }, 0)), '', '#9D174D') + '</div>' +
+      '<div class="g2"><div class="cd"><h3>⚡ يحتاج متابعتك</h3>' + ((todo + noRep) || '<div class="em">✅ لا توجد متابعات مستحقة</div>') + '</div><div class="cd"><h3>🧭 مهامك في المنصة</h3>' +
+      [['rep', '🧠', 'رفع التقارير النفسية والطبية', 'تظهر للمعلم والمشرفين وولي الأمر'], ['cases', '📝', 'سجل الإرشاد ودراسة الحالة', 'جلسات فردية وجماعية ولقاءات أولياء الأمور'], ['refs', '🔁', 'الإحالات', 'للقياس والتشخيص والنطق والصحة مع خطاب رسمي'], ['att', '🚸', 'متابعة الغياب', 'الطلاب الأكثر غياباً وتسجيل المتابعة']].map(function (x) { return '<div class="td"><div class="ic" style="background:#EDE6F8">' + x[1] + '</div><div><b>' + x[2] + '</b><small>' + x[3] + '</small></div><div class="ms"><button class="bt o" data-v2="' + x[0] + '">فتح</button></div></div>'; }).join('') + '</div></div>' +
+      '<div class="cd"><h3>🎓 الطلاب حسب البرنامج والفصل <button class="bt o" data-v2="students">فتح الطلاب ←</button></h3><div id="sh-fold"></div></div>';
+    var fe = document.getElementById('sh-fold'); if (fe) fe.innerHTML = A.folders(true);
+  }
+  async function vOverD(v) {
+    var R = A.H.rows, tot = 0, appr = 0, noPlan = 0, rev = 0;
+    R.forEach(function (r) { var ks = A.plansOf(r); if (!ks.length) noPlan++; ks.forEach(function (k) { tot++; if (A.status(r, k).pri) appr++; }); if (r.rev && r.rev.status === 'pending') rev++; });
+    v.innerHTML = '<div class="kp">' + kp('🎓', 'إجمالي الطلاب', AR(R.length), 'يسير ' + AR(rowsOf('yaseer').length) + ' · الدمج ' + AR(rowsOf('dumaj').length)) + kp('📘', 'الخطط المعتمدة نهائياً', AR(appr) + ' / ' + AR(tot), '', '#6B4C9A') + kp('⚠️', 'طلاب بلا خطة تربوية', AR(noPlan), '', '#B45309') + kp('🔁', 'طلبات تعديل مفتوحة', AR(rev), '', '#9D174D') + '</div>' +
+      '<div class="g2"><div class="cd"><h3>🧭 مهامك في المنصة</h3>' + [['att', '🚸', 'الحضور والغياب', 'نسبة الحضور الأسبوعية والطلاب الأكثر غياباً'], ['tt', '📅', 'الجداول الدراسية', 'جدولا البرنامجين للاطلاع والطباعة'], ['tch', '👨‍🏫', 'المعلمون والإسناد', 'الطلاب والخطط لكل معلم'], ['plans', '📘', 'الخطط التربوية', 'متابعة البناء والاعتماد وطلب التعديل'], ['report', '📊', 'تقرير البرنامجين', 'للطباعة والرفع للإدارة']].map(function (x) { return '<div class="td"><div class="ic" style="background:#EDE6F8">' + x[1] + '</div><div><b>' + x[2] + '</b><small>' + x[3] + '</small></div><div class="ms"><button class="bt o" data-v2="' + x[0] + '">فتح</button></div></div>'; }).join('') + '</div>' +
+      '<div class="cd"><h3>📊 الحضور هذا الأسبوع</h3><div id="sh-att" class="em">⏳</div></div></div>' +
+      '<div class="cd"><h3>🎓 الطلاب حسب البرنامج والفصل <button class="bt o" data-v2="students">فتح الطلاب ←</button></h3><div id="sh-fold"></div></div>';
+    var fe = document.getElementById('sh-fold'); if (fe) fe.innerHTML = A.folders(true);
+    var files = await loadAtt(), wks = Array.from(new Set(files.map(function (f) { return f.wk; }))).sort().reverse(), W = absOf(files.filter(function (f) { return f.wk === wks[0]; })), a = 0, n = 0;
+    Object.keys(W).forEach(function (k) { var m = W[k]; a += m.a; n += m.a + m.l + m.e + m.p; });
+    var el = document.getElementById('sh-att'); if (el) { el.className = ''; el.innerHTML = wks.length ? '<div class="td"><div class="ic" style="background:#DCFCE7">✅</div><div><b>نسبة الحضور ' + AR(n ? Math.round((n - a) * 100 / n) : 0) + '٪</b><small>أسبوع ' + E(dt(wks[0])) + ' · ' + AR(a) + ' يوم غياب</small></div><div class="ms"><button class="bt o" data-v2="att">التفاصيل</button></div></div>' : '<div class="em">لم يُرصد حضور بعد</div>'; }
+  }
+
+  // ---------------- تقرير أعمال الموجه ----------------
+  async function vCReport(v) {
+    var I = CS.idx, ks = Object.keys(I), types = {}, refs = { sent: 0, done: 0, report: 0 }, rows = [];
+    v.innerHTML = '<div class="cd em">⏳ جارٍ إعداد التقرير...</div>';
+    await Promise.all(ks.map(async function (k) { var p = k.split(':'); try { var C = await MAAK.json('cs_get', { prog: p[0], pin: p[1] }); (C.sessions || []).forEach(function (x) { types[x.type] = (types[x.type] || 0) + 1; }); (C.refs || []).forEach(function (x) { refs[x.status || 'sent']++; }); rows.push({ name: C.name, s: (C.sessions || []).length, r: (C.refs || []).length }); } catch (e) {} }));
+    var R = A.H.rows, n = R.filter(function (r) { return repOf(r, 'psych'); }).length;
+    var body = '<table class="tb"><tr><th>المؤشر</th><th>العدد</th></tr><tr><td>إجمالي الطلاب</td><td>' + AR(R.length) + '</td></tr><tr><td>طلاب لديهم تقرير نفسي</td><td>' + AR(n) + '</td></tr><tr><td>طلاب لهم سجل إرشاد</td><td>' + AR(ks.length) + '</td></tr>' + Object.keys(types).map(function (t) { return '<tr><td>' + E(t) + '</td><td>' + AR(types[t]) + '</td></tr>'; }).join('') + '<tr><td>إحالات أُرسلت</td><td>' + AR(refs.sent + refs.done + refs.report) + '</td></tr><tr><td>إحالات وصل تقريرها</td><td>' + AR(refs.report) + '</td></tr></table>';
+    v.innerHTML = '<div class="cd"><h3>📊 تقرير أعمال التوجيه والإرشاد <button class="bt" data-crp="1">🖨️ طباعة</button></h3><div id="crp">' + body + '</div><div style="font-size:12px;color:#7A6B93">لا يتضمن التقرير أسماء الطلاب أو تفاصيل الجلسات حفاظاً على السرية.</div></div>';
+  }
+
+  // ---------------- ربط الأحداث ----------------
+  document.addEventListener('change', function (e) {
+    var t = e.target; if (!t || !A) return;
+    if (t.dataset && t.dataset.up && t.files && t.files[0]) { upload(t.dataset.up, t.files[0]); t.value = ''; }
+    if (t.id === 'att-wk') { A.H.attWk = t.value; A.go('att'); }
+  });
+  document.addEventListener('input', function (e) { var t = e.target; if (t && t.id === 'cs-q') { A.H.csq = t.value; var pos = t.selectionStart; A.go('cases'); var i = document.getElementById('cs-q'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } } });
+  document.addEventListener('click', function (e) {
+    if (!A) return; var b = e.target.closest && e.target.closest('button'); if (!b) return; var d = b.dataset;
+    if (d.repf) { A.H.repF = d.repf; return A.go('rep'); }
+    if (d.rff) { A.H.rff = d.rff; return A.go('refs'); }
+    if (d.ttf) { A.H.ttF = d.ttf; return A.go('tt'); }
+    if (d.ttprint) return printTT();
+    if (d.cs) return openCase(d.cs, 'sessions');
+    if (d.csref) return openCase(d.csref, 'refs');
+    if (d.csabs) { A.H.csTab = 'sessions'; return openCase(d.csabs, 'sessions').then(function () { var s = document.querySelector('[data-form="s"] [name=type]'); if (s) s.value = 'متابعة غياب'; var tp = document.querySelector('[data-form="s"] [name=topic]'); if (tp) tp.value = 'متابعة الغياب المتكرر'; }); }
+    if (d.cst) { A.H.csTab = d.cst; return drawCase(byKey(A.H.csCur), CS.cur); }
+    if (d.cssave) return saveCase(d.cssave, b.closest('[data-form]'));
+    if (d.csnew) return drawCase(byKey(A.H.csCur), CS.cur);
+    if (d.csed) { var p = d.csed.split(':'), L = (CS.cur || {})[p[0] === 'r' ? 'refs' : 'sessions'] || []; return drawCase(byKey(A.H.csCur), CS.cur, L.filter(function (x) { return x.id === p[1]; })[0]); }
+    if (d.csdel) return delCase(d.csdel);
+    if (d.csprint) return printRef(d.csprint);
+    if (d.csall) return printCase();
+    if (d.crp) { var el = document.getElementById('crp'); if (el) printWin('تقرير أعمال التوجيه والإرشاد', '<h2>تقرير أعمال التوجيه والإرشاد — ذوو الإعاقة</h2>' + el.innerHTML.replace(/class="tb"/g, '') + '<div class="sg"><div><b>الموجه الطلابي</b><br><br>' + E(me()) + '</div><div><b>مدير المدرسة</b><br><br>..........................</div></div>'); }
+  }, true);
+
+  // ---------------- التركيب ----------------
+  function start(role) {
+    css();
+    var s = sess(), name = (s.user && s.user.name) || '';
+    var common = { role: role, after: '#sh-top', paneSel: '.sh-none', panePrefix: 'x-', openLegacy: function () {}, userName: function () { return name; }, logout: function () { AuthGate.logout(); } };
+    if (role === 'counselor') {
+      common.nav = [
+        { group: 'الرئيسية', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }] },
+        { group: 'التوجيه والإرشاد', items: [{ id: 'rep', icon: '🧠', label: 'التقارير النفسية والطبية' }, { id: 'cases', icon: '📝', label: 'سجل الإرشاد ودراسة الحالة' }, { id: 'refs', icon: '🔁', label: 'الإحالات' }, { id: 'att', icon: '🚸', label: 'متابعة الغياب' }] },
+        { group: 'الاطلاع', items: [{ id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
+        { group: 'التقارير', items: [{ id: 'creport', icon: '📊', label: 'تقرير أعمال التوجيه' }] }];
+      common.views = { overview: vOverC, rep: function (v) { vReports(v, true); }, cases: vCases, refs: vRefs, att: function (v) { vAtt(v, { counsel: true }); }, creport: vCReport };
+      common.stuExtra = function (r, el) { el.innerHTML = '<h4>🧠 التوجيه والإرشاد</h4><div class="row"><b>التقرير النفسي:</b> ' + repCell(r, 'psych', true) + '<span style="margin-inline-start:auto"></span><b>الطبي:</b> ' + repCell(r, 'medical', true) + '</div><div class="ms"><button class="bt" data-cs="' + stuKey(r) + '">📝 سجل الإرشاد</button><button class="bt o" data-csref="' + stuKey(r) + '">🔁 إحالة</button></div>'; };
+    } else {
+      common.nav = [
+        { group: 'الرئيسية', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }] },
+        { group: 'الشؤون التعليمية', items: [{ id: 'att', icon: '🚸', label: 'الحضور والغياب' }, { id: 'tt', icon: '📅', label: 'الجداول الدراسية' }, { id: 'tch', icon: '👨‍🏫', label: 'المعلمون والإسناد' }, { id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
+        { group: 'الاطلاع', items: [{ id: 'kpi', icon: '📈', label: 'المؤشرات وملف الزيارة', href: 'dashboard.html' }, { id: 'cur', icon: '📚', label: 'المناهج', href: 'curriculum-viewer.html' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
+        { group: 'التقارير', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }] }];
+      common.views = { overview: vOverD, att: function (v) { vAtt(v, {}); }, tt: vTT, tch: vTeachers };
+      common.stuExtra = function (r, el) { el.innerHTML = '<h4>🧠 التقارير</h4><div class="row"><b>التقرير النفسي:</b> ' + repCell(r, 'psych', false) + '<span style="margin-inline-start:auto"></span><b>الطبي:</b> ' + repCell(r, 'medical', false) + '</div>'; };
+    }
+    A = LeaderHub.api;
+    LeaderHub.mount(common);
+    if (role === 'counselor') loadIdx().then(function () { if (A.H.loaded) A.go(A.H.view); });
+  }
+  window.StaffHub = { start: start };
+})();

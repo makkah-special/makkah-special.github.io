@@ -244,7 +244,7 @@ button,input{font:inherit}
 (function () {
   var Q = new URLSearchParams(location.search);
   var TABS = ['student', 'teacher', 'admin'];
-  var LEAD_PAGE = { principal: 'principal-dashboard.html', supervisor: 'supervisor.html', head: 'section-head.html' };
+  var LEAD_PAGE = { principal: 'principal-dashboard.html', supervisor: 'supervisor.html', head: 'section-head.html', counselor: 'counselor.html', deputy: 'deputy.html' };
   var STU_PAGE = { dumaj: 'dumaj-students.html', yaseer: 'students.html' };
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
@@ -289,12 +289,14 @@ button,input{font:inherit}
   function save(sess) { try { sessionStorage.setItem('mk_sess', JSON.stringify(sess)); } catch (e) {} }
   function hashFor(page) { var to = Q.get('to') || ''; return to.split('#')[0] === page && to.indexOf('#') > 0 ? to.slice(to.indexOf('#')) : ''; }
   function fail(form, e, field) { busy(form, false); if (field) { field.value = ''; field.focus(); } msg(e && e.message ? e.message : 'تعذّر الاتصال بالخادم، تحقق من الإنترنت وحاول مرة أخرى'); }
-  var ALIAS = { 'مدير': 'principal', 'مدير المدرسه': 'principal', 'principal': 'principal', 'مشرف': 'supervisor', 'مشرف ذوي الاعاقه': 'supervisor', 'supervisor': 'supervisor', 'رئيس': 'section.head', 'رئيس القسم': 'section.head', 'رئيس قسم ذوي الاعاقه': 'section.head' };
+  var ALIAS = { 'مدير': 'principal', 'مدير المدرسه': 'principal', 'principal': 'principal', 'مشرف': 'supervisor', 'مشرف ذوي الاعاقه': 'supervisor', 'supervisor': 'supervisor', 'رئيس': 'section.head', 'رئيس القسم': 'section.head', 'رئيس قسم ذوي الاعاقه': 'section.head', 'موجه': 'a.dughairi', 'الموجه': 'a.dughairi', 'موجه طلابي': 'a.dughairi', 'وكيل': 'm.shamrani', 'الوكيل': 'm.shamrani', 'وكيل الشؤون التعليميه': 'm.shamrani' };
   var N = function (x) { return String(x || '').trim().toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/\s+/g, ' ').replace(/^ال/, ''); };
   function leadOf(roles) {
     if (roles.indexOf('principal') >= 0) return 'principal';
     if (roles.indexOf('general_supervisor') >= 0) return 'supervisor';
     if (roles.indexOf('section_head') >= 0) return 'head';
+    if (roles.indexOf('deputy') >= 0) return 'deputy';
+    if (roles.indexOf('counselor') >= 0) return 'counselor';
     if (roles.indexOf('admin') >= 0) return 'admin';
     return null;
   }
@@ -309,7 +311,7 @@ button,input{font:inherit}
     var role = leadOf(roles);
     if (!role) throw new Error('هذا حساب معلم — ادخل من تبويب «المعلم»');
     save({ kind: 'lead', role: role, u: u.username, user: u, token: r.token, exp: r.exp, t: Date.now() });
-    location.href = { principal: 'principal-dashboard.html', supervisor: 'supervisor.html', head: 'section-head.html', admin: 'support.html' }[role];
+    location.href = { principal: 'principal-dashboard.html', supervisor: 'supervisor.html', head: 'section-head.html', counselor: 'counselor.html', deputy: 'deputy.html', admin: 'support.html' }[role];
   }
   var pending = null;
   async function staffLogin(form, tab, username, password, field) {
@@ -401,7 +403,7 @@ button,input{font:inherit}
     $('#seg').style.display = 'none'; $$('.form').forEach(function (f) { f.classList.toggle('on', f.id === 'f-setup'); });
     $('#h').textContent = 'إعداد المنصة'; $('#lead').textContent = 'خطوة واحدة لمرة واحدة';
   } else {
-    var t0 = Q.get('tab'); if (!t0) { var to = (Q.get('to') || '').split('#')[0]; t0 = /students/.test(to) ? 'student' : /teachers|admin-|attendance/.test(to) ? 'teacher' : /principal|supervisor|section-head|support/.test(to) ? 'admin' : 'student'; }
+    var t0 = Q.get('tab'); if (!t0) { var to = (Q.get('to') || '').split('#')[0]; t0 = /students/.test(to) ? 'student' : /teachers|admin-|attendance/.test(to) ? 'teacher' : /principal|supervisor|section-head|support|counselor|deputy/.test(to) ? 'admin' : 'student'; }
     show(t0);
     if (Q.get('err')) msg(t0 === 'student' ? 'انتهت الجلسة أو تعذّر فتح الملف، سجّل الدخول مرة أخرى' : t0 === 'teacher' ? 'تعذّر فتح البوابة، سجّل الدخول مرة أخرى' : 'تعذّر فتح اللوحة، سجّل الدخول مرة أخرى');
     else if (Q.get('out')) msg('تم تسجيل الخروج بنجاح', true);

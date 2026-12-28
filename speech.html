@@ -15,7 +15,7 @@
 <script>
 (function () {
   var s = window.MAAK && MAAK.session(); var u = s && s.user || {}; var r = u.roles || [], p = u.programs || [];
-  var ok = s && (s.kind === 'teacher' || s.kind === 'lead') && (p.indexOf('speech') >= 0 || r.some(function (x) { return ['admin', 'principal', 'general_supervisor', 'section_head', 'supervisor_dumaj', 'supervisor_yaseer'].indexOf(x) >= 0; }));
+  var ok = s && (s.kind === 'teacher' || s.kind === 'lead') && (p.indexOf('speech') >= 0 || r.some(function (x) { return ['admin', 'principal', 'general_supervisor', 'section_head', 'supervisor_dumaj', 'supervisor_yaseer', 'counselor', 'deputy'].indexOf(x) >= 0; }));
   if (!ok) location.replace('login.html?tab=teacher');
 })();
 </script>

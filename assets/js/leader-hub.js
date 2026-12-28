@@ -17,7 +17,9 @@
   var ROLE = {
     principal: { title: 'لوحة مدير المدرسة', who: 'مدير المدرسة', approve: 'principal', revise: true },
     supervisor: { title: 'لوحة مشرف ذوي الإعاقة', who: 'مشرف ذوي الإعاقة', approve: 'supervisor', revise: true },
-    head: { title: 'لوحة رئيس قسم ذوي الإعاقة', who: 'رئيس قسم ذوي الإعاقة — إدارة التعليم', approve: null, revise: false }
+    head: { title: 'لوحة رئيس قسم ذوي الإعاقة', who: 'رئيس قسم ذوي الإعاقة — إدارة التعليم', approve: null, revise: false },
+    counselor: { title: 'لوحة الموجه الطلابي', who: 'الموجه الطلابي', approve: null, revise: false, badge: '🧠 التوجيه والإرشاد' },
+    deputy: { title: 'لوحة وكيل الشؤون التعليمية', who: 'وكيل الشؤون التعليمية', approve: null, revise: true, badge: '📚 الشؤون التعليمية' }
   };
   var H = { cfg: null, R: null, rows: [], approvals: {}, view: 'overview', folder: {}, q: '', pf: 'mine', loaded: false };
 
@@ -111,7 +113,7 @@
     var nav = '<aside class="sd"><div class="br"><div class="lg">' + '<img src="mark.png" alt="مَعَاك" style="width:100%;height:100%;display:block;border-radius:inherit">' + '</div><div><b>' + E(H.R.title) + '</b><span>متوسطة مكة المكرمة</span></div></div>';
     cfg.nav.forEach(function (g) { nav += '<div class="gp">' + E(g.group) + '</div>' + g.items.map(function (it) { if (it.href) return '<a class="nv" href="' + it.href + '" style="text-decoration:none">' + it.icon + ' ' + E(it.label) + '</a>'; return '<button class="nv" data-v="' + it.id + '">' + it.icon + ' ' + E(it.label) + (it.badge ? '<span class="c" data-badge="' + it.badge + '" hidden></span>' : '') + '</button>'; }).join(''); });
     nav += (cfg.logout ? '<button class="nv out" data-out="1">🚪 تسجيل الخروج</button>' : '') + '</aside>';
-    root.innerHTML = nav + '<main class="mn"><div class="mh"><img src="mark.png" alt=""><span><b>' + E(H.R.title) + '</b><small>مَعَاك · متوسطة مكة المكرمة</small></span><button class="mhb" data-mtg="1" aria-label="القائمة">☰</button></div><div class="tp"><div style="display:flex;gap:10px;align-items:center"><button class="mtg" data-mtg="1">☰ القائمة</button><div><h1 id="lh-h1"></h1><p id="lh-sub"></p></div></div><div class="who"><div class="av">' + E((cfg.userName() || '؟').trim().charAt(0)) + '</div><div><b style="font-size:13px">' + E(cfg.userName() || '') + '</b><div style="font-size:11px;color:#7A6B93">' + E(H.R.who) + '</div>' + (H.R.approve ? '' : '<span class="ro">👁️ صلاحية اطلاع</span>') + '</div></div></div><div id="lh-v"></div><div id="lh-legacy"></div></main>';
+    root.innerHTML = nav + '<main class="mn"><div class="mh"><img src="mark.png" alt=""><span><b>' + E(H.R.title) + '</b><small>مَعَاك · متوسطة مكة المكرمة</small></span><button class="mhb" data-mtg="1" aria-label="القائمة">☰</button></div><div class="tp"><div style="display:flex;gap:10px;align-items:center"><button class="mtg" data-mtg="1">☰ القائمة</button><div><h1 id="lh-h1"></h1><p id="lh-sub"></p></div></div><div class="who"><div class="av">' + E((cfg.userName() || '؟').trim().charAt(0)) + '</div><div><b style="font-size:13px">' + E(cfg.userName() || '') + '</b><div style="font-size:11px;color:#7A6B93">' + E(H.R.who) + '</div>' + (H.R.badge ? '<span class="ro" style="background:#EDE6F8;color:#4C2F7A">' + E(H.R.badge) + '</span>' : H.R.approve ? '' : '<span class="ro">👁️ صلاحية اطلاع</span>') + '</div></div></div><div id="lh-v"></div><div id="lh-legacy"></div></main>';
     var host = document.querySelector(cfg.after) || document.body.firstChild;
     host.parentNode.insertBefore(root, host.nextSibling);
     // الأقسام الخاصة بالصفحة تنتقل داخل اللوحة
@@ -139,6 +141,7 @@
     if (it.legacy) { v.innerHTML = ''; leg.style.display = ''; document.querySelectorAll(H.cfg.paneSel).forEach(function (p) { p.classList.remove('active'); }); try { H.cfg.openLegacy(it.legacy); } catch (e) { var p = document.getElementById(H.cfg.panePrefix + it.legacy); if (p) p.classList.add('active'); } return; }
     leg.style.display = 'none';
     if (!H.loaded && id !== 'djdash') { v.innerHTML = '<div class="cd em">⏳ جارٍ تجميع بيانات الطلاب والخطط...</div>'; return; }
+    if (H.cfg.views && H.cfg.views[id]) { v.innerHTML = ''; try { H.cfg.views[id](v, API); } catch (e) { v.innerHTML = '<div class="cd em">تعذر عرض القسم</div>'; } return; }
     if (id === 'overview') { v.innerHTML = overview(); capPanel(v); }
     else if (id === 'students') v.innerHTML = students();
     else if (id === 'plans') v.innerHTML = plans();
@@ -236,6 +239,7 @@
       '<h4>📘 الخطط التربوية الفردية</h4>' + pl + '<h4>🧪 ' + (r.prog === 'dumaj' ? 'تقييم الأداء الحالي (نسبة الإتقان)' : 'تحديد المستوى') + '</h4><div>' + a + '</div><h4>✍️ موافقات ولي الأمر</h4><div id="lh-cons">' + (window.CONSENTS ? CONSENTS.statusHTML(r.c) : AR(consentN(r)) + ' من ٦ نماذج') + '</div></div>';
     document.getElementById('lh-md').classList.add('on'); H.cur = r.prog + ':' + r.s.pin;
     if (window.CONSENTS && CONSENTS.renderStatus) CONSENTS.renderStatus('lh-cons', r.prog, r.s.pin, null, r.s.name);
+    if (H.cfg.stuExtra) { var bd = document.querySelector('#lh-mdb .bd'), ex = document.createElement('div'); ex.id = 'lh-stx'; bd.insertBefore(ex, bd.children[1] || null); try { H.cfg.stuExtra(r, ex, API); } catch (e) {} }
   }
   // اعتماد نماذج الموافقات النهائي (مدير المدرسة) — جماعي
   async function capPanel(v) {
@@ -319,5 +323,7 @@
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'lh-q') { H.q = e.target.value; var pos = e.target.selectionStart; go('students'); var i = document.getElementById('lh-q'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } } });
   // يُركّب اللوحة بعد تسجيل الدخول (عند ظهور حاوية الصفحة)
   function auto(cfg) { var iv = setInterval(function () { var c = document.querySelector(cfg.when); if (c && c.offsetParent !== null) { clearInterval(iv); mount(cfg); } }, 400); }
-  window.LeaderHub = { mount: mount, auto: auto };
+  var API = { H: H, E: E, AR: AR, PROG: PROG, GR: GR, hijri: hijri, toast: toast, openStu: openStu, go: go, closeMd: closeMd, plansOf: plansOf, status: status, subjName: subjName, pub: pub, folders: folders,
+    md: function (html) { document.getElementById('lh-mdb').innerHTML = html; document.getElementById('lh-md').classList.add('on'); H.cur = null; } };
+  window.LeaderHub = { mount: mount, auto: auto, api: API };
 })();

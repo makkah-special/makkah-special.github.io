@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<script src="assets/js/auth-gate.js"></script>
+<script>AuthGate.guard({ kind: 'lead', role: 'deputy', tab: 'admin', run: function () { StaffHub.start('deputy'); }, ok: function () { return !!document.getElementById('lh'); } });</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#160B29">
+<title>لوحة وكيل الشؤون التعليمية | منصة مَعَاك — متوسطة مكة المكرمة</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" type="image/png" href="mark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
+<script src="assets/js/maak-secure.js"></script>
+<script src="assets/js/maak-extras.js" defer></script>
+<style>html,body{margin:0;background:#F5F3FA}#sh-top{height:0}</style>
+</head>
+<body>
+<div id="sh-top"></div>
+<script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/dumaj-curriculum.js"></script>
+<script src="assets/js/dumaj-teacher.js"></script>
+<script src="assets/js/iep-builder.js"></script>
+<script src="assets/js/consents.js"></script>
+<script src="assets/js/roster.js"></script>
+<script src="assets/js/report-types.js"></script>
+<script src="assets/js/leader-hub.js"></script>
+<script src="assets/js/staff-hub.js"></script>
+<script>if("serviceWorker"in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("/sw.js").catch(function(){});});}</script>
+</body>
+</html>
