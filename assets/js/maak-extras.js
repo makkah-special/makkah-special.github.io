@@ -109,7 +109,9 @@
   }
   window.MKX = window.MKX || {}; window.MKX.refreshNotifs = function () { return loadNotifs(); };
   function loadNotifs() {
-    return MAAK.json('notifs').then(function (r) { NOTIF.items = (r && r.items) || []; NOTIF.loaded = true; paintBells(); }).catch(function () { NOTIF.loaded = true; });
+    var ss = (window.MAAK && MAAK.session()) || {}, as = null;
+    if (ss.support) as = ss.kind === 'student' ? { kind: 'student', prog: ss.prog, pin: ss.p } : { u: ss.u || (ss.user && ss.user.username) };
+    return MAAK.json('notifs', as ? { as: as } : {}).then(function (r) { NOTIF.items = (r && r.items) || []; NOTIF.loaded = true; paintBells(); }).catch(function () { NOTIF.loaded = true; });
   }
   function openTab(tab) {
     var btn = Array.prototype.find.call(document.querySelectorAll('.tab-btn'), function (b) { return (b.getAttribute('onclick') || '').indexOf("'" + tab + "'") >= 0; });

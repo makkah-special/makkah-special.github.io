@@ -35,7 +35,7 @@
   function plansOf(r) { var P = (r.d && r.d.iepPlan) || {}; return Object.keys(P).filter(function (k) { return P[k] && P[k].goals && P[k].goals.length; }); }
   function status(r, k) {
     var a = H.approvals[akey(r, k)] || {}, rev = r.rev && r.rev.status === 'pending';
-    return { tch: a.teacher, sup: a.supervisor, pri: a.principal, rev: rev };
+    return { tch: a.teacher || (a.principal ? { name: '' } : null), sup: a.supervisor || (a.principal ? { name: '' } : null), pri: a.principal, rev: rev };
   }
   function iFinal() { return H.R.approve === 'final' && (H.R.fin === 'principal' ? H.fr === 'principal' : H.fr === 'deputy'); }
   function needsMe(r, k) {

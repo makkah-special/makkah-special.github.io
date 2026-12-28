@@ -502,7 +502,7 @@
       (HASWS(k) ? '<button type="button" class="btn-sm btn-sm-outline" data-act="wstab">📝 أوراق العمل والواجبات ←</button>' : '') + '' +
       '<span style="font-size:.8rem;color:#6E5F82">' + P.goals.length + ' أهداف قصيرة · ' + nles + ' خطة تعليمية · ' + days + ' يوم دراسي</span></div></div>' +
       (needs.length ? '<div class="ei-box"><h4>🎯 تغطية جوانب الاحتياج</h4><div class="ei-chips">' + cov + '</div></div>' : '') +
-      '<div class="ei-box"><h4>🏁 الهدف بعيد المدى <span class="ei-dates">' + hijri(P.start) + ' ← ' + hijri(P.end) + '</span></h4><textarea class="ei-in" rows="2" data-f="long.text">' + esc(P.long.text) + '</textarea></div>';
+      '<div class="ei-box"><h4>🏁 الهدف بعيد المدى <span class="ei-dates">' + hijri(P.start) + ' ← ' + hijri(P.end) + '</span></h4><textarea class="ei-in" rows="2" data-f="long.text">' + esc((P.long || {}).text) + '</textarea></div>';
     var D = (CD() && CD().data) || {}, cg = curGoal(P), view = ST.view || 'now', pieces = [];
     var vt = view === 't1' ? 1 : view === 't2' ? 2 : (P.goals[cg] ? (P.goals[cg].term || termNo(P.goals[cg].from)) : 0) || curTerm();
     out = termBadge(vt) + out;
@@ -885,7 +885,7 @@
     var info = (stu.rows && stu.rows.length) ? '<section class="pg">' + H(pt) + infoBlock(stu.rows) + '</section>' : '';
     var prog = '<section class="pg">' + H(pt) + '<h2 class="pt">البرنامج التربوي الفردي لمادة ( <span>' + subj + '</span> )</h2><p class="sem2">' + esc(P.semester) + '</p><p class="lv">' + lvl + '</p>' +
       '<table class="g lg"><tr><th rowspan="2" class="n">الرقم</th><th rowspan="2">الأهداف بعيدة المدى</th><th colspan="2">الفترة الزمنية لتحقيق الهدف</th></tr><tr><th class="d">من</th><th class="d">إلى</th></tr>' +
-      '<tr><td class="n">1</td><td>' + esc(P.long.text) + '</td><td class="d">' + hijri(P.start) + '</td><td class="d">' + hijri(P.end) + '</td></tr></table>' +
+      '<tr><td class="n">1</td><td>' + esc((P.long || {}).text) + '</td><td class="d">' + hijri(P.start) + '</td><td class="d">' + hijri(P.end) + '</td></tr></table>' +
       '<table class="g sg"><tr><th rowspan="2" class="n">الرقم</th><th rowspan="2">الأهداف قصيرة المدى</th><th rowspan="2" class="d">الفصل الدراسي</th><th colspan="2">الفترة الزمنية لتحقيق الهدف</th></tr><tr><th class="d">من</th><th class="d">إلى</th></tr>' +
       P.goals.map(function (g, i) { var tn = g.term || termNo(g.from), prev = i ? (P.goals[i - 1].term || termNo(P.goals[i - 1].from)) : 0; return (tn && tn !== prev ? '<tr><td colspan="5" style="background:' + (tn === 1 ? '#E0F2FE;color:#075985' : '#FCE7F3;color:#9D174D') + ';font-weight:900;text-align:center">' + (tn === 1 ? 'الفصل الدراسي الأول' : 'الفصل الدراسي الثاني') + '</td></tr>' : '') + '<tr><td class="n">' + (i + 1) + '</td><td>' + esc(g.text) + '</td><td class="d">' + (tn === 1 ? 'الأول' : tn === 2 ? 'الثاني' : '—') + '</td><td class="d">' + hijri(g.from) + '</td><td class="d">' + hijri(g.to) + '</td></tr>'; }).join('') + '</table></section>';
     var les = '';
@@ -957,7 +957,7 @@
         var P = plans[k];
         return '<div style="border:1px solid #E6DDF3;border-radius:12px;padding:12px 14px;margin-top:10px;background:#fff">' +
           '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between"><b style="color:#3F2E63">' + SUBJ[k].icon + ' ' + SUBJ[k].name + ' — ' + (LEVELS[P.level] || '') + '</b><span style="font-size:.78rem;color:#7A5410;background:#FFF5DB;border-radius:8px;padding:2px 8px;font-weight:700">' + hijri(P.start) + ' ← ' + hijri(P.end) + '</span></div>' +
-          '<div style="font-size:.86rem;margin:8px 0;line-height:1.9"><b>الهدف بعيد المدى:</b> ' + esc(P.long.text) + '</div>' +
+          '<div style="font-size:.86rem;margin:8px 0;line-height:1.9"><b>الهدف بعيد المدى:</b> ' + esc((P.long || {}).text) + '</div>' +
           '<ol style="margin:0;padding-inline-start:20px;font-size:.86rem;line-height:1.9">' + P.goals.map(function (g) { return '<li>' + esc(g.text) + ' <span style="color:#7A5410;font-size:.76rem">(' + hijri(g.from) + ' ← ' + hijri(g.to) + ')</span></li>'; }).join('') + '</ol>' +
           '<button type="button" class="btn-pdf btn-pdf-primary" style="margin-top:10px;border:0;cursor:pointer;font-family:inherit" onclick="EIEP.printParent(\'' + k + '\')">📄 عرض الخطة كاملة / طباعة</button></div>';
       }).join('') + '</div>';
