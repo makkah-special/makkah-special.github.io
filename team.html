@@ -2,6 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
+<script>(function(){try{if(!sessionStorage.getItem('mk_sess')){var h=JSON.parse(localStorage.getItem('mk_handoff')||'null');if(h&&h.s&&Date.now()-h.at<15000){sessionStorage.setItem('mk_sess',JSON.stringify(h.s));}}localStorage.removeItem('mk_handoff');}catch(e){}})();</script>
 <script>(function () { try { var s = JSON.parse(sessionStorage.getItem('mk_sess') || 'null'); if (!s || !s.token || (s.kind !== 'teacher' && s.kind !== 'lead')) { document.documentElement.style.visibility = 'hidden'; location.replace('login.html?tab=admin&to=team.html'); } } catch (e) { location.replace('login.html'); } })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">

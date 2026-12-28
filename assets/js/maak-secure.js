@@ -217,6 +217,19 @@
     openSigned(href, a.target || '_blank');
   }, true);
 
+  // ---------------------------------------------------------------- فتح صفحات المنصة المحمية في تبويب جديد
+  // التبويب الجديد لا يرث الجلسة (sessionStorage) من روابط target=_blank، فنمرّرها عبر تسليم قصير العمر
+  function isProt(u) { try { var x = new URL(u, location.href); return x.origin === location.origin && /(^|\/)(periodic|evidence-gen|team)\.html$/.test(x.pathname); } catch (e) { return false; } }
+  function handoff() { var s = sess(); if (!s) return; try { localStorage.setItem('mk_handoff', JSON.stringify({ s: s, at: Date.now() })); setTimeout(function () { try { localStorage.removeItem('mk_handoff'); } catch (e) {} }, 15000); } catch (e) {} }
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a) return;
+    var href = a.getAttribute('href') || ''; if (!isProt(href)) return;
+    if ((a.target || '') !== '_blank' && !e.ctrlKey && !e.metaKey) return;
+    e.preventDefault(); handoff(); window.open(new URL(href, location.href).href, '_blank');
+  }, true);
+  var _open = window.open;
+  window.open = function (u) { try { if (u && isProt(String(u))) handoff(); } catch (e) {} return _open.apply(window, arguments); };
+
   // ---------------------------------------------------------------- واجهة للصفحات
   window.MAAK = {
     secure: true, fn: FN, call: call, json: callJSON, session: sess,
