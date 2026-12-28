@@ -109,6 +109,10 @@ function caprName(tok: Tok, own: boolean) { return (tok.n || tok.u || "") + (own
 const sigPath = (u: string) => `_secure/sig/${String(u).replace(/[^\w.-]/g, "_")}.json`;
 async function mySig(tok: Tok) { const x: any = await sGetJSON(sigPath(tok.u || "")); return x && typeof x.img === "string" ? x.img : ""; }
 const SETTINGS = "school-settings.json";
+// ---------------- التقارير الدورية: لا تظهر لولي الأمر قبل اعتماد وكيل الشؤون التعليمية (الدليل التنظيمي)
+const REP_KEYS = ["report1", "report2", "report3"], REP_IDX = "_secure/rep-idx.json";
+async function repIdxSet(p: string, pin: string, key: string, v: any) { const I: any = (await sGetJSON(REP_IDX)) || {}; if (v) I[p + ":" + pin + ":" + key] = v; else delete I[p + ":" + pin + ":" + key]; await sPutJSON(REP_IDX, I); }
+const TEAM = "_secure/team/minutes.json";
 async function finalRole() { const x: any = await sGetJSON(SETTINGS); return x && x.finalApprover === "principal" ? "principal" : "deputy"; }
 async function planHash(plan: any) { const h = await crypto.subtle.digest("SHA-256", enc.encode(JSON.stringify((plan && plan.goals) || []))); return Array.from(new Uint8Array(h)).slice(0, 10).map((x) => x.toString(16).padStart(2, "0")).join(""); }
 function canFinal(tok: Tok, fr: string) { return has(tok, "principal") || (fr === "deputy" && has(tok, "deputy")); }
@@ -172,6 +176,11 @@ async function notifItems(tok: Tok): Promise<any[]> {
   }
   try {
     if (tok.t === "s") {
+      const RI: any = (await sGetJSON(REP_IDX)) || {}, asgR = await assignments();
+      if (tok.r.includes("deputy") || tok.r.includes("principal")) { const L = Object.entries(RI).filter(([, v]: [string, any]) => v.status === "pending"); if (L.length) add("rep:pend:" + L.length + ":" + (L.map(([, v]: [string, any]) => v.at).sort().pop() || ""), "📄", "تقارير دورية بانتظار اعتمادك (" + L.length + ")", "تظهر لولي الأمر بعد اعتمادها", L.map(([, v]: [string, any]) => v.at).sort().pop() || new Date().toISOString(), { go: tok.r.includes("deputy") ? "deputy.html#reps" : "principal-dashboard.html" }); }
+      if (tok.r.includes("teacher")) for (const [k, v] of Object.entries(RI) as [string, any][]) { const [p, pin] = k.split(":"); if ((v.status === "approved" || v.status === "returned") && (asgR[p] || {})[pin] === tok.u && v.decidedAt && Date.now() - Date.parse(v.decidedAt) < 10 * 86400e3) add("rep:" + k + ":" + v.decidedAt, v.status === "approved" ? "✅" : "↩️", (v.status === "approved" ? "اعتُمد التقرير الدوري — " : "أُعيد التقرير الدوري للتعديل — ") + String(v.name || ""), v.note ? String(v.note).slice(0, 100) : (v.decidedBy ? "بواسطة " + v.decidedBy : ""), v.decidedAt); }
+      const TM: any[] = (await sGetJSON(TEAM)) || [];
+      for (const m of TM) { const a = (m.attendees || []).find((x: any) => x.u === tok.u); if (a && !a.sig && !a.signedAt) add("tm:" + m.id, "📝", "محضر اجتماع فريق التربية الخاصة بانتظار توقيعك", String(m.date || "") + " — " + String(m.title || ""), m.at || new Date().toISOString(), { go: "team.html" }); }
       const CI: any = (await sGetJSON(CAPR_IDX)) || {}; const asgC = await assignments(); let prN = 0, prAt = "";
       for (const [k, v] of Object.entries(CI) as [string, any][]) {
         const [p, pin] = k.split(":");
@@ -380,7 +389,10 @@ async function canRead(tok: Tok | null, path: string): Promise<boolean> {
   if (PUBLIC_READ.some((r) => r.test(path))) return true;
   if (!tok) return false;
   if (tok.t === "s") return true; // كل الموظفين يقرؤون (عدا الملفات السرية)
-  return parentPath(tok, path, false);
+  if (!parentPath(tok, path, false)) return false;
+  const m = /^(?:dumaj\/)?(report[123])-([\w-]+)\.[a-z0-9]+$/i.exec(path);
+  if (m) { const d: any = (await sGetJSON(`${tok.pg}/data/student-${tok.k}.json`)) || {}; const r = (d.reportFiles || {})[m[1]]; if (r && r.status && r.status !== "approved") return false; }
+  return true;
 }
 function parentPath(tok: Tok, path: string, write: boolean) {
   const P = tok.pg || "", K = tok.k || "";
@@ -428,6 +440,8 @@ async function canWrite(tok: Tok | null, path: string): Promise<boolean> {
     const ks = await teacherKeys(tok.u || "");
     for (const p of PROGRAMS) for (const k of ks[p]) {
       if (path === `${p}/data/student-${k}.json`) return true;
+      // تقارير طلاب يسير الرسمية في جذر المخزن: <نوع>-<الرمز>.<امتداد>
+      if (p === "yaseer" && new RegExp(`^(psych|medical|report[123])-${k}\\.(pdf|docx|doc|jpg|jpeg|png)$`, "i").test(path)) return true;
       if (path.startsWith(p + "/") && keyIn(path, k)) return true;
     }
   }
@@ -653,6 +667,17 @@ async function handle(req: Request): Promise<Response> {
               logs.push({ field: k, old: ov, new: nv, by: tok.n || tok.u, src: "staff", status: "direct", at });
             }
             inc.fieldMeta = meta;
+            // تقرير دوري جديد أو مستبدل من المعلم ← بانتظار اعتماد الوكيل قبل ظهوره لولي الأمر
+            try {
+              const RF = inc.reportFiles || {}, CR = cur.reportFiles || {}, apr = has(tok, "deputy", "principal") && tok.r.some((r) => r === "deputy" || r === "principal");
+              for (const k of REP_KEYS) {
+                const n = RF[k], o = CR[k];
+                if (!n) { if (o) await repIdxSet(pp, pin, k, null); continue; }
+                const same = o && o.ext === n.ext && o.name === n.name && o.date === n.date;
+                if (same) { for (const f of ["status", "appr", "note"]) { if (o[f] !== undefined) n[f] = o[f]; else delete n[f]; } continue; }
+                if (!apr) { n.status = "pending"; delete n.appr; delete n.note; await repIdxSet(pp, pin, k, { status: "pending", name: String(inc.name || cur.name || ""), by: n.by || tok.n || "", at: new Date().toISOString() }); }
+              }
+            } catch (_) { /* */ }
             t = JSON.stringify(inc);
             if (logs.length) await appendEditLog(pp, pin, logs);
             // تعديل الخطة بعد اعتمادها يُلغي اعتمادها ويعيدها للمعلم
@@ -1157,6 +1182,64 @@ async function handle(req: Request): Promise<Response> {
       if (!S.length && !RF.length) delete I[p + ":" + pin];
       await sPutJSON(CS_IDX, I);
       return J(req, { ok: true, ...C, can: { write: true } });
+    }
+    case "staff_dir": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const acc = await loadAccounts(); const out: any[] = [];
+      Object.entries(acc?.staff || {}).forEach(([u, st]) => { if (!st.disabled) out.push({ u, name: st.name, roles: (st.roles || []).filter((r) => r !== "admin"), programs: st.programs || [] }); });
+      return J(req, { staff: out });
+    }
+    case "rep_list": case "rep_appr": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      if (!has(tok, "deputy", "principal")) return J(req, { error: "اعتماد التقارير الدورية لوكيل الشؤون التعليمية" }, 403);
+      if (a === "rep_list") return J(req, { items: (await sGetJSON(REP_IDX)) || {} });
+      const p = String(b.prog || ""), pin = String(b.pin || "").replace(/[^\w-]/g, ""), key = String(b.key || "");
+      if (!(PROGRAMS as readonly string[]).includes(p) || !pin || !REP_KEYS.includes(key)) return J(req, { error: "طلب غير صالح" }, 400);
+      const dp = `${p}/data/student-${pin}.json`, d: any = (await sGetJSON(dp)) || {}, r = (d.reportFiles || {})[key];
+      if (!r) return J(req, { error: "التقرير غير موجود" }, 404);
+      const own = tok.r.includes("deputy") || tok.r.includes("principal"), sig = own ? await mySig(tok) : "";
+      const ok = b.decision !== "return";
+      if (ok && own && !sig) return J(req, { error: "احفظ توقيعك أولاً من «✍️ توقيعي»", needSig: true }, 412);
+      const at = new Date().toISOString();
+      r.status = ok ? "approved" : "returned"; r.note = ok ? "" : String(b.note || "").slice(0, 500); r.appr = ok ? { by: tok.u, name: caprName(tok, own), at, sig } : null;
+      d.reportFiles[key] = r; await sPutJSON(dp, d);
+      await repIdxSet(p, pin, key, { status: r.status, name: String(d.name || ""), by: r.by || "", at: r.date || at, decidedAt: at, decidedBy: tok.n || tok.u, note: r.note });
+      return J(req, { ok: true, report: r });
+    }
+    case "tm_list": case "tm_save": case "tm_sign": case "tm_del": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const L: any[] = (await sGetJSON(TEAM)) || [];
+      const canEdit = has(tok, "deputy", "counselor", "principal", "supervisor_dumaj", "supervisor_yaseer");
+      if (a === "tm_list") return J(req, { items: L, can: { edit: canEdit }, me: tok.u });
+      if (a === "tm_sign") {
+        const m = L.find((x) => x.id === b.id); if (!m) return J(req, { error: "المحضر غير موجود" }, 404);
+        const at = (m.attendees || []).find((x: any) => x.u === tok.u); if (!at) return J(req, { error: "لست من حضور هذا الاجتماع" }, 403);
+        const sig = await mySig(tok); if (!sig) return J(req, { error: "احفظ توقيعك أولاً من «✍️ توقيعي»", needSig: true }, 412);
+        at.sig = sig; at.signedAt = new Date().toISOString(); await sPutJSON(TEAM, L); return J(req, { ok: true, item: m });
+      }
+      if (!canEdit) return J(req, { error: "إعداد المحاضر لأعضاء فريق التربية الخاصة" }, 403);
+      if (a === "tm_del") { const i = L.findIndex((x) => x.id === b.id); if (i >= 0 && (L[i].by === tok.u || tok.r.includes("admin") || tok.r.includes("principal"))) L.splice(i, 1); else return J(req, { error: "غير مصرح" }, 403); await sPutJSON(TEAM, L); return J(req, { ok: true }); }
+      const it: any = b.item || {}, clean: any = {};
+      for (const k of ["title", "date", "type", "place", "agenda", "notes"]) if (it[k] != null) clean[k] = String(it[k]).slice(0, 4000);
+      clean.decisions = (Array.isArray(it.decisions) ? it.decisions : []).slice(0, 30).map((x: any) => ({ text: String(x.text || "").slice(0, 500), who: String(x.who || "").slice(0, 120), due: String(x.due || "").slice(0, 20) })).filter((x: any) => x.text);
+      const acc = await loadAccounts();
+      const prev = L.find((x) => x.id === it.id);
+      clean.attendees = (Array.isArray(it.attendees) ? it.attendees : []).slice(0, 20).map((x: any) => { const st = acc?.staff[String(x.u || "")]; const old = prev && (prev.attendees || []).find((y: any) => y.u === x.u); return st ? { u: String(x.u), name: st.name, role: String(x.role || "").slice(0, 60), sig: old ? old.sig || "" : "", signedAt: old ? old.signedAt || "" : "" } : null; }).filter(Boolean);
+      if (prev) { const ch = JSON.stringify([prev.agenda, prev.decisions, prev.notes]) !== JSON.stringify([clean.agenda, clean.decisions, clean.notes]); Object.assign(prev, clean, { editedAt: new Date().toISOString() }); if (ch) prev.attendees.forEach((x: any) => { x.sig = ""; x.signedAt = ""; }); }
+      else L.unshift({ id: rand(6), ...clean, by: tok.u, byName: tok.n || tok.u, at: new Date().toISOString() });
+      await sPutJSON(TEAM, L); return J(req, { ok: true, items: L });
+    }
+    case "appr_log": {
+      if (!tok || tok.t !== "s" || !has(tok, "deputy", "principal", "general_supervisor", "section_head", "supervisor_dumaj", "supervisor_yaseer", "counselor")) return J(req, { error: "غير مصرح" }, 403);
+      const out: any[] = [], AP: any = (await sGetJSON("approvals.json")) || {}, names: Record<string, string> = {};
+      for (const p of PROGRAMS) { const c: any = (await sGetJSON(`admin-${p}-config.json`)) || {}; (c.students || []).forEach((st: any) => { if (st && st.pin) names[p + ":" + st.pin] = st.name; }); }
+      const strip = (x: any) => x ? { name: x.name || "", at: x.at || "", sig: x.sig || "", role: x.role || "", skip: !!x.skip } : null;
+      for (const [k, x] of Object.entries(AP) as [string, any][]) { const [p, pin, subj] = k.split(":"); if (!names[p + ":" + pin]) continue; out.push({ kind: "plan", prog: p, pin, student: names[p + ":" + pin], subj, steps: { teacher: strip(x.teacher), supervisor: strip(x.supervisor), final: strip(x.principal) } }); }
+      const CI: any = (await sGetJSON(CAPR_IDX)) || {};
+      for (const k of Object.keys(CI)) { const [p, pin] = k.split(":"); const A: any = await sGetJSON(caprPath(p, pin)); if (!A || !names[k]) continue; const fs = Object.values(A.forms || {}) as any[]; const lastT = fs.sort((a: any, b: any) => String(a.at).localeCompare(String(b.at))).pop(); out.push({ kind: "consent", prog: p, pin, student: names[k], steps: { teacher: strip(lastT), supervisor: strip(A.sup), final: strip(A.principal) } }); }
+      const RI: any = (await sGetJSON(REP_IDX)) || {};
+      for (const [k, v] of Object.entries(RI) as [string, any][]) { const [p, pin, key] = k.split(":"); if (!names[p + ":" + pin]) continue; let sig = ""; if (v.status === "approved") { const d: any = await sGetJSON(`${p}/data/student-${pin}.json`); sig = (((d || {}).reportFiles || {})[key] || {}).appr?.sig || ""; } out.push({ kind: "report", prog: p, pin, student: names[p + ":" + pin], subj: key, status: v.status, steps: { teacher: { name: v.by || "", at: v.at || "" }, final: v.status === "approved" ? { name: v.decidedBy || "", at: v.decidedAt || "", sig } : null } }); }
+      return J(req, { items: out });
     }
     case "sig_get": { if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401); const x: any = (await sGetJSON(sigPath(tok.u || ""))) || {}; return J(req, { img: x.img || "", at: x.at || "" }); }
     case "sig_set": {
