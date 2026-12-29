@@ -319,14 +319,15 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
       var q = $('#asQ').value.trim();
       // الصف من الكلمة أولاً (الأول/الثاني/الثالث)؛ رقم الفصل بعد «/» لا يُحسب صفاً
       var GR = function (g) { g = String(g || ''); if (/الأول/.test(g)) return 1; if (/الثاني/.test(g)) return 2; if (/الثالث/.test(g)) return 3; var m = g.split('/')[0].match(/[1-3١-٣]/); return m ? ('123'.indexOf(m[0]) + 1 || '١٢٣'.indexOf(m[0]) + 1) : 9; };
-      var GRC = { 1: ['#2F9E44', '#EBFBEE', '🟢 الصف الأول المتوسط'], 2: ['#1C7ED6', '#E7F5FF', '🔵 الصف الثاني المتوسط'], 3: ['#7048E8', '#F3F0FF', '🟣 الصف الثالث المتوسط'], 9: ['#868E96', '#F8F9FA', '⚪ صف غير محدد'] };
+      // ألوان هادئة من هوية المنصة: ذهبي، فيروزي، بنفسجي
+      var GRC = { 1: ['#A87A12', '#FBF6E9', 'الصف الأول المتوسط', '١'], 2: ['#2F7F86', '#EEF7F7', 'الصف الثاني المتوسط', '٢'], 3: ['#5B3E96', '#F4F0FA', 'الصف الثالث المتوسط', '٣'], 9: ['#7A7290', '#F6F5F8', 'صف غير محدد', '؟'] };
       $('#asS').innerHTML = ['dumaj', 'yaseer'].map(function (p) {
         var L = all.filter(function (x) { return x.p === p && (!q || (x.s.name || '').indexOf(q) >= 0); }).sort(function (a, b) { return GR(a.s.grade) - GR(b.s.grade) || String(a.s.name).localeCompare(String(b.s.name), 'ar'); });
         if (!L.length) return '';
         var byG = {}; L.forEach(function (x) { var g = GR(x.s.grade); (byG[g] = byG[g] || []).push(x); });
         return '<div class="grp">' + grpHead(p, L.length + ' طالب') + Object.keys(byG).sort().map(function (g) { var c = GRC[g];
-          return '<div style="display:flex;align-items:center;gap:8px;margin:10px 0 8px;font-weight:800;color:' + c[0] + '"><span style="background:' + c[1] + ';border:1.5px solid ' + c[0] + ';border-radius:99px;padding:3px 12px;font-size:.9rem">' + c[2] + '</span><small style="color:var(--mut);font-weight:700">' + byG[g].length + ' طالب</small><span style="flex:1;height:1.5px;background:' + c[1] + '"></span></div>' +
-            '<div class="grid">' + byG[g].map(function (x) { return '<button class="who" data-sp="' + x.p + '" data-sk="' + E(x.s.pin) + '" data-sn="' + E(x.s.name) + '" style="border-right:5px solid ' + c[0] + ';background:linear-gradient(270deg,' + c[1] + ',#fff 55%)"><b>' + E(x.s.name) + '</b><small style="color:' + c[0] + ';font-weight:700">' + E(x.s.grade || '') + '</small></button>'; }).join('') + '</div>'; }).join('') + '</div>';
+          return '<div style="display:flex;align-items:center;gap:10px;margin:14px 0 8px"><span style="width:26px;height:26px;border-radius:8px;background:' + c[0] + ';color:#fff;display:grid;place-items:center;font-weight:900;font-size:.85rem">' + c[3] + '</span><b style="color:' + c[0] + ';font-size:.95rem">' + c[2] + '</b><small style="color:var(--mut);font-weight:700">· ' + byG[g].length + ' طالب</small><span style="flex:1;height:1px;background:#ECE6F4"></span></div>' +
+            '<div class="grid">' + byG[g].map(function (x) { return '<button class="who" data-sp="' + x.p + '" data-sk="' + E(x.s.pin) + '" data-sn="' + E(x.s.name) + '" style="border-right:3px solid ' + c[0] + '"><b>' + E(x.s.name) + '</b><small><span style="display:inline-block;background:' + c[1] + ';color:' + c[0] + ';border-radius:6px;padding:0 7px;font-weight:700">' + E(x.s.grade || '') + '</span></small></button>'; }).join('') + '</div>'; }).join('') + '</div>';
       }).join('') || '<small>لا توجد نتائج</small>';
     };
     $('#asQ').oninput = draw; draw();
