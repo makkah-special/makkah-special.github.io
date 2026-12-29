@@ -106,7 +106,7 @@
           '<td style="color:#6E5F82;white-space:nowrap">' + (r ? esc(fmt(r.at)) : '') + '</td><td>' + (r && r.sign ? '<img src="' + esc(r.sign) + '" alt="التوقيع">' : '') + '</td></tr>';
       }).join('') + '</table>';
   }
-  // ---------- اعتماد النماذج: المعلم يعتمد كل نموذج ← مشرف البرنامج يؤكد ← مدير المدرسة يعتمد نهائياً ----------
+  // ---------- اعتماد النماذج: معلم المادة يعتمد كل نموذج ← وكيل الشؤون التعليمية يعتمد نهائياً ← اطلاع المدير (اختياري) ----------
   var ACSS = '<style>.cap .cfs td{vertical-align:middle}.cap .ab{font-size:.72rem;font-weight:800;padding:2px 9px;border-radius:20px;white-space:nowrap;display:inline-block}.cap .ab.ok{background:#E8F7EE;color:#11612F}.cap .ab.w{background:#FEF3C7;color:#92400E}.cap .ab.r{background:#FDECEC;color:#B91C1C}' +
     '.cap .ch{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}.cap .ch>div{border:1.5px solid #E7E0F3;border-radius:12px;padding:10px;text-align:center;background:#fff}.cap .ch>div.done{border-color:#86D19E;background:#F3FBF5}.cap .ch b{display:block;color:#3F2E63;font-size:.86rem}.cap .ch small{display:block;color:#6E5F82;font-size:.74rem;line-height:1.7;margin-top:3px}' +
     '.cap button{font-family:inherit;font-weight:800;font-size:.78rem;border-radius:9px;padding:6px 12px;cursor:pointer;border:0;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;margin-top:6px}.cap button.o{background:#F1ECF9;color:#4C2F7A}.cap button:disabled{opacity:.55}.cap .tl{display:flex;gap:8px;justify-content:space-between;align-items:center;flex-wrap:wrap;margin-top:10px}' +
