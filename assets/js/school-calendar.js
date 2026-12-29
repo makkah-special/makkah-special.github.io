@@ -7,6 +7,7 @@
   ];
   var HOLIDAYS = [
     { from: '2026-09-23', to: '2026-09-24', name: 'إجازة اليوم الوطني' },
+    { from: '2026-10-25', to: '2026-10-25', name: 'إجازة إضافية' },
     { from: '2026-11-20', to: '2026-11-28', name: 'إجازة الخريف' },
     { from: '2027-01-08', to: '2027-01-16', name: 'إجازة منتصف العام' },
     { from: '2027-02-21', to: '2027-02-22', name: 'إجازة يوم التأسيس' },
@@ -88,5 +89,5 @@
     delete subj.weeks; subj.year = '1448';
     return subj;
   }
-  window.SCHOOL_CAL = { hShort: hShort, gShort: gShort, rangeText: rangeText, rangeTextG: rangeTextG, normCurr: normCurr,  year: '1448', region: 'تعليم جدة', TERMS: TERMS, HOLIDAYS: HOLIDAYS, holidayOf: holidayOf, termOf: termOf, isExam: isExam, isStudyDay: isStudyDay, studyDays: studyDays, weeks: weeks, termRange: termRange };
+  window.SCHOOL_CAL = { hParts: hParts, hShort: hShort, gShort: gShort, rangeText: rangeText, rangeTextG: rangeTextG, normCurr: normCurr,  year: '1448', region: 'تعليم جدة', TERMS: TERMS, HOLIDAYS: HOLIDAYS, holidayOf: holidayOf, termOf: termOf, isExam: isExam, isStudyDay: isStudyDay, studyDays: studyDays, weeks: weeks, termRange: termRange };
 })();
