@@ -126,11 +126,25 @@ function stamp(tok: Tok, sig: string, own: boolean, extra: Record<string, unknow
 function caprPublic(st: any) {
   return { stage: st.stage, signed: st.signed, pending: st.tPending, forms: Object.fromEntries(Object.entries(st.A.forms || {}).map(([k, v]: [string, any]) => [k, { name: v.name, at: v.at, sig: v.sig || "", valid: !!(st.F[k] && st.F[k].at === v.sigAt) }])), principal: st.A.principal || null, ack: st.A.ack || null };
 }
+// جوال سعودي بصيغة دولية (9665xxxxxxxx) لروابط واتساب
+function normPhone(v: unknown): string {
+  let d = String(v || "").replace(/[٠-٩]/g, (c) => String("٠١٢٣٤٥٦٧٨٩".indexOf(c))).replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("05") && d.length === 10) d = "966" + d.slice(1);
+  if (d.startsWith("5") && d.length === 9) d = "966" + d;
+  return /^9665\d{8}$/.test(d) ? d : "";
+}
+const HELP_F = "_secure/help/requests.json";
 async function notifItems(tok: Tok): Promise<any[]> {
   const out: any[] = []; const nowMs = Date.now(), day = 86400e3;
   const add = (id: string, icon: string, title: string, sub: string, at: string, extra: Record<string, unknown> = {}) => out.push({ id, icon, title, sub, at, ...extra });
   const ann: any = await sGetJSON("site-announcement.json");
   if (ann && ann.enabled && (ann.text || ann.message || ann.title)) add("ann:" + (ann.updatedAt || ann.id || String(ann.text || ann.message || "").slice(0, 20)), "📢", String(ann.title || "إعلان من الإدارة"), String(ann.text || ann.message || "").slice(0, 140), String(ann.updatedAt || ann.date || new Date(0).toISOString()));
+  if (tok.t === "s" && tok.r.includes("admin")) {
+    const HL: any[] = ((await sGetJSON(HELP_F)) || { items: [] }).items || [];
+    const nw = HL.filter((x) => x.status === "new");
+    if (nw.length) { const last = nw[nw.length - 1]; add("help:" + nw.length + ":" + last.at, "🆘", "طلبات استعادة بيانات الدخول", nw.length + " طلب جديد — آخرها: " + String(last.name || ""), last.at, { go: "support.html#help" }); }
+  }
   if (tok.t === "p") {
     const d: any = (await sGetJSON(`${tok.pg}/data/student-${tok.k}.json`)) || {};
     for (const r of (d.reinforcements || [])) { const t = Date.parse(r.date || ""); if (t && nowMs - t < 30 * day) add("cert:" + (r.id || r.date), "🏆", "شهادة شكر جديدة: " + String(r.title || ""), "من " + String(r.teacher || "المعلم"), r.date, { tab: "reinforce" }); }
@@ -332,7 +346,7 @@ async function logEvent(req: Request, e: Record<string, unknown>) {
 }
 
 // ------------------------------------------------------------------ الحسابات
-type Staff = { name: string; roles: string[]; programs: string[]; portfolioKeys?: string[]; salt: string; hash: string; mustChange?: boolean; disabled?: boolean; changedAt?: number; ver?: number };
+type Staff = { name: string; roles: string[]; programs: string[]; portfolioKeys?: string[]; phone?: string; salt: string; hash: string; mustChange?: boolean; disabled?: boolean; changedAt?: number; ver?: number };
 type Accounts = { version: number; staff: Record<string, Staff>; parents: Record<string, { program: string; key: string }>; updatedAt?: string };
 let accCache: { at: number; data: Accounts | null } = { at: 0, data: null };
 async function loadAccounts(force = false): Promise<Accounts | null> {
@@ -788,9 +802,43 @@ async function handle(req: Request): Promise<Response> {
     case "accounts_list": {
       if (!tok || !has(tok, "admin", "supervisor_dumaj", "supervisor_yaseer")) return J(req, { error: "غير مصرح" }, 403);
       const acc = await loadAccounts(true); if (!acc) return J(req, { error: "لم يتم الإعداد" }, 404);
-      const staff = Object.entries(acc.staff).map(([u, s]) => ({ username: u, name: s.name, roles: s.roles, programs: s.programs, portfolioKeys: s.portfolioKeys || [], mustChange: !!s.mustChange, disabled: !!s.disabled }));
+      const staff = Object.entries(acc.staff).map(([u, s]) => ({ username: u, name: s.name, roles: s.roles, programs: s.programs, portfolioKeys: s.portfolioKeys || [], mustChange: !!s.mustChange, disabled: !!s.disabled, phone: tok.r.includes("admin") ? (s.phone || "") : undefined }));
       const counts: Record<string, number> = { dumaj: 0, yaseer: 0 }; Object.values(acc.parents).forEach((p) => counts[p.program] = (counts[p.program] || 0) + 1);
       return J(req, { staff, parentCodes: counts });
+    }
+    // «نسيت بيانات الدخول؟» من صفحة الدخول: طلب يصل لمدير المنصة (بدون دخول، بحد للمحاولات)
+    case "help_request": {
+      const kind = b.kind === "parent" ? "parent" : "staff";
+      const name = String(b.name || "").trim().slice(0, 80), phone = normPhone(b.phone);
+      const username = String(b.username || "").trim().toLowerCase().slice(0, 40), student = String(b.student || "").trim().slice(0, 80);
+      const program = (PROGRAMS as readonly string[]).includes(String(b.program)) ? String(b.program) : "";
+      if (name.length < 3) return J(req, { error: "اكتب الاسم كاملاً" }, 400);
+      if (!phone) return J(req, { error: "رقم الجوال غير صحيح (مثال: 05xxxxxxxx)" }, 400);
+      if (kind === "parent" && student.length < 3) return J(req, { error: "اكتب اسم الطالب" }, 400);
+      // حد: ٣ طلبات في الساعة لكل جهاز، وطلبان في اليوم لكل جوال
+      const ipF = await attemptFile("help-ip", clientIp(req)), phF = await attemptFile("help-ph", phone);
+      const ipD: any = (await sGetJSON(ipF)) || {}, phD: any = (await sGetJSON(phF)) || {};
+      const hr = now() - 3600, dy = now() - 86400;
+      const ipL = (ipD.t || []).filter((t: number) => t > hr), phL = (phD.t || []).filter((t: number) => t > dy);
+      if (ipL.length >= 3 || phL.length >= 2) return J(req, { error: "وصل طلبك سابقاً، وسيتواصل معك الدعم الفني قريباً" }, 429);
+      await sPutJSON(ipF, { t: ipL.concat([now()]) }); await sPutJSON(phF, { t: phL.concat([now()]) });
+      const H: any = (await sGetJSON(HELP_F)) || { items: [] };
+      const items = (H.items || []).filter((x: any) => x.status === "new" || Date.parse(x.at) > Date.now() - 60 * 86400e3);
+      items.push({ id: rand(8), at: new Date().toISOString(), kind, name, phone, username, student, program, note: String(b.note || "").slice(0, 200), status: "new" });
+      H.items = items.slice(-300); await sPutJSON(HELP_F, H);
+      return J(req, { ok: true });
+    }
+    case "help_list": case "help_set": {
+      if (!tok || tok.t !== "s" || !tok.r.includes("admin")) return J(req, { error: "لمدير المنصة فقط" }, 403);
+      const H: any = (await sGetJSON(HELP_F)) || { items: [] };
+      if (a === "help_set") {
+        const x = (H.items || []).find((i: any) => i.id === String(b.id || ""));
+        if (!x) return J(req, { error: "الطلب غير موجود" }, 404);
+        if (b.status === "deleted") H.items = H.items.filter((i: any) => i !== x);
+        else { x.status = b.status === "new" ? "new" : "done"; x.doneAt = new Date().toISOString(); x.doneBy = tok.n; if (b.how) x.how = String(b.how).slice(0, 80); }
+        await sPutJSON(HELP_F, H);
+      }
+      return J(req, { items: (H.items || []).slice().reverse() });
     }
     case "staff_upsert": {
       if (!tok || !has(tok, "admin")) return J(req, { error: "هذا الإجراء لمدير المنصة فقط" }, 403);
@@ -810,6 +858,7 @@ async function handle(req: Request): Promise<Response> {
         rec.programs = x.mergeRoles && cur ? Array.from(new Set([...(cur.programs || []), ...progs])) : progs;
         if (Array.isArray(x.portfolioKeys)) rec.portfolioKeys = x.portfolioKeys.map(String);
         if (typeof x.disabled === "boolean") rec.disabled = x.disabled;
+        if (typeof x.phone === "string") { const ph = normPhone(x.phone); if (ph) rec.phone = ph; else delete rec.phone; }
         if (cur && (JSON.stringify(cur.roles) !== JSON.stringify(rec.roles) || JSON.stringify(cur.programs || []) !== JSON.stringify(rec.programs) || (!!cur.disabled) !== (!!rec.disabled))) rec.ver = (rec.ver || 0) + 1;
         let temp: string | undefined;
         if (!cur || x.resetPassword) { temp = tempPassword(); rec.salt = rand(16); rec.hash = await pbkdf2(temp, rec.salt); rec.mustChange = true; rec.changedAt = now(); rec.ver = (rec.ver || 0) + 1; }
