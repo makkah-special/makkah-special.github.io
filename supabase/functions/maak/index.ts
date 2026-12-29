@@ -79,6 +79,7 @@ async function pushSend(sub: any, payload: unknown): Promise<number> {
 }
 // ---------------- اعتماد نماذج الموافقات: ولي الأمر يوقّع ← المعلم يعتمد كل نموذج ← المشرف يؤكد ← المدير يعتمد نهائياً
 const CFORMS = ["enroll", "assess", "iep", "homework", "activities", "photo"];
+const CFORM_T: Record<string, string> = { enroll: "الإلحاق بالبرنامج", assess: "التقييم والتشخيص", iep: "الخطة التربوية الفردية", homework: "المتابعة المنزلية", activities: "الأنشطة والرحلات", photo: "التصوير لأغراض التوثيق" };
 const caprPath = (p: string, pin: string) => `_secure/consent-appr/${p}/${pin}.json`;
 const CAPR_IDX = "_secure/consent-appr/index.json";
 const CS_IDX = "_secure/counsel/index.json";
@@ -100,9 +101,10 @@ async function caprSync(p: string, pin: string) {
   const I: any = (await sGetJSON(CAPR_IDX)) || {}; const key = p + ":" + pin, old = I[key];
   if (!st.stage) { if (old) { delete I[key]; await sPutJSON(CAPR_IDX, I); } return st; }
   // تبقى النماذج المعتمدة في الفهرس (stage = done) ليظهر سجل الاعتمادات واطلاع المدير
-  if (!old || old.stage !== st.stage || old.n !== st.tPending.length || !!old.ackDue !== st.ackDue) {
+  const chs = Array.isArray(st.C.changes) ? st.C.changes : [], lc = chs.length ? chs[chs.length - 1] : null;
+  if (!old || old.stage !== st.stage || old.n !== st.tPending.length || !!old.ackDue !== st.ackDue || ((old.chg && old.chg.at) || "") !== ((lc && lc.at) || "")) {
     let name = old && old.name; if (!name) { const cfg: any = await sGetJSON(`admin-${p}-config.json`); const s = ((cfg && cfg.students) || []).find((x: any) => x && String(x.pin) === pin); name = (s && s.name) || ""; }
-    I[key] = { stage: st.stage, n: st.tPending.length, name, at: new Date().toISOString(), ackDue: st.ackDue }; await sPutJSON(CAPR_IDX, I);
+    I[key] = { stage: st.stage, n: st.tPending.length, name, at: new Date().toISOString(), ackDue: st.ackDue, chg: lc ? { form: lc.form, from: lc.from, to: lc.to, at: lc.at } : null }; await sPutJSON(CAPR_IDX, I);
   }
   return st;
 }
@@ -189,7 +191,7 @@ async function notifItems(tok: Tok): Promise<any[]> {
       for (const [k, v] of Object.entries(CI) as [string, any][]) {
         const [p, pin] = k.split(":");
         if (v.stage === "teacher" && has(tok, "teacher") && ((asgC[p] || {})[pin] === tok.u || (!(asgC[p] || {})[pin] && await canWrite(tok, `${p}/data/student-${pin}.json`))))
-          add("capr:t:" + k + ":" + v.at, "✍️", "وقّع ولي أمر " + String(v.name || "") + " نماذج الموافقات", String(v.n || "") + " نموذج بانتظار اعتمادك", v.at, { tab: "consents" });
+          add("capr:t:" + k + ":" + v.at, v.chg ? "✏️" : "✍️", v.chg ? "عدّل ولي أمر " + String(v.name || "") + " قراره في «" + (CFORM_T[v.chg.form] || "نموذج") + "»" : "وقّع ولي أمر " + String(v.name || "") + " نماذج الموافقات", (v.chg ? (v.chg.from ? "موافق" : "غير موافق") + " ← " + (v.chg.to ? "موافق" : "غير موافق") + " · " : "") + String(v.n || "") + " نموذج بانتظار اعتمادك", v.at, { tab: "consents" });
         else if ((v.stage === "final" || v.stage === "sup" || v.stage === "principal") && capFin) { prN++; if (String(v.at) > prAt) prAt = v.at; }
         else if (v.stage === "done" && v.ackDue && capAck) { ackN++; if (String(v.at) > ackAt) ackAt = v.at; }
       }
@@ -695,11 +697,24 @@ async function handle(req: Request): Promise<Response> {
               for (const k of Object.keys(IP)) { const a = AP[pp + ":" + pin + ":" + k]; if (a && a.teacher && a.teacher.stamp && a.teacher.stamp !== await planHash(IP[k])) { delete AP[pp + ":" + pin + ":" + k]; ch = true; } }
               if (ch) await sPutJSON("approvals.json", AP); } catch (_) { /* */ }
           }
-        } else if (tok && tok.t === "s" && /^(dumaj|yaseer)\/consents\/consent-[\w-]+\.json$/.test(path)) {
-          // توقيع من حساب موظف (وضع الدعم الفني) يُعلَّم بذلك حتى لا يُحسب توقيعاً لولي الأمر
-          try { const inc: any = JSON.parse(t), cur: any = (await sGetJSON(path)) || {}; const F = (inc && inc.forms) || {}, CF = (cur && cur.forms) || {};
-            for (const k of Object.keys(F)) { if (F[k] && (!CF[k] || CF[k].at !== F[k].at)) F[k].viaSupport = tok.n || tok.u; }
-            t = JSON.stringify(inc); } catch (_) { /* keep */ }
+        } else if (tok && /^(dumaj|yaseer)\/consents\/consent-[\w-]+\.json$/.test(path)) {
+          // نماذج الموافقات: ولي الأمر يعدّل قراره ولا يحذفه، ويُحفظ القرار السابق في سجل لا يمكن تعديله من المتصفح
+          try {
+            const inc: any = JSON.parse(t), cur: any = (await sGetJSON(path)) || {};
+            const F: any = (inc && inc.forms) || {}, CF: any = (cur && cur.forms) || {}, H: any = { ...(cur.history || {}) }, ch: any[] = [], now = new Date().toISOString();
+            for (const k of Object.keys(CF)) if (CF[k] && !F[k]) F[k] = CF[k]; // لا حذف للتوقيع
+            for (const k of Object.keys(F)) {
+              if (!F[k]) continue;
+              // توقيع من حساب موظف (وضع الدعم الفني) يُعلَّم بذلك حتى لا يُحسب توقيعاً لولي الأمر
+              if (tok.t === "s" && (!CF[k] || CF[k].at !== F[k].at)) F[k].viaSupport = tok.n || tok.u;
+              if (CF[k] && CF[k].at !== F[k].at) {
+                H[k] = (H[k] || []).concat([{ agree: !!CF[k].agree, at: CF[k].at, by: CF[k].by || "", viaSupport: CF[k].viaSupport || undefined }]).slice(-20);
+                ch.push({ form: k, from: !!CF[k].agree, to: !!F[k].agree, at: now, via: tok.t === "s" ? (tok.n || tok.u) : undefined });
+              }
+            }
+            inc.forms = F; inc.history = H; inc.changes = (Array.isArray(cur.changes) ? cur.changes : []).concat(ch).slice(-30);
+            t = JSON.stringify(inc);
+          } catch (_) { /* keep */ }
         } else if (path.endsWith(".json")) { try { t = JSON.stringify(stripLegacy(path, JSON.parse(t))); } catch (_) { /* keep */ } }
         body = t;
       }
@@ -1140,7 +1155,7 @@ async function handle(req: Request): Promise<Response> {
       const st = await caprState(p, pin);
       if (b.mode === "all") {
         const C: any = (await sGetJSON(`${p}/consents/consent-${pin}.json`)) || {};
-        C.forms = {}; C.resetAt = new Date().toISOString(); C.resetBy = tok.n;
+        C.forms = {}; C.history = {}; C.changes = []; C.resetAt = new Date().toISOString(); C.resetBy = tok.n;
         await sPutJSON(`${p}/consents/consent-${pin}.json`, C);
         await sPutJSON(caprPath(p, pin), {});
       } else {
