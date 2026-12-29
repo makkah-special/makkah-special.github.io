@@ -29,7 +29,7 @@
         stBox('معلم المادة', x.teacher || (st === 'done' ? { name: 'اعتماد سابق', at: '' } : null), st === 'teacher') +
         stBox('وكيل الشؤون التعليمية', finByP ? (st === 'done' ? { name: 'اعتمدها المدير', at: '' } : null) : x.final, st === 'final' && !finByP) +
         stBox(finByP ? 'مدير المدرسة · اعتماد' : 'مدير المدرسة · اطلاع', finByP ? x.final : x.ack, (st === 'final' && finByP) || canAck) + '</div>' +
-        '<div class="ac">' + (my ? '<button data-mka="appr" data-k="' + k + '">' + lbl + '</button>' : '') + (canAck ? '<button data-mka="ack" data-k="' + k + '">👁️ اطلاع وتوقيع المدير</button>' : '') + (c.revise && st !== 'teacher' ? '<button class="w" data-mka="rev" data-k="' + k + '">🔁 طلب تعديل</button>' : '') + '<button class="o" data-mka="sig">✍️ توقيعي</button></div>' +
+        '<div class="ac">' + (my ? '<button data-mka="appr" data-k="' + k + '">' + lbl + '</button>' : '') + (canAck ? '<button data-mka="ack" data-k="' + k + '">👁️ اطلاع وتوقيع المدير</button>' : '') + (c.revise && st !== 'teacher' ? '<button class="w" data-mka="rev" data-k="' + k + '">🔁 طلب تعديل</button>' : '') + '<button class="o" data-mka="sig">✍️ توقيعي</button>' + (S.admin && (x.teacher || x.final) ? '<button class="o" data-mka="reset" data-k="' + k + '" style="color:#B45309">↩️ إلغاء الاعتماد (مدير المنصة)</button>' : '') + '</div>' +
         (st !== 'done' && !my ? '<div class="nt">' + (st === 'teacher' ? 'بانتظار اعتماد معلم المادة' : 'بانتظار الاعتماد النهائي من ' + finLbl) + '</div>' : '') +
         (st === 'done' && !finByP && !x.ack && !c.ack ? '<div class="nt">اطلاع مدير المدرسة اختياري، والخطة معتمدة.</div>' : '') + '</div>';
     }).join('');
@@ -37,6 +37,13 @@
       var b = e.target.closest('[data-mka]'); if (!b) return; var k = b.dataset.k;
       if (b.dataset.mka === 'sig') { if (window.MKSign) await MKSign.open(); return; }
       if (b.dataset.mka === 'rev') { var n = prompt('ملاحظات طلب التعديل على خطة ' + subjName(prog, k) + ' (تصل للمعلم):'); if (!n || !n.trim()) return; try { await MAAK.json('iep_revise', { prog: prog, pin: String(pin), subj: k, notes: n.trim() }); toast('🔁 أُرسل طلب التعديل للمعلم'); render(host, prog, pin, opts); if (opts.onChange) opts.onChange(); } catch (er) { toast('⚠️ ' + er.message); } return; }
+      if (b.dataset.mka === 'reset') {
+        if (!confirm('إلغاء كل اعتمادات خطة ' + subjName(prog, k) + '؟\nترجع الخطة بانتظار اعتماد معلم المادة من جديد.')) return;
+        b.disabled = true;
+        try { await MAAK.json('iep_reset', { prog: prog, pin: String(pin), subj: k }); toast('↩️ أُلغي الاعتماد'); render(host, prog, pin, opts); if (opts.onChange) opts.onChange(); }
+        catch (er) { b.disabled = false; toast('⚠️ ' + er.message); }
+        return;
+      }
       if (b.dataset.mka === 'ack') {
         if (!S.hasSig && window.MKSign) { var im = await MKSign.ensure(); if (!im) return; }
         if (!confirm('إضافة توقيعك «اطلاع» على خطة ' + subjName(prog, k) + '؟')) return;

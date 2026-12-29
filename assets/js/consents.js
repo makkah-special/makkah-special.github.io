@@ -130,7 +130,8 @@
     var pri = finByP ? fin : (A && A.ack);
     var box3 = '<div class="' + (pri ? 'done' : '') + '"><b>٣. مدير المدرسة · ' + (finByP ? 'اعتماد' : 'اطلاع') + '</b><small>' + (pri ? '✅ ' + (finByP ? 'اعتمده نهائياً: ' : 'اطّلع: ') + esc(pri.name) + '<br>' + esc(hdate(pri.at)) : finByP && st === 'final' ? 'بانتظار الاعتماد النهائي' : st === 'done' ? 'اختياري' : '—') + '</small>' + (can && can.final && st === 'final' && finByP ? '<button data-capp>🖋️ اعتماد نهائي</button>' : '') + (can && can.ack && st === 'done' && fin && !finByP && !(A && A.ack) ? '<button data-capack>👁️ اطلاع وتوقيع</button>' : '') + '</div>';
     return ACSS + '<div class="cap"><div style="font-size:.82rem;font-weight:700;color:#6E5F82;margin-bottom:6px">وقّع ولي الأمر ' + n + ' من ' + FORMS.length + ' نماذج</div>' + statusHTML(d).replace(/^[\s\S]*?<table class="cfs">/, '<table class="cfs">').replace(/<table class="cfs">[\s\S]*<\/table>/, '<table class="cfs">' + rows + '</table>') +
-      '<div class="ch">' + box1 + box2 + box3 + '</div><div class="tl"><small style="color:#6E5F82">التسلسل: معلم المادة يعتمد ← وكيل الشؤون التعليمية يعتمد نهائياً ← اطلاع المدير (اختياري)</small>' + (n ? '<button class="o" data-capprint>🖨️ طباعة النماذج</button>' : '') + '</div></div>';
+      '<div class="ch">' + box1 + box2 + box3 + '</div><div class="tl"><small style="color:#6E5F82">التسلسل: معلم المادة يعتمد ← وكيل الشؤون التعليمية يعتمد نهائياً ← اطلاع المدير (اختياري)</small>' + (n ? '<button class="o" data-capprint>🖨️ طباعة النماذج</button>' : '') + '</div>' +
+      (A && A.admin && (n || A.principal) ? '<div class="tl" style="border-top:1px dashed #E6DFF2;padding-top:8px;margin-top:8px"><small style="color:#B45309">🛠️ أدوات مدير المنصة (للتجارب):</small>' + (A.principal ? '<button class="o" data-capreset="final">↩️ إلغاء الاعتماد النهائي</button>' : '') + (n ? '<button class="o" data-capreset="all" style="color:#B0413E">🗑️ تصفير النماذج والتواقيع</button>' : '') + '</div>' : '') + '</div>';
   }
   function printForms(d, A, name, prog) {
     var F = (d && d.forms) || {}, AF = (A && A.forms) || {}, base = location.href.replace(/[^/]*$/, '');
@@ -165,6 +166,13 @@
     h.onclick = async function (e) {
       var b = e.target.closest('button'); if (!b) return;
       if (b.dataset.capprint != null) return printForms(d, A, name, prog);
+      if (b.dataset.capreset) {
+        var all = b.dataset.capreset === 'all';
+        if (!confirm(all ? 'تصفير نماذج هذا الطالب؟\nيُمسح توقيع ولي الأمر على كل النماذج وكل الاعتمادات، وترجع النماذج بانتظار توقيع ولي الأمر.' : 'إلغاء الاعتماد النهائي واطلاع المدير؟\nترجع النماذج بانتظار الاعتماد النهائي من وكيل الشؤون التعليمية.')) return;
+        b.disabled = true;
+        try { await MAAK.json('capr_reset', { prog: prog, pin: pin, mode: all ? 'all' : 'final' }); } catch (x) { alert(x && x.message || 'تعذر التنفيذ'); }
+        return renderStatus(h, prog, pin, url, name);
+      }
       var act = b.dataset.capt ? ['capr_teacher', { prog: prog, pin: pin, forms: [b.dataset.capt] }] : b.dataset.capall != null ? ['capr_teacher', { prog: prog, pin: pin }] : b.dataset.capp != null ? ['capr_final', { prog: prog, pin: pin }] : b.dataset.capack != null ? ['capr_ack', { prog: prog, pin: pin }] : null;
       if (!act) return;
       if (window.MKSign && !(await MKSign.ensure())) return; // التوقيع المحفوظ يُضاف للاعتماد
