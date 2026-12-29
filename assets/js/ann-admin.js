@@ -182,7 +182,7 @@
       };
       lst.innerHTML = all.map(function(a) {
         var dt = "";
-        try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch(e) {}
+        try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch(e) {}
         var st = a.enabled ? (a.expiresAt && new Date(a.expiresAt) < new Date() ? "⏰ منتهي" : "🟢 نشط") : "🔴 معطّل";
         var delBtn = canDelete !== false
           ? '<button class="ann-log-del" onclick="annDelLog(' + a.id + ')">🗑️ حذف</button>'
@@ -242,7 +242,7 @@
       var icons = { default: "📢", news: "📰", alert: "🔔", important: "⚠️" };
       var html = rel.map(function(a) {
         var dt = "";
-        try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA", { year: "numeric", month: "long", day: "numeric" }); } catch(e) {}
+        try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { year: "numeric", month: "long", day: "numeric" }); } catch(e) {}
         return '<div class="t-ann-box">' +
           '<div class="t-ann-icon">' + (icons[a.type] || "📢") + "</div>" +
           '<div class="t-ann-body">' +
@@ -281,7 +281,7 @@
     var icons = { default: "📢", news: "📰", alert: "🔔", important: "⚠️" };
     var html = rel.map(function(a) {
       var dt = "";
-      try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA", { year: "numeric", month: "long", day: "numeric" }); } catch(e) {}
+      try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { year: "numeric", month: "long", day: "numeric" }); } catch(e) {}
       return '<div class="t-ann-box">' +
         '<div class="t-ann-icon">' + (icons[a.type] || "📢") + "</div>" +
         '<div class="t-ann-body">' +
@@ -310,7 +310,7 @@
       var icons = { default: "📢", news: "📰", alert: "🔔", important: "⚠️" };
       var html = rel.map(function(a) {
         var dt = "";
-        try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA", { year: "numeric", month: "long", day: "numeric" }); } catch(e) {}
+        try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { year: "numeric", month: "long", day: "numeric" }); } catch(e) {}
         return '<div class="t-ann-box">' +
           '<div class="t-ann-icon">' + (icons[a.type] || "📢") + "</div>" +
           '<div class="t-ann-body">' +
@@ -348,7 +348,7 @@
       };
       lst.innerHTML = all.map(function(a) {
         var dt = "";
-        try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch(e) {}
+        try { dt = new Date(a.sentAt).toLocaleDateString("ar-SA-u-ca-islamic-umalqura", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }); } catch(e) {}
         var st = a.enabled ? (a.expiresAt && new Date(a.expiresAt) < new Date() ? "⏰ منتهي" : "🟢 نشط") : "🔴 معطّل";
         var delBtn = canDelete !== false
           ? '<button class="ann-log-del" onclick="annSupDelLog(' + a.id + ')">🗑️ حذف</button>'

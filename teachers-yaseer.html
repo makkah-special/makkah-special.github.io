@@ -663,9 +663,13 @@ let saveTimeout = null;
 function toHijri(dateStr) {
   if (!dateStr) return '';
   try {
-    return new Date(dateStr).toLocaleDateString('ar-SA-u-ca-islamic', {year:'numeric',month:'long',day:'numeric'});
+    return new Date(dateStr).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', {year:'numeric',month:'long',day:'numeric'});
   } catch(e) { return ''; }
 }
+// التاريخ الهجري هو الأساس، والميلادي إضافة فرعية بخط أصغر
+function hijOf(o) { return o && o.dateMode === 'hijri' ? (o.dateHijri || '') : (o && o.date ? toHijri(o.date) : ''); }
+function gregOf(o) { return o && o.dateMode !== 'hijri' && o.date ? new Date(o.date).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn', {year:'numeric',month:'long',day:'numeric'}) + 'م' : ''; }
+function gSub(g) { return g ? ' <span style="font-size:.78em;font-weight:400;opacity:.6">(' + g + ')</span>' : ''; }
 function updateHijri(inputId, labelId) {
   const v = document.getElementById(inputId).value;
   const el = document.getElementById(labelId);
@@ -1027,8 +1031,8 @@ function renderEntries() {
   const sortHint = entries.length > 1 ? '<div class="sort-hint">☰ اسحب الكارد لإعادة الترتيب</div>' : '';
   c.innerHTML = sortHint + entries.map((e, idx) => {
     const [lbl, cls] = TYPE_LBL[e.type] || TYPE_LBL.other;
-    const greg = e.date ? new Date(e.date).toLocaleDateString('ar-SA-u-nu-latn', {year:'numeric',month:'long',day:'numeric'}) : '—';
-    const hij = e.date ? toHijri(e.date) : '';
+    const greg = gregOf(e);
+    const hij = hijOf(e);
     const attachHtml = (e.attachments || []).map(a => {
       if (a.dataUrl && a.dataUrl.startsWith('data:image')) {
         return '<img src="' + escHtml(a.dataUrl) + '" class="img-thumb" data-src="' + escHtml(a.dataUrl) + '" onclick="openLightboxFromEl(this)">';
@@ -1047,8 +1051,8 @@ function renderEntries() {
           '<div class="entry-title">' + escHtml(e.title) + '</div>' +
         '</div>' +
         '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:flex-end">' +
-          '<span class="entry-date">📅 ' + greg + '</span>' +
           (hij ? '<span class="entry-date-hijri">🌙 ' + hij + '</span>' : '') +
+          (greg ? '<span class="entry-date" style="font-size:.68rem;opacity:.75">' + greg + '</span>' : '') +
           '<button class="btn-print-sm" onclick="printEntry(' + e.id + ')">🖨️ طباعة</button>' +
           '<button class="btn-edit" onclick="openEditModal(' + e.id + ')">✏️ تعديل</button>' +
           '<button class="btn-danger" onclick="deleteEntry(' + e.id + ')">🗑️</button>' +
@@ -1166,13 +1170,7 @@ function renderWitnesses() {
   c.innerHTML = wSortHint + witnesses.map((w, widx) => {
     const imgs = (w.files || []).filter(f => f.dataUrl && f.dataUrl.startsWith('data:image'));
     const others = (w.files || []).filter(f => !f.dataUrl || !f.dataUrl.startsWith('data:image'));
-    let greg = '', hij = '';
-    if (w.dateMode === 'hijri') {
-      hij = w.dateHijri || '';
-    } else {
-      greg = w.date ? new Date(w.date).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'}) : '';
-      hij = w.date ? toHijri(w.date) : '';
-    }
+    const greg = gregOf(w), hij = hijOf(w);
     const imgsHtml = imgs.map(f => '<img src="' + escHtml(f.dataUrl) + '" class="img-thumb" data-src="' + escHtml(f.dataUrl) + '" onclick="openLightboxFromEl(this)">').join('');
     const filesHtml = others.map(f => '<a href="' + escHtml(f.dataUrl) + '" target="_blank" class="attach-chip" style="background:#EAE1F7;border-color:#D7A24A;color:#2E2148;text-decoration:none">📎 ' + escHtml(f.name.length > 20 ? f.name.slice(0,18) + '…' : f.name) + '</a>').join('');
     return '<div class="witness-card" draggable="true"' +
@@ -1186,7 +1184,7 @@ function renderWitnesses() {
           '<span class="drag-handle" title="اسحب لإعادة الترتيب">☰</span>' +
           '<div>' +
             '<div class="witness-title">📋 ' + escHtml(w.title) + '</div>' +
-            '<div class="witness-meta">' + (W_TYPES[w.type] || w.type) + (greg ? ' — 📅 ' + greg : '') + (hij ? ' 🌙 ' + hij : '') + '</div>' +
+            '<div class="witness-meta">' + (W_TYPES[w.type] || w.type) + (hij ? ' — 🌙 ' + hij : '') + gSub(greg) + '</div>' +
           '</div>' +
         '</div>' +
         '<div style="display:flex;gap:6px;flex-shrink:0">' +
@@ -1208,10 +1206,10 @@ function printEntry(id) {
   const t = TEACHERS[currentTeacher]; const p = t.profile;
   const imgs = (e.attachments || []).filter(f => f.dataUrl && f.dataUrl.startsWith('data:image'));
   const others = (e.attachments || []).filter(f => !f.dataUrl || !f.dataUrl.startsWith('data:image'));
-  const greg = e.date ? new Date(e.date).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'}) : '—';
-  const hij = e.date ? toHijri(e.date) : '';
-  const todayG = new Date().toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
-  const todayH = new Date().toLocaleDateString('ar-SA-u-ca-islamic',{year:'numeric',month:'long',day:'numeric'});
+  const greg = gregOf(e);
+  const hij = hijOf(e);
+  const todayG = new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{year:'numeric',month:'long',day:'numeric'});
+  const todayH = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric',month:'long',day:'numeric'});
   const TL = {achievement:'🏆 إنجاز مهني',training:'📚 دورة تدريبية',activity:'🎯 نشاط وفعالية',award:'🥇 شهادة وتكريم',other:'📌 أخرى'};
   const photoEl = p.photo ? '<img src="' + p.photo + '" style="width:52px;height:52px;border-radius:10px;object-fit:cover;border:2px solid rgba(255,255,255,0.3)">' :
     '<div style="width:52px;height:52px;background:rgba(255,255,255,0.2);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;font-weight:900">' + t.avatar + '</div>';
@@ -1232,7 +1230,7 @@ function printEntry(id) {
     '@media print{body{padding:12px}}</style></head><body>' +
     '<div class="hdr">' + photoEl + '<div><h1>' + escHtml(e.title) + '</h1>' +
     '<div class="sub">' + (TL[e.type]||e.type) + ' — ' + escHtml(p.name||t.avatar) + '</div>' +
-    '<div class="sub">📅 ' + greg + (hij?' 🌙 '+hij:'') + '</div></div></div>' +
+    '<div class="sub">🌙 ' + (hij || '—') + gSub(greg) + '</div></div></div>' +
     '<div class="sec"><div class="sec-t">معلومات المعلم</div><div class="grid2">' +
     '<div class="field"><div class="lbl">الاسم</div><div class="val">' + escHtml(p.name||'—') + '</div></div>' +
     '<div class="field"><div class="lbl">التخصص</div><div class="val">' + escHtml(p.major||'—') + '</div></div>' +
@@ -1242,8 +1240,7 @@ function printEntry(id) {
     '<div class="sec"><div class="sec-t">تفاصيل الإنجاز</div>' +
     '<div style="margin-bottom:10px"><span class="tag">' + (TL[e.type]||e.type) + '</span></div>' +
     '<div class="grid2">' +
-    '<div class="field"><div class="lbl">التاريخ الميلادي</div><div class="val">' + greg + '</div></div>' +
-    '<div class="field"><div class="lbl">التاريخ الهجري</div><div class="val">' + (hij||'—') + '</div></div>' +
+    '<div class="field"><div class="lbl">التاريخ</div><div class="val">' + (hij||'—') + gSub(greg) + '</div></div>' +
     (e.org ? '<div class="field"><div class="lbl">الجهة</div><div class="val">' + escHtml(e.org) + '</div></div>' : '') +
     (e.duration ? '<div class="field"><div class="lbl">المدة</div><div class="val">' + escHtml(e.duration) + '</div></div>' : '') +
     '</div>' +
@@ -1252,7 +1249,7 @@ function printEntry(id) {
     '</div>' +
     (imgs.length ? '<div class="sec"><div class="sec-t">المرفقات</div><div class="imgs">' + imgs.map(f => '<img src="' + f.dataUrl + '" alt="">').join('') + '</div></div>' : '') +
     (others.length ? '<div class="sec"><div class="sec-t">ملفات مرفقة</div>' + others.map(f => '<div style="font-size:0.82rem;padding:4px 0">📎 ' + escHtml(f.name) + '</div>').join('') + '</div>' : '') +
-    '<div class="ft">📅 ' + todayG + ' | 🌙 ' + todayH + '<br>© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>' +
+    '<div class="ft">🌙 ' + todayH + gSub(todayG + 'م') + '<br>© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>' +
     '<script>window.onload=()=>window.print();<\/script></body></html>');
   win.document.close();
 }
@@ -1262,10 +1259,10 @@ function printWitness(id) {
   const t = TEACHERS[currentTeacher]; const p = t.profile;
   const imgs = (w.files || []).filter(f => f.dataUrl && f.dataUrl.startsWith('data:image'));
   const others = (w.files || []).filter(f => !f.dataUrl || !f.dataUrl.startsWith('data:image'));
-  const greg = w.date ? new Date(w.date).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'}) : '—';
-  const hij = w.date ? toHijri(w.date) : '';
-  const todayG = new Date().toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
-  const todayH = new Date().toLocaleDateString('ar-SA-u-ca-islamic',{year:'numeric',month:'long',day:'numeric'});
+  const greg = gregOf(w);
+  const hij = hijOf(w);
+  const todayG = new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{year:'numeric',month:'long',day:'numeric'});
+  const todayH = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric',month:'long',day:'numeric'});
   const win = window.open('', '_blank');
   win.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>شاهد</title>'
     + '<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&family=Tajawal:wght@400;800;900&display=swap" rel="stylesheet">'
@@ -1296,15 +1293,14 @@ function printWitness(id) {
     + '<div style="font-family:Tajawal,sans-serif;font-size:1rem;font-weight:900;margin-bottom:10px">' + escHtml(w.title) + '</div>'
     + '<div class="grid2">'
     + '<div class="field"><div class="lbl">النوع</div><div class="val">' + (W_TYPES[w.type]||w.type) + '</div></div>'
-    + '<div class="field"><div class="lbl">التاريخ الميلادي</div><div class="val">' + greg + '</div></div>'
-    + '<div class="field"><div class="lbl">التاريخ الهجري</div><div class="val">' + (hij||'—') + '</div></div>'
+    + '<div class="field"><div class="lbl">التاريخ</div><div class="val">' + (hij||'—') + gSub(greg) + '</div></div>'
     + '</div>'
     + (w.desc ? '<div style="font-size:0.82rem;line-height:1.8;margin-top:10px;color:#374151">' + escHtml(w.desc) + '</div>' : '')
     + '</div>'
     + (imgs.length ? '<div class="sec"><div class="sec-t">الصور المرفقة</div><div class="imgs">' + imgs.map(f => '<img src="' + f.dataUrl + '" alt="">').join('') + '</div></div>' : '')
     + (others.length ? '<div class="sec"><div class="sec-t">الملفات المرفقة</div>' + others.map(f => '<div style="font-size:0.82rem;padding:4px 0">📎 ' + escHtml(f.name) + '</div>').join('') + '</div>' : '')
     + '<div style="margin-top:30px;display:flex;justify-content:flex-end"><div style="border-top:1.5px solid #221335;width:150px;text-align:center;padding-top:6px;font-size:0.73rem;color:#374151">مدير المدرسة<br>إبراهيم علي آل صمع</div></div>'
-    + '<div class="ft">📅 ' + todayG + ' | 🌙 ' + todayH + '<br>© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>'
+    + '<div class="ft">🌙 ' + todayH + gSub(todayG + 'م') + '<br>© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>'
     + '</div>'
     + '<script>window.onload=()=>window.print();<\/script></body></html>');
   win.document.close();
@@ -1456,8 +1452,8 @@ function printProfile() {
   const entries = t.entries || []; const witnesses = t.witnesses || [];
   const TL = {achievement:'🏆 إنجاز مهني',training:'📚 دورة تدريبية',activity:'🎯 نشاط وفعالية',award:'🥇 شهادة وتكريم',other:'📌 أخرى'};
   const WT = {school_work:'🎨 عمل مدرسي',certificate:'📜 شهادة',photo_witness:'📸 شاهد صوري',student_product:'🏅 منتج طلابي',event:'🎯 فعالية',other:'📌 أخرى'};
-  const todayG = new Date().toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
-  const todayH = new Date().toLocaleDateString('ar-SA-u-ca-islamic',{year:'numeric',month:'long',day:'numeric'});
+  const todayG = new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{year:'numeric',month:'long',day:'numeric'});
+  const todayH = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric',month:'long',day:'numeric'});
   const photoEl = p.photo
     ? '<img src="' + p.photo + '" style="width:56px;height:56px;border-radius:12px;object-fit:cover;border:2px solid rgba(255,255,255,0.3)">'
     : '<div style="width:56px;height:56px;background:rgba(255,255,255,0.2);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.4rem;font-weight:900">' + t.avatar + '</div>';
@@ -1483,7 +1479,7 @@ function printProfile() {
     + '@media print{body{padding:12px}}</style></head><body>';
   html += '<div class="hdr">' + photoEl + '<div><h1>' + (p.name || currentTeacher) + '</h1>'
        + '<div class="sub">' + (t.role || '') + '</div>'
-       + '<div class="sub">📅 ' + todayG + ' | 🌙 ' + todayH + '</div></div></div>';
+       + '<div class="sub">🌙 ' + todayH + gSub(todayG + 'م') + '</div></div></div>';
   html += '<div class="sec"><div class="sec-t">📋 البيانات الشخصية والوظيفية</div><div class="g2">'
     + '<div class="f"><div class="lbl">الاسم</div><div class="val">' + (p.name||'—') + '</div></div>'
     + '<div class="f"><div class="lbl">التخصص</div><div class="val">' + (p.major||'—') + '</div></div>'
@@ -1498,12 +1494,11 @@ function printProfile() {
   html += '<div class="sec"><div class="sec-t">🏆 ملف الإنجازات (' + entries.length + ')</div>';
   if (entries.length) {
     entries.forEach(function(e) {
-      var g = e.date ? new Date(e.date).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'}) : '—';
-      var h = e.date ? new Date(e.date).toLocaleDateString('ar-SA-u-ca-islamic',{year:'numeric',month:'long',day:'numeric'}) : '';
+      var g = gregOf(e), h = hijOf(e);
       var imgs = (e.attachments||[]).filter(function(f){return f.dataUrl&&f.dataUrl.startsWith('data:image');});
       var others = (e.attachments||[]).filter(function(f){return !f.dataUrl||!f.dataUrl.startsWith('data:image');});
       html += '<div class="entry"><div class="e-t">' + (e.title||'') + ' <span class="tag">' + (TL[e.type]||e.type) + '</span></div>'
-           + '<div class="e-m">📅 ' + g + (h ? ' <span class="hij">🌙 ' + h + '</span>' : '') + (e.org ? ' — 🏛️ ' + e.org : '') + (e.duration ? ' — ⏱️ ' + e.duration : '') + '</div>'
+           + '<div class="e-m">🌙 ' + (h || '—') + gSub(g) + (e.org ? ' — 🏛️ ' + e.org : '') + (e.duration ? ' — ⏱️ ' + e.duration : '') + '</div>'
            + (e.desc ? '<div style="font-size:0.78rem;line-height:1.7;color:#374151;margin-top:4px">' + e.desc + '</div>' : '')
            + (e.skills ? '<div style="font-size:0.73rem;color:#6E5F82;margin-top:3px">✦ ' + e.skills + '</div>' : '')
            + (imgs.length ? '<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px">' + imgs.map(function(f){return '<img src="'+f.dataUrl+'" style="max-width:160px;max-height:140px;object-fit:cover;border-radius:6px;border:1px solid #DDD0F2">';}).join('') + '</div>' : '')
@@ -1519,10 +1514,9 @@ function printProfile() {
     witnesses.forEach(function(w) {
       var imgs = (w.files||[]).filter(function(f){return f.dataUrl&&f.dataUrl.startsWith('data:image');});
       var others = (w.files||[]).filter(function(f){return !f.dataUrl||!f.dataUrl.startsWith('data:image');});
-      var g = w.date ? new Date(w.date).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'}) : '';
-      var h = w.date ? new Date(w.date).toLocaleDateString('ar-SA-u-ca-islamic',{year:'numeric',month:'long',day:'numeric'}) : '';
+      var g = gregOf(w), h = hijOf(w);
       html += '<div class="wc"><div class="w-t">📋 ' + (w.title||'') + ' <span style="font-size:0.76rem;color:#8B6ABF">' + (WT[w.type]||w.type) + '</span></div>'
-           + '<div style="font-size:0.7rem;color:#6E5F82">' + (g?'📅 '+g:'') + (h?' 🌙 '+h:'') + '</div>'
+           + '<div style="font-size:0.7rem;color:#6E5F82">' + (h?'🌙 '+h:'') + gSub(g) + '</div>'
            + (w.desc ? '<div style="font-size:0.8rem;margin-top:5px;line-height:1.7">' + w.desc + '</div>' : '')
            + (imgs.length ? '<div class="w-imgs">' + imgs.map(function(f){return '<img src="'+f.dataUrl+'" alt="">';}).join('') + '</div>' : '')
            + (others.length ? '<div style="margin-top:6px">' + others.map(function(f){return '<span style="font-size:0.75rem;color:#8B6ABF">📎 '+f.name+'</span>';}).join(' ') + '</div>' : '')
@@ -1530,7 +1524,7 @@ function printProfile() {
     });
     html += '</div>';
   }
-  html += '<div class="ft">📅 ' + todayG + ' | 🌙 ' + todayH + '<br>© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>';
+  html += '<div class="ft">🌙 ' + todayH + gSub(todayG + 'م') + '<br>© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>';
   html += '<script>window.onload=function(){window.print();};<\/script></body></html>';
   win.document.write(html);
   win.document.close();
@@ -1674,9 +1668,9 @@ function updateDualDate(prefix) {
   if (mode === 'greg') {
     var inp = document.getElementById(prefix+'-date');
     if (inp && inp.value) {
-      var greg = new Date(inp.value).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
+      var greg = new Date(inp.value).toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{year:'numeric',month:'long',day:'numeric'});
       var hij = toHijri(inp.value);
-      resultEl.textContent = '📅 ' + greg + (hij ? ' — 🌙 ' + hij : '');
+      resultEl.textContent = (hij ? '🌙 ' + hij + '  ·  ' : '') + greg + 'م';
       resultEl.dataset.hijri = hij;
     } else {
       resultEl.textContent = '';

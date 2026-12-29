@@ -607,7 +607,7 @@ function weekKey(d) {
   return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 }
 function formatDate(d) {
-  return d.toLocaleDateString('ar-SA-u-nu-latn', {day:'numeric',month:'numeric'});
+  return d.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {day:'numeric',month:'numeric'});
 }
 function setWeekFromDate(val) {
   const d = new Date(val);

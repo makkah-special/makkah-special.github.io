@@ -184,7 +184,7 @@
       if (st) {
         var d = parseKey(m.date);
         whenChips = '<span class="chip">🗓️ ' + esc(dayName(d)) + ' ' + esc(hijri(d)) + '</span>' +
-          '<span class="chip">' + esc(greg(d)) + '</span>' +
+          '<span class="chip" style="opacity:.65;font-size:.85em">' + esc(greg(d)) + 'م</span>' +
           (m.time ? '<span class="chip">🕘 ' + esc(new Date(2000, 0, 1, +m.time.split(':')[0], +m.time.split(':')[1]).toLocaleTimeString('ar-SA', { hour: 'numeric', minute: '2-digit' })) + '</span>' : '');
       } else if (m.date || m.when) {
         whenChips = '<span class="chip">📅 ' + esc(m.date || m.when) + '</span>';

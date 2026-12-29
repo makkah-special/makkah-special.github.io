@@ -73,7 +73,9 @@
   function gShort(s) { var d = p(s); return d ? d.getDate() + '/' + (d.getMonth() + 1) : ''; }
   // نص فترة الأسبوع: «17/3 – 21/3هـ (30/8 – 3/9م)»
   // ترتيب عربي: البداية يميناً والنهاية يساراً
-  function rangeText(a, b) { return '<bdi>' + hShort(a) + '</bdi> – <bdi>' + hShort(b) + '</bdi>هـ'; }
+  function hShortY(s) { var h = hParts(s); return h ? h.d + '/' + h.m + '/' + h.y : ''; }
+  // الهجري مع السنة: «17/3 – 21/3/1448هـ»، وإذا اختلفت السنة تظهر في الطرفين
+  function rangeText(a, b) { var ha = hParts(a), hb = hParts(b); var s = ha && hb && ha.y !== hb.y ? hShortY(a) : hShort(a); return '<bdi>' + s + '</bdi> – <bdi>' + hShortY(b) + '</bdi>هـ'; }
   function rangeTextG(a, b) { return '<bdi>' + gShort(a) + '</bdi> – <bdi>' + gShort(b) + '</bdi>م'; }
   // توزيع المنهج: يحوّل بيانات المادة القديمة (weeks) إلى فصلين (weeks1/weeks2) بعدد أسابيع التقويم
   function normCurr(subj) {

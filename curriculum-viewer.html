@@ -278,7 +278,7 @@ async function openTeacherCurriculum(uname) {
 
   if (data.meta) {
     try {
-      const d = new Date(data.meta.date).toLocaleDateString('ar-SA',{year:'numeric',month:'long',day:'numeric'});
+      const d = new Date(data.meta.date).toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric',month:'long',day:'numeric'});
       html += `<div style="font-size:.78rem;color:var(--ink-faint);margin-top:10px;">آخر تحديث: ${escHtml(d)} — بواسطة ${escHtml(data.meta.teacher)}</div>`;
     } catch(e) {}
   }

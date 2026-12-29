@@ -611,7 +611,7 @@ function wk(d){
   const iso=new Date(d.getFullYear(),d.getMonth(),d.getDate()).toLocaleDateString('en-CA');
   return iso; // yyyy-mm-dd
 }
-function dr(d){const e=new Date(d);e.setDate(e.getDate()+4);const f=x=>x.toLocaleDateString('ar-SA-u-nu-latn',{day:'numeric',month:'numeric'});return `${f(d)} — ${f(e)}`;}
+function dr(d){const e=new Date(d);e.setDate(e.getDate()+4);const f=x=>x.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric'});return `${f(d)} — ${f(e)}`;}
 function hijri(d){try{return d.toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'});}catch(e){return '';}}
 function getWN(d){const k=wk(d);if(WEEK_MAP[k])return WEEK_MAP[k];const e=Object.entries(WEEK_MAP).sort();for(let i=e.length-1;i>=0;i--)if(e[i][0]<=k)return e[i][1];return null;}
 function isHol(d){return HOLIDAYS.has(wk(d));}
@@ -763,7 +763,7 @@ async function loadAttView(){
   let data=await loadAttData(attProg,k);
   if(!data?.data){wrap.innerHTML='<div class="empty-state"><div class="empty-icon">📭</div>لا توجد بيانات محفوظة لهذا الأسبوع</div>';return;}
   const students=attProg==='yaseer'?YS:DS;
-  const dayHds=DAYS.map((_,i)=>{const d=new Date(attWk);d.setDate(d.getDate()+i);return d.toLocaleDateString('ar-SA-u-nu-latn',{day:'numeric',month:'numeric'});});
+  const dayHds=DAYS.map((_,i)=>{const d=new Date(attWk);d.setDate(d.getDate()+i);return d.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'numeric'});});
   const rows=students.map((s,idx)=>{
     const rec=data.data[s.pin]||{};
     const cells=[0,1,2,3,4].map(i=>{const v=rec['d'+i]||'p';return `<td style="text-align:center;"><span class="sp ${sc(v)}">${sl(v)}</span></td>`;}).join('');
@@ -965,7 +965,7 @@ async function loadPort(){
     return;
   }
   grid.innerHTML=fl.map(s=>{
-    const dt=(s.signed_at||s.created_at)?new Date(s.signed_at||s.created_at).toLocaleDateString('ar-SA-u-nu-latn',{day:'numeric',month:'long',year:'numeric'}):'—';
+    const dt=(s.signed_at||s.created_at)?new Date(s.signed_at||s.created_at).toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn',{day:'numeric',month:'long',year:'numeric'}):'—';
     const thumb=s.signature_data?`<div class="sig-thumb"><img src="${s.signature_data}" alt="توقيع"></div>`:'';
     return `<div class="port-card">
       <div class="port-head"><div class="port-icon" style="background:#DDD0F2;">✍️</div><div><div class="port-name">${s.student_name||'—'}</div><div class="port-sub">${s.program||portProg} — ${s.semester||''}</div></div></div>

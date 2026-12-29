@@ -910,7 +910,7 @@ function showToast(msg) {
 function toHijriLike(dateStr) {
   try {
     const d = new Date(dateStr);
-    return d.toLocaleDateString('ar-SA', { year:'numeric', month:'long', day:'numeric' });
+    return d.toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { year:'numeric', month:'long', day:'numeric' });
   } catch(e) { return dateStr; }
 }
 
@@ -2203,7 +2203,7 @@ function renderMeetingsLog(list) {
     list.map(invite => {
       let dtLabel = invite.datetime;
       try {
-        dtLabel = new Date(invite.datetime).toLocaleDateString('ar-SA', { year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' });
+        dtLabel = new Date(invite.datetime).toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit' });
       } catch(e) {}
       return `
     <div class="meeting-banner-inner">

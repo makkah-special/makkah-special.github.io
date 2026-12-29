@@ -1632,7 +1632,7 @@ function loadStudent(pin) {
 
   // IQRAR
   const today = new Date();
-  const dateStr = today.toLocaleDateString('ar-SA-u-nu-latn', { year:'numeric', month:'long', day:'numeric' });
+  const dateStr = today.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', { year:'numeric', month:'long', day:'numeric' });
   document.getElementById('iqrar-content').innerHTML = `
     <div class="iqrar-box">
       <h3>📄 نص الإقرار</h3>
@@ -1818,7 +1818,7 @@ function saveIqrarPDF() {
   const sPDF = currentStudent;
   let signImg = document.querySelector('#sign-area img');
   let signSrc = signImg ? signImg.src : '';
-  let todayPDF = new Date().toLocaleDateString('ar-SA-u-nu-latn', {year:'numeric',month:'long',day:'numeric'});
+  let todayPDF = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {year:'numeric',month:'long',day:'numeric'});
 
   const win = window.open('', '_blank');
   win.document.write(`
@@ -2927,7 +2927,7 @@ function archiveStudent(pin) {
   if (note === null) return; // ألغى المستخدم
   s.status = 'archived';
   s.archive_note = note.trim();
-  s.archived_at = new Date().toLocaleDateString('ar-SA');
+  s.archived_at = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura');
   closeModal();
   renderStudentCards();
   showToast('⏳ جاري النقل للأرشيف...');
@@ -4126,7 +4126,7 @@ function showRevisionRequests() {
         <div style="font-weight:800;font-size:0.9rem;color:#3F2E63;margin-bottom:6px;">👤 ${s.name} — ${s.grade}</div>
         <div style="font-size:0.78rem;font-weight:700;color:#92400e;margin-bottom:6px;">📝 ملاحظات المشرف:</div>
         <div style="font-size:0.83rem;color:#221335;line-height:1.8;margin-bottom:10px;">${req.notes}</div>
-        <div style="font-size:0.72rem;color:#9ca3af;">📅 ${new Date(req.requestedAt).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'})}</div>
+        <div style="font-size:0.72rem;color:#9ca3af;">📅 ${new Date(req.requestedAt).toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn',{year:'numeric',month:'long',day:'numeric'})}</div>
         <button onclick="markRevisionDone('${pin}')" style="margin-top:10px;background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;border-radius:8px;padding:7px 14px;font-family:Cairo,sans-serif;font-size:0.8rem;font-weight:700;cursor:pointer;">✅ تم التعديل</button>
       </div>`;
   });
@@ -4168,7 +4168,7 @@ function meetingEscapeHtml(value) {
 function meetingFormatDate(value) {
   if (!value) return '—';
   try {
-    return new Date(value).toLocaleDateString('ar-SA-u-nu-latn', {
+    return new Date(value).toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {
       year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit'
     });
   } catch(e) { return value || '—'; }
@@ -4671,7 +4671,7 @@ async function uploadFile(key, pin) {
       document.getElementById(`fname-${key}`).textContent = fileName;
       btn.textContent = '✅ تم الرفع';
       document.getElementById(`del-btn-${key}`).style.display = 'block';
-      if (window.MK_REPORTS) MK_REPORTS.setIndex('yaseer', pin, key, { ext: ext, name: file.name, date: new Date().toLocaleDateString('ar-SA-u-nu-latn'), by: 'مشرف البرنامج' });
+      if (window.MK_REPORTS) MK_REPORTS.setIndex('yaseer', pin, key, { ext: ext, name: file.name, date: new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn'), by: 'مشرف البرنامج' });
     } else {
       const err = await res.text();
       showStatus(key, 'error', '❌ فشل الرفع — حاول مرة أخرى');
@@ -4766,7 +4766,7 @@ function renderSigs(sigs) {
     return;
   }
   container.innerHTML = `<div class="sigs-grid">${sigs.map(s => {
-    const date = new Date(s.signed_at).toLocaleDateString('ar-SA-u-nu-latn', {
+    const date = new Date(s.signed_at).toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {
       year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'
     });
     const initial = s.student_name ? s.student_name.split(' ').map(w=>w[0]).join('').slice(0,2) : '؟';
@@ -4842,7 +4842,7 @@ function downloadPDF(idx) {
   const s = allSigs[idx];
   if (!s) return;
   const dateObj = new Date(s.signed_at);
-  const date = dateObj.toLocaleDateString('ar-SA-u-nu-latn', {
+  const date = dateObj.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {
     year:'numeric', month:'long', day:'numeric', weekday:'long'
   });
   const time = dateObj.toLocaleTimeString('ar-SA-u-nu-latn', {

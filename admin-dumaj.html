@@ -1571,7 +1571,7 @@ function loadStudent(pin) {
 
   // IQRAR
   const today = new Date();
-  const dateStr = today.toLocaleDateString('ar-SA-u-nu-latn', { year:'numeric', month:'long', day:'numeric' });
+  const dateStr = today.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', { year:'numeric', month:'long', day:'numeric' });
   document.getElementById('iqrar-content').innerHTML = `
     <div class="iqrar-box">
       <h3>📄 نص الإقرار</h3>
@@ -1763,7 +1763,7 @@ function saveIqrarPDF() {
   const sPDF = currentStudent;
   let signImgPDF = document.querySelector('#sign-area img');
   const signSrc = signImgPDF ? signImgPDF.src : '';
-  let todayPDF = new Date().toLocaleDateString('ar-SA-u-nu-latn', {year:'numeric',month:'long',day:'numeric'});
+  let todayPDF = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {year:'numeric',month:'long',day:'numeric'});
 
   const win = window.open('', '_blank');
   win.document.write(`
@@ -3123,8 +3123,8 @@ function printIEP() {
   const s = STUDENTS[pin];
   ensureIEP(pin);
   const iep = s.iep;
-  const todayG = new Date().toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'});
-  const todayH = new Date().toLocaleDateString('ar-SA-u-ca-islamic',{year:'numeric',month:'long',day:'numeric'});
+  const todayG = new Date().toLocaleDateString('ar-SA-u-ca-gregory-nu-latn',{year:'numeric',month:'long',day:'numeric'}) + 'م';
+  const todayH = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric',month:'long',day:'numeric'});
 
   let subjectsHTML = IEP_SUBJECTS.map(sub => {
     const goals = iep[sub.key] || [];
@@ -3158,7 +3158,7 @@ function printIEP() {
     @media print{body{padding:12px}}</style></head><body>
     <div class="hdr"><h1>🎯 الخطة التربوية الفردية</h1>
       <div class="sub">👤 ${s.name} &nbsp;|&nbsp; 🏫 ${s.grade} &nbsp;|&nbsp; 🪪 ${s.id_full}</div>
-      <div class="sub">📅 ${todayG} &nbsp;|&nbsp; 🌙 ${todayH}</div></div>
+      <div class="sub">🌙 ${todayH} <span style="font-size:.8em;opacity:.65">(${todayG})</span></div></div>
     ${subjectsHTML || '<div style="text-align:center;padding:40px;color:#9ca3af">لا توجد أهداف بعد</div>'}
     <div class="ft">مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — برنامج الدمج الفكري</div>
     <script>window.onload=()=>window.print();<\/script>
@@ -4990,7 +4990,7 @@ async function uploadFile(key, pin) {
       document.getElementById(`fname-${key}`).textContent = fileName;
       btn.textContent = '✅ تم الرفع';
       document.getElementById(`del-btn-${key}`).style.display = 'block';
-      if (window.MK_REPORTS) MK_REPORTS.setIndex('dumaj', pin, key, { ext: ext, name: file.name, date: new Date().toLocaleDateString('ar-SA-u-nu-latn'), by: 'مشرف البرنامج' });
+      if (window.MK_REPORTS) MK_REPORTS.setIndex('dumaj', pin, key, { ext: ext, name: file.name, date: new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn'), by: 'مشرف البرنامج' });
     } else {
       const err = await res.text();
       showStatus(key, 'error', '❌ فشل الرفع — حاول مرة أخرى');
@@ -5096,7 +5096,7 @@ function renderSigs(sigs) {
     return;
   }
   container.innerHTML = `<div class="sigs-grid">${sigs.map(s => {
-    const date = new Date(s.signed_at).toLocaleDateString('ar-SA-u-nu-latn', {
+    const date = new Date(s.signed_at).toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {
       year:'numeric', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'
     });
     const initial = s.student_name ? s.student_name.split(' ').map(w=>w[0]).join('').slice(0,2) : '؟';
@@ -5172,7 +5172,7 @@ function downloadPDF(idx) {
   const s = allSigs[idx];
   if (!s) return;
   const dateObj = new Date(s.signed_at);
-  const date = dateObj.toLocaleDateString('ar-SA-u-nu-latn', {
+  const date = dateObj.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {
     year:'numeric', month:'long', day:'numeric', weekday:'long'
   });
   const time = dateObj.toLocaleTimeString('ar-SA-u-nu-latn', {
@@ -5412,7 +5412,7 @@ function showRevisionRequests() {
         <div style="font-weight:800;font-size:0.9rem;color:#3F2E63;margin-bottom:6px;">👤 ${s.name} — ${s.grade}</div>
         <div style="font-size:0.78rem;font-weight:700;color:#92400e;margin-bottom:6px;">📝 ملاحظات المشرف:</div>
         <div style="font-size:0.83rem;color:#221335;line-height:1.8;margin-bottom:10px;">${req.notes}</div>
-        <div style="font-size:0.72rem;color:#9ca3af;">📅 ${new Date(req.requestedAt).toLocaleDateString('ar-SA-u-nu-latn',{year:'numeric',month:'long',day:'numeric'})}</div>
+        <div style="font-size:0.72rem;color:#9ca3af;">📅 ${new Date(req.requestedAt).toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn',{year:'numeric',month:'long',day:'numeric'})}</div>
         <button onclick="markRevisionDone('${pin}')" style="margin-top:10px;background:#d1fae5;color:#065f46;border:1px solid #6ee7b7;border-radius:8px;padding:7px 14px;font-family:Cairo,sans-serif;font-size:0.8rem;font-weight:700;cursor:pointer;">✅ تم التعديل</button>
       </div>`;
   });
@@ -5454,7 +5454,7 @@ function meetingEscapeHtml(value) {
 function meetingFormatDate(value) {
   if (!value) return '—';
   try {
-    return new Date(value).toLocaleDateString('ar-SA-u-nu-latn', {
+    return new Date(value).toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {
       year:'numeric', month:'long', day:'numeric', hour:'2-digit', minute:'2-digit'
     });
   } catch(e) { return value || '—'; }

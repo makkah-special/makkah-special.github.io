@@ -612,7 +612,7 @@ function weekKey(d) {
   return `${y}-${m}-${day}`;
 }
 function formatDate(d) {
-  return d.toLocaleDateString('ar-SA-u-nu-latn', {day:'numeric',month:'numeric'});
+  return d.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {day:'numeric',month:'numeric'});
 }
 function setWeekFromDate(val) {
   const d = new Date(val);

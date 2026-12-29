@@ -106,7 +106,7 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
   for (var i = 0; i < 8; i++) {
     var d = new Date(now.getFullYear(), now.getMonth() - i, 1), e = new Date(d.getFullYear(), d.getMonth() + 1, 0);
     var o = document.createElement('option'); o.value = iso(d).slice(0, 7);
-    o.textContent = gName(d) + ' (' + hj(d, { month: 'long' }) + (hj(d, { month: 'long' }) !== hj(e, { month: 'long' }) ? ' – ' + hj(e, { month: 'long' }) : '') + ' ' + hj(e, { year: 'numeric' }).replace(/[^\d٠-٩]/g, '') + 'هـ)';
+    o.textContent = hj(d, { month: 'long' }) + (hj(d, { month: 'long' }) !== hj(e, { month: 'long' }) ? ' – ' + hj(e, { month: 'long' }) : '') + ' ' + hj(e, { year: 'numeric' }).replace(/[^\d٠-٩]/g, '') + 'هـ (' + gName(d) + 'م)';
     selM.appendChild(o);
   }
   var q = new URLSearchParams(location.search); if (q.get('m')) selM.value = q.get('m'); if (q.get('p') && (allowed.indexOf(q.get('p')) >= 0 || (SP && q.get('p') === 'speech'))) selP.value = q.get('p');
@@ -206,7 +206,7 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
     var hRange = hj(mS, { day: 'numeric', month: 'long' }) + ' – ' + hj(mE, { day: 'numeric', month: 'long', year: 'numeric' });
     var who = (ses.user && ses.user.name) || '';
     var h = '<div class="hd"><img src="moe-logo-print.png" alt="وزارة التعليم"><div class="t"><h1>التقرير الشهري — قسم ذوي الإعاقة</h1><p>الإدارة العامة للتعليم بمحافظة جدة · متوسطة مكة المكرمة<br>' + E(title) + '</p></div><img src="mark.png" alt="مَعَاك" style="border-radius:12px;background:#1C1033"></div>' +
-      '<div class="meta"><span>📅 ' + E(gName(mS)) + ' · ' + E(hRange) + '</span><span>🕒 أُعدّ في ' + E(hj(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })) + '</span></div>' +
+      '<div class="meta"><span>📅 ' + E(hRange) + ' <small style="opacity:.65">(' + E(gName(mS)) + 'م)</small></span><span>🕒 أُعدّ في ' + E(hj(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })) + '</span></div>' +
       (progs.length ? '<div class="kp"><div><b>' + AR(T.n) + '</b><span>طالب</span></div><div><b>' + (T.cnt ? AR(pc(T.pres, T.cnt)) + '٪' : '—') + '</b><span>نسبة الحضور</span></div><div><b>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</b><span>خطط معتمدة نهائياً</span></div><div><b>' + AR(pc(T.cons, T.n)) + '٪</b><span>موافقات أولياء الأمور</span></div></div>' : '');
     if (progs.length) {
     h += '<h2>ملخص البرامج</h2><div class="tw"><table><thead><tr><th>البرنامج</th><th>الطلاب</th><th>الحضور</th><th>طلاب لديهم خطة</th><th>خطط معتمدة</th><th>أهداف انتهت هذا الشهر</th><th>أوراق عمل</th><th>متوسط النتائج</th><th>شهادات شكر</th></tr></thead><tbody>' +

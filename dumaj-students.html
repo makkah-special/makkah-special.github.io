@@ -1530,7 +1530,7 @@ function loadStudent(pin) {
 
   // IQRAR
   const today = new Date();
-  const dateStr = today.toLocaleDateString('ar-SA-u-nu-latn', { year:'numeric', month:'long', day:'numeric' });
+  const dateStr = today.toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', { year:'numeric', month:'long', day:'numeric' });
   document.getElementById('iqrar-content').innerHTML = `
     <div class="iqrar-box">
       <h3>📄 نص الإقرار</h3>
@@ -1726,7 +1726,7 @@ function saveIqrarPDF() {
   const sPDF = currentStudent;
   let signImg = document.querySelector('#sign-area img');
   let signSrc = signImg ? signImg.src : '';
-  let todayPDF = new Date().toLocaleDateString('ar-SA-u-nu-latn', {year:'numeric',month:'long',day:'numeric'});
+  let todayPDF = new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura-nu-latn', {year:'numeric',month:'long',day:'numeric'});
 
   const win = window.open('', '_blank');
   win.document.write(`
@@ -2800,7 +2800,7 @@ function renderProgressTab() {
     });
     if (iep._lastEval) {
       try {
-        const d = new Date(iep._lastEval.date).toLocaleDateString('ar-SA',{year:'numeric',month:'long',day:'numeric'});
+        const d = new Date(iep._lastEval.date).toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric',month:'long',day:'numeric'});
         html += `<div style="font-size:0.78rem;color:#9ca3af;margin-bottom:8px;">آخر تقييم: ${escHtml(d)} — بواسطة ${escHtml(iep._lastEval.teacher)}</div>`;
       } catch(e) {}
     }
@@ -2839,7 +2839,7 @@ function renderProgressTab() {
     const pm = currentStudent.performanceMeta;
     if (pm) {
       try {
-        const d = new Date(pm.date).toLocaleDateString('ar-SA',{year:'numeric',month:'long',day:'numeric'});
+        const d = new Date(pm.date).toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric',month:'long',day:'numeric'});
         html += `<div style="font-size:0.78rem;color:#9ca3af;margin-bottom:8px;">آخر تحديث: ${escHtml(d)} — بواسطة ${escHtml(pm.teacher)}</div>`;
       } catch(e) {}
     }
@@ -2877,7 +2877,7 @@ function renderProgressTab() {
     const sm = currentStudent.strengthsMeta;
     if (sm) {
       try {
-        const d = new Date(sm.date).toLocaleDateString('ar-SA',{year:'numeric',month:'long',day:'numeric'});
+        const d = new Date(sm.date).toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{year:'numeric',month:'long',day:'numeric'});
         html += `<div style="font-size:0.78rem;color:#9ca3af;">آخر تحديث: ${escHtml(d)} — بواسطة ${escHtml(sm.teacher)}</div>`;
       } catch(e) {}
     }
@@ -3013,7 +3013,7 @@ if ("serviceWorker" in navigator) {
       (state.savedAt?'<div style="font-size:.78rem;color:#6E5F82">آخر تحديث: '+esc(String(state.savedAt).slice(0,10))+(state.teacher?' — بواسطة '+esc(state.teacher):'')+'</div>':'');}
   // ===== قالب الطباعة الموحّد (نفس هوية الموقع) =====
   function shell(title,sub,st,inner,draft){
-    var today=new Date().toLocaleDateString('ar-SA');
+    var today=new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura');
     return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>'+esc(title)+' — '+esc(st.name)+'</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@700;900&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet"><style>'+
     '*{box-sizing:border-box}@page{size:A4;margin:8mm}body{font-family:Cairo,Tahoma,sans-serif;margin:0;background:#F7F5FC;color:#221335;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
     '.page{max-width:780px;margin:0 auto;background:#fff;border:1px solid #DCD2EE;border-radius:16px;overflow:hidden}'+
