@@ -88,18 +88,21 @@ async function caprState(p: string, pin: string) {
   const signed = CFORMS.filter((k) => F[k]);
   const tPending = signed.filter((k) => !A.forms[k] || A.forms[k].sigAt !== F[k].at);
   let changed = false;
-  if (tPending.length && (A.sup || A.principal)) { delete A.sup; delete A.principal; changed = true; }
-  const stage = !signed.length ? "" : tPending.length ? "teacher" : signed.length < CFORMS.length ? "parent" : !A.sup ? "sup" : !A.principal ? "principal" : "done";
-  return { C, F, A, signed, tPending, stage, changed };
+  if (tPending.length && (A.sup || A.principal || A.ack)) { delete A.sup; delete A.principal; delete A.ack; changed = true; }
+  // السلسلة مثل الخطط: المعلم يعتمد ← الاعتماد النهائي (الوكيل، أو المدير إذا فوّض لنفسه) ← اطلاع المدير اختيارياً
+  const stage = !signed.length ? "" : tPending.length ? "teacher" : signed.length < CFORMS.length ? "parent" : !A.principal ? "final" : "done";
+  const ackDue = stage === "done" && !!A.principal && A.principal.role === "deputy" && !A.ack;
+  return { C, F, A, signed, tPending, stage, changed, ackDue };
 }
 async function caprSync(p: string, pin: string) {
   const st = await caprState(p, pin);
   if (st.changed) await sPutJSON(caprPath(p, pin), st.A);
   const I: any = (await sGetJSON(CAPR_IDX)) || {}; const key = p + ":" + pin, old = I[key];
-  if (!st.stage || st.stage === "done") { if (old) { delete I[key]; await sPutJSON(CAPR_IDX, I); } return st; }
-  if (!old || old.stage !== st.stage || old.n !== st.tPending.length) {
+  if (!st.stage) { if (old) { delete I[key]; await sPutJSON(CAPR_IDX, I); } return st; }
+  // تبقى النماذج المعتمدة في الفهرس (stage = done) ليظهر سجل الاعتمادات واطلاع المدير
+  if (!old || old.stage !== st.stage || old.n !== st.tPending.length || !!old.ackDue !== st.ackDue) {
     let name = old && old.name; if (!name) { const cfg: any = await sGetJSON(`admin-${p}-config.json`); const s = ((cfg && cfg.students) || []).find((x: any) => x && String(x.pin) === pin); name = (s && s.name) || ""; }
-    I[key] = { stage: st.stage, n: st.tPending.length, name, at: new Date().toISOString() }; await sPutJSON(CAPR_IDX, I);
+    I[key] = { stage: st.stage, n: st.tPending.length, name, at: new Date().toISOString(), ackDue: st.ackDue }; await sPutJSON(CAPR_IDX, I);
   }
   return st;
 }
@@ -119,7 +122,7 @@ async function planHash(plan: any) { const h = await crypto.subtle.digest("SHA-2
 function canFinal(tok: Tok, fr: string) { return fr === "principal" ? has(tok, "principal") : has(tok, "deputy"); }
 function stamp(tok: Tok, sig: string, own: boolean, extra: Record<string, unknown> = {}) { return { by: tok.u, name: caprName(tok, own), at: new Date().toISOString(), sig: own ? sig : "", ...extra }; }
 function caprPublic(st: any) {
-  return { stage: st.stage, signed: st.signed, pending: st.tPending, forms: Object.fromEntries(Object.entries(st.A.forms || {}).map(([k, v]: [string, any]) => [k, { name: v.name, at: v.at, sig: v.sig || "", valid: !!(st.F[k] && st.F[k].at === v.sigAt) }])), sup: st.A.sup || null, principal: st.A.principal || null };
+  return { stage: st.stage, signed: st.signed, pending: st.tPending, forms: Object.fromEntries(Object.entries(st.A.forms || {}).map(([k, v]: [string, any]) => [k, { name: v.name, at: v.at, sig: v.sig || "", valid: !!(st.F[k] && st.F[k].at === v.sigAt) }])), principal: st.A.principal || null, ack: st.A.ack || null };
 }
 async function notifItems(tok: Tok): Promise<any[]> {
   const out: any[] = []; const nowMs = Date.now(), day = 86400e3;
@@ -181,16 +184,17 @@ async function notifItems(tok: Tok): Promise<any[]> {
       if (tok.r.includes("teacher")) for (const [k, v] of Object.entries(RI) as [string, any][]) { const [p, pin] = k.split(":"); if ((v.status === "approved" || v.status === "returned") && (asgR[p] || {})[pin] === tok.u && v.decidedAt && Date.now() - Date.parse(v.decidedAt) < 10 * 86400e3) add("rep:" + k + ":" + v.decidedAt, v.status === "approved" ? "✅" : "↩️", (v.status === "approved" ? "اعتُمد التقرير الدوري — " : "أُعيد التقرير الدوري للتعديل — ") + String(v.name || ""), v.note ? String(v.note).slice(0, 100) : (v.decidedBy ? "بواسطة " + v.decidedBy : ""), v.decidedAt); }
       const TM: any[] = (await sGetJSON(TEAM)) || [];
       for (const m of TM) { const a = (m.attendees || []).find((x: any) => x.u === tok.u); if (a && !a.sig && !a.signedAt) add("tm:" + m.id, "📝", "محضر اجتماع فريق التربية الخاصة بانتظار توقيعك", String(m.date || "") + " — " + String(m.title || ""), m.at || new Date().toISOString(), { go: "team.html" }); }
-      const CI: any = (await sGetJSON(CAPR_IDX)) || {}; const asgC = await assignments(); let prN = 0, prAt = "";
+      const CI: any = (await sGetJSON(CAPR_IDX)) || {}; const asgC = await assignments(); let prN = 0, prAt = "", ackN = 0, ackAt = "";
+      const frC = await finalRole(), capFin = frC === "principal" ? tok.r.includes("principal") : tok.r.includes("deputy"), capAck = frC === "deputy" && tok.r.includes("principal");
       for (const [k, v] of Object.entries(CI) as [string, any][]) {
         const [p, pin] = k.split(":");
         if (v.stage === "teacher" && has(tok, "teacher") && ((asgC[p] || {})[pin] === tok.u || (!(asgC[p] || {})[pin] && await canWrite(tok, `${p}/data/student-${pin}.json`))))
           add("capr:t:" + k + ":" + v.at, "✍️", "وقّع ولي أمر " + String(v.name || "") + " نماذج الموافقات", String(v.n || "") + " نموذج بانتظار اعتمادك", v.at, { tab: "consents" });
-        else if (v.stage === "sup" && (has(tok, "supervisor_" + p) || has(tok, "general_supervisor")))
-          add("capr:s:" + k + ":" + v.at, "📝", "اعتمد المعلم نماذج موافقات " + String(v.name || ""), "بانتظار تأكيدك كمشرف للبرنامج", v.at, { tab: "consents" });
-        else if (v.stage === "principal" && has(tok, "principal")) { prN++; if (String(v.at) > prAt) prAt = v.at; }
+        else if ((v.stage === "final" || v.stage === "sup" || v.stage === "principal") && capFin) { prN++; if (String(v.at) > prAt) prAt = v.at; }
+        else if (v.stage === "done" && v.ackDue && capAck) { ackN++; if (String(v.at) > ackAt) ackAt = v.at; }
       }
-      if (prN) add("capr:p:" + prN + ":" + prAt, "🖋️", "نماذج موافقات بانتظار اعتمادك النهائي", prN + " طالب أكّد المشرف نماذجهم", prAt, { tab: "consents" });
+      if (prN) add("capr:p:" + prN + ":" + prAt, "🖋️", "نماذج موافقات بانتظار اعتمادك النهائي", prN + " طالب اعتمد المعلم نماذجهم", prAt, { tab: "consents" });
+      if (ackN) add("capr:a:" + ackN + ":" + ackAt, "👁️", "نماذج موافقات معتمدة بانتظار اطلاعك", ackN + " طالب اعتمد الوكيل نماذجهم", ackAt, { tab: "consents" });
     }
   } catch (_) { /* */ }
   try {
@@ -1109,7 +1113,7 @@ async function handle(req: Request): Promise<Response> {
       const p = tok.t === "p" ? (tok.pg || "") : String(b.prog || ""), pin = tok.t === "p" ? (tok.k || "") : String(b.pin || "").replace(/[^\w-]/g, "");
       if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "طلب غير صالح" }, 400);
       const st = await caprState(p, pin); const out: any = caprPublic(st);
-      if (tok.t === "s") { const dp = `${p}/data/student-${pin}.json`; out.can = { teacher: await canWrite(tok, dp), sup: has(tok, "supervisor_" + p) || has(tok, "admin") || has(tok, "general_supervisor"), principal: has(tok, "principal") || has(tok, "admin") }; }
+      if (tok.t === "s") { const dp = `${p}/data/student-${pin}.json`; const fr = await finalRole(); out.finalRole = fr; out.can = { teacher: await canWrite(tok, dp), final: canFinal(tok, fr), ack: has(tok, "principal") && fr === "deputy" }; }
       return J(req, out);
     }
     case "capr_teacher": {
@@ -1122,33 +1126,28 @@ async function handle(req: Request): Promise<Response> {
       const ownT = has(tok, "teacher") || has(tok, "supervisor_" + p);
       const sgT = ownT ? await mySig(tok) : "";
       ids.forEach((k: string) => { st.A.forms[k] = { by: tok.u, name: caprName(tok, ownT), at, sigAt: st.F[k].at, sig: sgT }; });
-      if (ids.length) { delete st.A.sup; delete st.A.principal; }
+      if (ids.length) { delete st.A.sup; delete st.A.principal; delete st.A.ack; }
       await sPutJSON(caprPath(p, pin), st.A); const ns = await caprSync(p, pin);
       await logEvent(req, { k: "capr_t", p, s: pin, n: ids.length });
       return J(req, { ok: true, ...caprPublic(ns) });
     }
-    case "capr_sup": {
+    case "capr_sup": return J(req, { error: "لم يعد تأكيد مشرف البرنامج مطلوباً — تُعتمد النماذج نهائياً من وكيل الشؤون التعليمية" }, 410);
+    case "capr_principal": case "capr_final": case "capr_ack": {
       if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
-      const p = String(b.prog || ""), pin = String(b.pin || "").replace(/[^\w-]/g, "");
-      if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "طلب غير صالح" }, 400);
-      if (!(has(tok, "supervisor_" + p) || has(tok, "admin") || has(tok, "general_supervisor"))) return J(req, { error: "التأكيد لمشرف البرنامج" }, 403);
-      const st = await caprState(p, pin);
-      if (st.stage !== "sup") return J(req, { error: st.stage === "teacher" ? "يعتمد المعلم النماذج أولاً" : st.stage === "parent" ? "لم يوقّع ولي الأمر كل النماذج بعد" : "تم التأكيد مسبقاً" }, 409);
-      const ownS = has(tok, "supervisor_" + p) || has(tok, "general_supervisor");
-      if (ownS && !has(tok, "admin") && Object.values(st.A.forms || {}).some((x: any) => x && x.by === tok.u)) return J(req, { error: "لا يؤكد المشرف نماذج اعتمدها بنفسه كمعلم — يؤكدها مشرف آخر أو الإدارة" }, 409);
-      st.A.sup = { by: tok.u, name: caprName(tok, ownS), at: new Date().toISOString(), sig: ownS ? await mySig(tok) : "" }; await sPutJSON(caprPath(p, pin), st.A);
-      const ns = await caprSync(p, pin); return J(req, { ok: true, ...caprPublic(ns) });
-    }
-    case "capr_principal": {
-      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
-      if (!(has(tok, "principal") || has(tok, "admin"))) return J(req, { error: "الاعتماد النهائي لمدير المدرسة" }, 403);
+      const fr = await finalRole(), isAck = a === "capr_ack";
+      if (isAck ? !(has(tok, "principal") && fr === "deputy") : !canFinal(tok, fr)) return J(req, { error: isAck ? "اطلاع مدير المدرسة فقط" : fr === "deputy" ? "الاعتماد النهائي لوكيل الشؤون التعليمية" : "الاعتماد النهائي لمدير المدرسة" }, 403);
+      const roleT = isAck ? "principal" : fr, own = tok.r.includes(roleT), sg = own ? await mySig(tok) : "";
+      if (own && !sg) return J(req, { error: "احفظ توقيعك أولاً من «✍️ توقيعي»", needSig: true }, 412);
       const items = (Array.isArray(b.items) ? b.items : [{ prog: b.prog, pin: b.pin }]).slice(0, 200); let done = 0; const skipped: string[] = [];
       for (const it of items) {
         const p = String(it && it.prog || ""), pin = String(it && it.pin || "").replace(/[^\w-]/g, "");
         if (!(PROGRAMS as readonly string[]).includes(p) || !pin) continue;
-        const st = await caprState(p, pin); if (st.stage !== "principal") { skipped.push(p + ":" + pin); continue; }
-        st.A.principal = { by: tok.u, name: caprName(tok, has(tok, "principal")), at: new Date().toISOString(), sig: tok.r.includes("principal") ? await mySig(tok) : "" }; await sPutJSON(caprPath(p, pin), st.A); await caprSync(p, pin); done++;
+        const st = await caprState(p, pin);
+        if (isAck ? !st.ackDue : st.stage !== "final") { skipped.push(p + ":" + pin); continue; }
+        if (isAck) st.A.ack = stamp(tok, sg, own); else st.A.principal = stamp(tok, sg, own, { role: fr });
+        await sPutJSON(caprPath(p, pin), st.A); await caprSync(p, pin); done++;
       }
+      if (!done && items.length === 1) return J(req, { error: isAck ? "لا يوجد ما يحتاج اطلاعك" : "النماذج ليست بانتظار الاعتماد النهائي" }, 409);
       return J(req, { ok: true, done, skipped });
     }
     // ---------------- الموجه الطلابي: سجل الإرشاد والإحالات (سري: الموجه والمدير ومدير المنصة)
@@ -1242,7 +1241,7 @@ async function handle(req: Request): Promise<Response> {
       const strip = (x: any) => x ? { name: x.name || "", at: x.at || "", sig: x.sig || "", role: x.role || "", skip: !!x.skip } : null;
       for (const [k, x] of Object.entries(AP) as [string, any][]) { const [p, pin, subj] = k.split(":"); if (!names[p + ":" + pin]) continue; out.push({ kind: "plan", prog: p, pin, student: names[p + ":" + pin], subj, steps: { teacher: strip(x.teacher), final: strip(x.principal), ack: strip(x.ack) } }); }
       const CI: any = (await sGetJSON(CAPR_IDX)) || {};
-      for (const k of Object.keys(CI)) { const [p, pin] = k.split(":"); const A: any = await sGetJSON(caprPath(p, pin)); if (!A || !names[k]) continue; const fs = Object.values(A.forms || {}) as any[]; const lastT = fs.sort((a: any, b: any) => String(a.at).localeCompare(String(b.at))).pop(); out.push({ kind: "consent", prog: p, pin, student: names[k], steps: { teacher: strip(lastT), supervisor: strip(A.sup), final: strip(A.principal) } }); }
+      for (const k of Object.keys(CI)) { const [p, pin] = k.split(":"); const A: any = await sGetJSON(caprPath(p, pin)); if (!A || !names[k]) continue; const fs = Object.values(A.forms || {}) as any[]; const lastT = fs.sort((a: any, b: any) => String(a.at).localeCompare(String(b.at))).pop(); out.push({ kind: "consent", prog: p, pin, student: names[k], steps: { teacher: strip(lastT), final: strip(A.principal), ack: strip(A.ack) } }); }
       const RI: any = (await sGetJSON(REP_IDX)) || {};
       for (const [k, v] of Object.entries(RI) as [string, any][]) { const [p, pin, key] = k.split(":"); if (!names[p + ":" + pin]) continue; let sig = ""; if (v.status === "approved") { const d: any = await sGetJSON(`${p}/data/student-${pin}.json`); sig = (((d || {}).reportFiles || {})[key] || {}).appr?.sig || ""; } out.push({ kind: "report", prog: p, pin, student: names[p + ":" + pin], subj: key, status: v.status, steps: { teacher: { name: v.by || "", at: v.at || "" }, final: v.status === "approved" ? { name: v.decidedBy || "", at: v.decidedAt || "", sig } : null } }); }
       return J(req, { items: out });
@@ -1315,7 +1314,7 @@ async function handle(req: Request): Promise<Response> {
     case "capr_list": {
       if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
       const I: any = (await sGetJSON(CAPR_IDX)) || {};
-      return J(req, { items: Object.entries(I).map(([k, v]: [string, any]) => ({ prog: k.split(":")[0], pin: k.split(":")[1], ...v })) });
+      return J(req, { items: Object.entries(I).map(([k, v]: [string, any]) => ({ prog: k.split(":")[0], pin: k.split(":")[1], ...v, stage: v.stage === "sup" || v.stage === "principal" ? "final" : v.stage })) });
     }
     case "notifs": {
       if (!tok) return J(req, { error: "غير مسجّل" }, 401);
