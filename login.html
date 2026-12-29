@@ -191,7 +191,7 @@ button,input{font:inherit}
             <input inputmode="numeric" maxlength="1" aria-label="الرقم ٥">
             <input inputmode="numeric" maxlength="1" aria-label="الرقم ٦">
           </div>
-          <div class="hint">رمز من ٦ أرقام في بطاقة ولي الأمر التي تسلّمتها من المدرسة</div>
+          <div class="hint">رمز من ٦ أرقام في بطاقة ولي الأمر التي تسلّمتها من المدرسة · <a href="#" data-help="parent" style="color:var(--p2);font-weight:700">نسيت الرمز؟</a></div>
         </div>
         <button class="go" type="submit"><span class="spin"></span><span class="t">دخول ملف الطالب</span></button>
       </form>
@@ -202,7 +202,7 @@ button,input{font:inherit}
           <div class="inp"><svg class="ic"><use href="#i-user"/></svg><input id="tu" class="ltr" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="اسم المستخدم"></div></div>
         <div class="fld"><label for="tp">كلمة المرور</label>
           <div class="inp"><svg class="ic"><use href="#i-lock"/></svg><input id="tp" type="password" class="ltr" autocomplete="current-password" placeholder="••••••••"><button class="eye" type="button" aria-label="إظهار الرمز"><svg><use href="#i-eye"/></svg></button></div></div>
-        <div class="row"><label class="chk"><input type="checkbox" id="tr">تذكّر اسم المستخدم</label><a href="contact.html">نسيت كلمة المرور؟</a></div>
+        <div class="row"><label class="chk"><input type="checkbox" id="tr">تذكّر اسم المستخدم</label><a href="#" data-help="staff">نسيت بيانات الدخول؟</a></div>
         <button class="go" type="submit"><span class="spin"></span><span class="t">دخول بوابة المعلمين</span></button>
       </form>
 
@@ -212,7 +212,7 @@ button,input{font:inherit}
           <div class="inp"><svg class="ic"><use href="#i-user"/></svg><input id="au" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="اسم المستخدم"></div></div>
         <div class="fld"><label for="ap">كلمة المرور</label>
           <div class="inp"><svg class="ic"><use href="#i-lock"/></svg><input id="ap" type="password" class="ltr" autocomplete="current-password" placeholder="••••••••"><button class="eye" type="button" aria-label="إظهار الرمز"><svg><use href="#i-eye"/></svg></button></div></div>
-        <div class="row"><label class="chk"><input type="checkbox" id="ar">تذكّر اسم المستخدم</label><a href="contact.html">تحتاج مساعدة؟</a></div>
+        <div class="row"><label class="chk"><input type="checkbox" id="ar">تذكّر اسم المستخدم</label><a href="#" data-help="staff">نسيت بيانات الدخول؟</a></div>
         <button class="go" type="submit"><span class="spin"></span><span class="t">دخول اللوحة</span></button>
       </form>
 
@@ -410,6 +410,46 @@ button,input{font:inherit}
     else if (Q.get('exp')) msg('انتهت الجلسة، سجّل الدخول مرة أخرى');
   }
   try { sessionStorage.removeItem('mk_sess'); } catch (e) {}
+})();
+</script>
+
+<!-- نسيت بيانات الدخول: طلب يصل للدعم الفني -->
+<div id="hlp" style="display:none;position:fixed;inset:0;background:rgba(28,16,51,.55);z-index:90;align-items:center;justify-content:center;padding:16px">
+  <form id="hlpF" novalidate style="background:#fff;border-radius:20px;max-width:420px;width:100%;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.25);display:flex;flex-direction:column;gap:12px;font-family:inherit">
+    <div style="display:flex;align-items:center;justify-content:space-between"><b style="font-size:1.1rem;color:var(--p)">🆘 نسيت بيانات الدخول</b><button type="button" id="hlpX" style="border:0;background:none;font-size:1.3rem;cursor:pointer;color:var(--mut)">✕</button></div>
+    <p style="font-size:.88rem;color:var(--mut);line-height:1.7;margin:0">اكتب بياناتك ويصل طلبك للدعم الفني، ويرسل لك بيانات دخول جديدة على واتساب الرقم المسجّل في المدرسة.</p>
+    <div style="display:flex;gap:6px"><label style="flex:1;border:1.5px solid var(--line);border-radius:12px;padding:8px;text-align:center;cursor:pointer;font-weight:700"><input type="radio" name="hk" value="staff" checked> معلم / موظف</label><label style="flex:1;border:1.5px solid var(--line);border-radius:12px;padding:8px;text-align:center;cursor:pointer;font-weight:700"><input type="radio" name="hk" value="parent"> ولي أمر</label></div>
+    <div class="fld"><label for="hn">اسمك الكامل</label><div class="inp"><input id="hn" autocomplete="name" placeholder="الاسم الثلاثي"></div></div>
+    <div class="fld"><label for="hp">رقم الجوال (واتساب)</label><div class="inp"><input id="hp" class="ltr" inputmode="tel" autocomplete="tel" placeholder="05xxxxxxxx"></div></div>
+    <div class="fld" id="hUw"><label for="hu">اسم المستخدم (إن كنت تتذكره)</label><div class="inp"><input id="hu" class="ltr" autocapitalize="off" spellcheck="false" placeholder="اختياري"></div></div>
+    <div class="fld" id="hSw" style="display:none"><label for="hs">اسم الطالب</label><div class="inp"><input id="hs" placeholder="اسم الطالب الثلاثي"></div></div>
+    <div class="fld" id="hPw" style="display:none"><label for="hpr">البرنامج</label><div class="inp"><select id="hpr" style="border:0;background:none;width:100%;font:inherit;padding:0 10px"><option value="dumaj">الدمج الفكري</option><option value="yaseer">يسير التعليمي</option></select></div></div>
+    <div id="hMsg" style="font-size:.88rem;font-weight:700;min-height:1em"></div>
+    <button class="go" type="submit" id="hGo"><span class="spin"></span><span class="t">إرسال الطلب للدعم الفني</span></button>
+  </form>
+</div>
+<script>
+(function () {
+  var M = document.getElementById('hlp'), F = document.getElementById('hlpF'), msg = document.getElementById('hMsg');
+  function kind() { var r = F.querySelector('input[name=hk]:checked'); return r ? r.value : 'staff'; }
+  function sync() { var p = kind() === 'parent'; document.getElementById('hUw').style.display = p ? 'none' : ''; document.getElementById('hSw').style.display = p ? '' : 'none'; document.getElementById('hPw').style.display = p ? '' : 'none'; }
+  document.addEventListener('click', function (e) {
+    var a = e.target.closest('[data-help]'); if (!a) return; e.preventDefault();
+    var r = F.querySelector('input[name=hk][value=' + a.dataset.help + ']'); if (r) r.checked = true; sync();
+    msg.textContent = ''; M.style.display = 'flex'; setTimeout(function () { document.getElementById('hn').focus(); }, 50);
+  });
+  F.addEventListener('change', sync);
+  document.getElementById('hlpX').onclick = function () { M.style.display = 'none'; };
+  M.addEventListener('click', function (e) { if (e.target === M) M.style.display = 'none'; });
+  F.addEventListener('submit', async function (e) {
+    e.preventDefault(); var b = document.getElementById('hGo'); b.disabled = true; msg.style.color = 'var(--mut)'; msg.textContent = '⏳ جارٍ الإرسال…';
+    try {
+      await MAAK.json('help_request', { kind: kind(), name: document.getElementById('hn').value, phone: document.getElementById('hp').value, username: document.getElementById('hu').value, student: document.getElementById('hs').value, program: document.getElementById('hpr').value });
+      msg.style.color = 'var(--ok)'; msg.textContent = '✅ وصل طلبك للدعم الفني، وبتوصلك بيانات الدخول على واتساب قريباً بإذن الله.';
+      setTimeout(function () { M.style.display = 'none'; }, 4000);
+    } catch (x) { msg.style.color = 'var(--bad)'; msg.textContent = '⚠️ ' + (x && x.message || 'تعذّر الإرسال'); }
+    b.disabled = false;
+  });
 })();
 </script>
 </body>
