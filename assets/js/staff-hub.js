@@ -224,6 +224,7 @@
     var files = await loadAtt(), wks = Array.from(new Set(files.map(function (f) { return f.wk; }))).sort().reverse(), W = absOf(files.filter(function (f) { return f.wk === wks[0]; })), a = 0, n = 0;
     Object.keys(W).forEach(function (k) { var m = W[k]; a += m.a; n += m.a + m.l + m.e + m.p; });
     var el = document.getElementById('sh-att'); if (el) { el.className = ''; el.innerHTML = wks.length ? '<div class="td"><div class="ic" style="background:#DCFCE7">✅</div><div><b>نسبة الحضور ' + AR(n ? Math.round((n - a) * 100 / n) : 0) + '٪</b><small>أسبوع ' + E(dt(wks[0])) + ' · ' + AR(a) + ' يوم غياب</small></div><div class="ms"><button class="bt o" data-v2="att">التفاصيل</button></div></div>' : '<div class="em">لم يُرصد حضور بعد</div>'; }
+    if (A.capPanel) A.capPanel(v); // نماذج موافقات أولياء الأمور بانتظار الاعتماد النهائي
   }
 
   // ---------------- تقرير أعمال الموجه ----------------
@@ -298,8 +299,8 @@
     v.innerHTML = '<div class="cd"><h3>🗂️ سجل الاعتمادات <button class="bt" data-alprint="1">🖨️ طباعة السجل</button></h3><div style="font-size:12.5px;color:#6E5F82;margin:-4px 0 10px">كل اعتماد في المنصة بمن اعتمده ومتى وتوقيعه — جاهز للعرض في الزيارات الإشرافية.</div><div class="ch">' +
       [['all', '📋 الكل'], ['plan', KN.plan], ['consent', KN.consent], ['report', KN.report]].map(function (c) { return '<button class="' + (f === c[0] ? 'on' : '') + '" data-alf="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '<span style="width:12px"></span>' +
       [['all', 'البرنامجان'], ['yaseer', '🎯 يسير'], ['dumaj', '🧩 الدمج']].map(function (c) { return '<button class="' + (pf === c[0] ? 'on' : '') + '" data-alp="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>' +
-      (X.length ? '<div style="overflow-x:auto"><table class="tb" id="alog-t"><tr><th>النوع</th><th>الطالب</th><th>المادة / البند</th><th>المعلم</th><th>الاعتماد النهائي</th><th>اطلاع المدير / مشرف البرنامج</th></tr>' + X.map(function (x) {
-        return '<tr><td>' + KN[x.kind] + '</td><td><b>' + E(x.student) + '</b><div style="font-size:11px;color:#7A6B93">' + (A.PROG[x.prog] ? A.PROG[x.prog].short : '') + '</div></td><td>' + subjL(x) + '</td><td>' + cell(x.steps.teacher) + '</td><td>' + cell(x.steps.final) + (x.steps.final && x.kind !== 'report' ? '<div style="font-size:10.5px;color:#6B4C9A">' + ((x.steps.final.role || 'principal') === 'principal' ? 'مدير المدرسة' : 'وكيل الشؤون التعليمية') + '</div>' : '') + '</td><td>' + (x.kind === 'report' ? '<small>—</small>' : x.kind === 'plan' ? (x.steps.ack ? cell(x.steps.ack) + '<div style="font-size:10.5px;color:#6B4C9A">اطلاع</div>' : '<small>—</small>') : cell(x.steps.supervisor)) + '</td></tr>';
+      (X.length ? '<div style="overflow-x:auto"><table class="tb" id="alog-t"><tr><th>النوع</th><th>الطالب</th><th>المادة / البند</th><th>المعلم</th><th>الاعتماد النهائي</th><th>اطلاع المدير</th></tr>' + X.map(function (x) {
+        return '<tr><td>' + KN[x.kind] + '</td><td><b>' + E(x.student) + '</b><div style="font-size:11px;color:#7A6B93">' + (A.PROG[x.prog] ? A.PROG[x.prog].short : '') + '</div></td><td>' + subjL(x) + '</td><td>' + cell(x.steps.teacher) + '</td><td>' + cell(x.steps.final) + (x.steps.final && x.kind !== 'report' ? '<div style="font-size:10.5px;color:#6B4C9A">' + ((x.steps.final.role || 'principal') === 'principal' ? 'مدير المدرسة' : 'وكيل الشؤون التعليمية') + '</div>' : '') + '</td><td>' + (x.kind === 'report' ? '<small>—</small>' : x.steps.ack ? cell(x.steps.ack) + '<div style="font-size:10.5px;color:#6B4C9A">اطلاع</div>' : x.steps.supervisor ? cell(x.steps.supervisor) : '<small>—</small>') + '</td></tr>';
       }).join('') + '</table></div>' : '<div class="em">لا توجد اعتمادات مسجلة بعد</div>') + '</div>';
   }
 

@@ -250,24 +250,30 @@
     if (ks.length && window.MKAppr) MKAppr.render('lh-appr', r.prog, r.s.pin, { onChange: reloadAppr });
     if (H.cfg.stuExtra) { var bd = document.querySelector('#lh-mdb .bd'), ex = document.createElement('div'); ex.id = 'lh-stx'; bd.insertBefore(ex, bd.children[1] || null); try { H.cfg.stuExtra(r, ex, API); } catch (e) {} }
   }
-  // اعتماد نماذج الموافقات النهائي (مدير المدرسة) — جماعي
+  // نماذج موافقات أولياء الأمور — جماعي: الاعتماد النهائي (الوكيل أو المدير حسب التفويض) واطلاع المدير
   async function capPanel(v) {
     var ss = (window.MAAK && MAAK.session()) || {}, rl = (ss.user && ss.user.roles) || [];
-    if (!(rl.indexOf('principal') >= 0 || rl.indexOf('admin') >= 0)) return;
+    var isP = rl.indexOf('principal') >= 0, isD = rl.indexOf('deputy') >= 0, fr = H.fr || 'deputy';
+    var fin = (fr === 'principal' ? isP : isD) || rl.indexOf('admin') >= 0, ackR = isP && fr === 'deputy';
+    if (!fin && !ackR) return;
     var r; try { r = await MAAK.json('capr_list'); } catch (e) { return; }
-    var L = (r.items || []).filter(function (x) { return x.stage === 'principal'; });
-    var others = (r.items || []).filter(function (x) { return x.stage === 'teacher' || x.stage === 'sup'; });
+    var mode = fin ? 'final' : 'ack';
+    var L = (r.items || []).filter(function (x) { return mode === 'final' ? x.stage === 'final' : x.stage === 'done' && x.ackDue; });
+    var others = (r.items || []).filter(function (x) { return x.stage === 'teacher'; });
     if (!L.length && !others.length) return;
     var box = document.createElement('div'); box.className = 'cd'; box.style.marginBottom = '14px';
-    box.innerHTML = '<h3>🖋️ نماذج موافقات أولياء الأمور</h3>' + (L.length ? '<div style="font-size:13px;color:#6E5F82;margin-bottom:8px">أكّد مشرف البرنامج نماذج هؤلاء الطلاب، وبانتظار اعتمادك النهائي:</div>' +
+    box.innerHTML = '<h3>' + (mode === 'final' ? '🖋️' : '👁️') + ' نماذج موافقات أولياء الأمور</h3>' + (L.length ? '<div style="font-size:13px;color:#6E5F82;margin-bottom:8px">' + (mode === 'final' ? 'اعتمد معلم المادة نماذج هؤلاء الطلاب، وبانتظار اعتمادك النهائي:' : 'اعتمد وكيل الشؤون التعليمية نماذج هؤلاء الطلاب نهائياً، ويمكنك إضافة توقيعك «اطلاع» (اختياري):') + '</div>' +
       L.map(function (x) { return '<label style="display:flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid #EEE8F7;border-radius:10px;margin-bottom:6px;cursor:pointer"><input type="checkbox" checked data-cp="' + E(x.prog) + ':' + E(x.pin) + '"> <b>' + E(x.name || x.pin) + '</b> <small style="color:#7A6B93">' + (PROG[x.prog] ? PROG[x.prog].name : x.prog) + '</small></label>'; }).join('') +
-      '<button class="btn" data-cpgo style="margin-top:6px;font-family:inherit;font-weight:800;border:0;border-radius:10px;padding:9px 16px;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;cursor:pointer">🖋️ اعتماد المحدد نهائياً</button>' : '') +
-      (others.length ? '<div style="font-size:12px;color:#7A6B93;margin-top:10px">في الطريق: ' + AR(others.filter(function (x) { return x.stage === 'teacher'; }).length) + ' بانتظار المعلم · ' + AR(others.filter(function (x) { return x.stage === 'sup'; }).length) + ' بانتظار المشرف</div>' : '');
+      '<button class="btn" data-cpgo style="margin-top:6px;font-family:inherit;font-weight:800;border:0;border-radius:10px;padding:9px 16px;background:linear-gradient(135deg,#3F2E63,#8B6ABF);color:#fff;cursor:pointer">' + (mode === 'final' ? '🖋️ اعتماد المحدد نهائياً' : '👁️ اطلاع وتوقيع المحدد') + '</button>' : '') +
+      (others.length ? '<div style="font-size:12px;color:#7A6B93;margin-top:10px">في الطريق: ' + AR(others.length) + ' بانتظار اعتماد المعلم</div>' : '');
     v.insertBefore(box, v.firstChild);
     var go = box.querySelector('[data-cpgo]'); if (go) go.onclick = async function () {
       var items = [].map.call(box.querySelectorAll('[data-cp]:checked'), function (c) { var p = c.dataset.cp.split(':'); return { prog: p[0], pin: p[1] }; });
-      if (!items.length) return; go.disabled = true;
-      try { var rr = await MAAK.json('capr_principal', { items: items }); box.innerHTML = '<h3>🖋️ نماذج موافقات أولياء الأمور</h3><div style="color:#11612F;font-weight:800">✅ اعتُمدت نماذج ' + AR(rr.done) + ' طالب نهائياً</div>'; } catch (e) { go.disabled = false; alert('تعذر الاعتماد'); }
+      if (!items.length) return;
+      if (window.MKSign && !(await MKSign.ensure())) return;
+      go.disabled = true;
+      try { var rr = await MAAK.json(mode === 'final' ? 'capr_final' : 'capr_ack', { items: items }); box.innerHTML = '<h3>' + (mode === 'final' ? '🖋️' : '👁️') + ' نماذج موافقات أولياء الأمور</h3><div style="color:#11612F;font-weight:800">✅ ' + (mode === 'final' ? 'اعتُمدت نماذج ' : 'تم الاطلاع على نماذج ') + AR(rr.done) + ' طالب</div>'; }
+      catch (e) { go.disabled = false; if (/توقيعك/.test(e.message) && window.MKSign) MKSign.open(); else alert('تعذر الحفظ: ' + e.message); }
     };
   }
   // تفويض الاعتماد النهائي للخطط (مدير المدرسة)
@@ -351,7 +357,7 @@
   document.addEventListener('input', function (e) { if (e.target && e.target.id === 'lh-q') { H.q = e.target.value; var pos = e.target.selectionStart; go('students'); var i = document.getElementById('lh-q'); if (i) { i.focus(); try { i.setSelectionRange(pos, pos); } catch (x) {} } } });
   // يُركّب اللوحة بعد تسجيل الدخول (عند ظهور حاوية الصفحة)
   function auto(cfg) { var iv = setInterval(function () { var c = document.querySelector(cfg.when); if (c && c.offsetParent !== null) { clearInterval(iv); mount(cfg); } }, 400); }
-  var API = { H: H, E: E, AR: AR, PROG: PROG, GR: GR, hijri: hijri, toast: toast, openStu: openStu, go: go, closeMd: closeMd, plansOf: plansOf, status: status, subjName: subjName, pub: pub, folders: folders,
+  var API = { capPanel: function (v) { return capPanel(v); }, H: H, E: E, AR: AR, PROG: PROG, GR: GR, hijri: hijri, toast: toast, openStu: openStu, go: go, closeMd: closeMd, plansOf: plansOf, status: status, subjName: subjName, pub: pub, folders: folders,
     md: function (html) { document.getElementById('lh-mdb').innerHTML = html; document.getElementById('lh-md').classList.add('on'); H.cur = null; } };
   window.LeaderHub = { mount: mount, auto: auto, api: API };
 })();
