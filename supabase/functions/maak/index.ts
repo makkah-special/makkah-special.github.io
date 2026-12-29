@@ -115,7 +115,8 @@ async function repIdxSet(p: string, pin: string, key: string, v: any) { const I:
 const TEAM = "_secure/team/minutes.json";
 async function finalRole() { const x: any = await sGetJSON(SETTINGS); return x && x.finalApprover === "principal" ? "principal" : "deputy"; }
 async function planHash(plan: any) { const h = await crypto.subtle.digest("SHA-256", enc.encode(JSON.stringify((plan && plan.goals) || []))); return Array.from(new Uint8Array(h)).slice(0, 10).map((x) => x.toString(16).padStart(2, "0")).join(""); }
-function canFinal(tok: Tok, fr: string) { return has(tok, "principal") || (fr === "deputy" && has(tok, "deputy")); }
+// الاعتماد النهائي للوكيل حسب الدليل التنظيمي، إلا إذا فوّض المدير الاعتماد لنفسه
+function canFinal(tok: Tok, fr: string) { return fr === "principal" ? has(tok, "principal") : has(tok, "deputy"); }
 function stamp(tok: Tok, sig: string, own: boolean, extra: Record<string, unknown> = {}) { return { by: tok.u, name: caprName(tok, own), at: new Date().toISOString(), sig: own ? sig : "", ...extra }; }
 function caprPublic(st: any) {
   return { stage: st.stage, signed: st.signed, pending: st.tPending, forms: Object.fromEntries(Object.entries(st.A.forms || {}).map(([k, v]: [string, any]) => [k, { name: v.name, at: v.at, sig: v.sig || "", valid: !!(st.F[k] && st.F[k].at === v.sigAt) }])), sup: st.A.sup || null, principal: st.A.principal || null };
@@ -146,29 +147,28 @@ async function notifItems(tok: Tok): Promise<any[]> {
       for (const m of (Array.isArray(inv) ? inv : [])) { const t = Date.parse(m.datetime || ""); if (t && t > nowMs - day / 2 && t < nowMs + 30 * day) add("meet:" + p + ":" + (m.id || m.datetime), "📹", "دعوة اجتماع: " + String(m.subject || ""), (m.supervisorName ? "من " + m.supervisorName + " · " : "") + String(m.datetime).replace("T", " "), m.sentAt || m.datetime, { link: m.link || "" }); }
     }
     const frN = await finalRole();
-    const supP = PROGRAMS.filter((p) => tok.r.includes("supervisor_" + p));
-    const approver = (tok.r.includes("principal") && frN === "principal") || (tok.r.includes("deputy") && frN === "deputy") ? "final" : supP.length ? "supervisor" : "";
+    const approver = (tok.r.includes("principal") && frN === "principal") || (tok.r.includes("deputy") && frN === "deputy") ? "final" : tok.r.includes("principal") ? "ack" : "";
     if (isTeacher || approver) {
       const appr: any = (await sGetJSON("approvals.json")) || {};
       for (const p of progs) {
         const cfg: any = (await sGetJSON(`admin-${p}-config.json`)) || {};
         const studs = (cfg.students || []).filter((st: any) => st && st.pin && !isArchivedStudent(st, cfg));
-        const pick = studs.filter((st: any) => (approver === "final" || (approver === "supervisor" && supP.includes(p as any))) || (mine && mine[p].has(String(st.pin))));
+        const pick = studs.filter((st: any) => approver === "final" || approver === "ack" || (mine && mine[p].has(String(st.pin))));
         await Promise.all(pick.map(async (st: any) => {
           const pin = String(st.pin);
           const rv: any = await sGetJSON(`${p}/revisions/revision-${pin}.json`);
           const pend = rv && rv.status === "pending";
           if (pend && mine && mine[p].has(pin)) add("rev:" + p + ":" + pin + ":" + (rv.requestedAt || ""), "🔁", "طلب تعديل خطة — " + String(st.name || ""), String(rv.notes || "").slice(0, 100), rv.requestedAt || new Date().toISOString());
           if (pend) return;
-          const myStu = !!(mine && mine[p].has(pin)), asSup = approver === "supervisor" && supP.includes(p as any);
-          if (!(approver === "final" || asSup || myStu)) return;
+          const myStu = !!(mine && mine[p].has(pin));
+          if (!(approver === "final" || approver === "ack" || myStu)) return;
           const d: any = await sGetJSON(`${p}/data/student-${pin}.json`); const P = (d && d.iepPlan) || {};
           for (const k of Object.keys(P)) {
             if (!(P[k] && P[k].goals && P[k].goals.length)) continue;
             const a = appr[p + ":" + pin + ":" + k] || {};
             if (myStu && !a.teacher) add("appr:" + p + ":" + pin + ":" + k + ":t", "✍️", "خطة جاهزة — اعتمدها ووقّعها: " + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", (d && d.updatedAt) || new Date().toISOString(), { tab: "plan" });
-            else if (asSup && a.teacher && !a.supervisor) add("appr:" + p + ":" + pin + ":" + k + ":s", "📘", "خطة بانتظار اعتمادك — " + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", a.teacher.at || new Date().toISOString());
-            else if (approver === "final" && a.teacher && a.supervisor && !a.principal) add("appr:" + p + ":" + pin + ":" + k + ":f", "🖋️", "خطة بانتظار اعتمادك النهائي — " + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", a.supervisor.at || new Date().toISOString());
+            else if (approver === "final" && a.teacher && !a.principal) add("appr:" + p + ":" + pin + ":" + k + ":f", "🖋️", "خطة بانتظار اعتمادك النهائي — " + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", a.teacher.at || new Date().toISOString());
+            else if (approver === "ack" && a.principal && a.principal.role === "deputy" && !a.ack) add("appr:" + p + ":" + pin + ":" + k + ":a", "👁️", "خطة معتمدة بانتظار اطلاعك — " + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", a.principal.at || new Date().toISOString());
           }
         }));
       }
@@ -1240,7 +1240,7 @@ async function handle(req: Request): Promise<Response> {
       const out: any[] = [], AP: any = (await sGetJSON("approvals.json")) || {}, names: Record<string, string> = {};
       for (const p of PROGRAMS) { const c: any = (await sGetJSON(`admin-${p}-config.json`)) || {}; (c.students || []).forEach((st: any) => { if (st && st.pin) names[p + ":" + st.pin] = st.name; }); }
       const strip = (x: any) => x ? { name: x.name || "", at: x.at || "", sig: x.sig || "", role: x.role || "", skip: !!x.skip } : null;
-      for (const [k, x] of Object.entries(AP) as [string, any][]) { const [p, pin, subj] = k.split(":"); if (!names[p + ":" + pin]) continue; out.push({ kind: "plan", prog: p, pin, student: names[p + ":" + pin], subj, steps: { teacher: strip(x.teacher), supervisor: strip(x.supervisor), final: strip(x.principal) } }); }
+      for (const [k, x] of Object.entries(AP) as [string, any][]) { const [p, pin, subj] = k.split(":"); if (!names[p + ":" + pin]) continue; out.push({ kind: "plan", prog: p, pin, student: names[p + ":" + pin], subj, steps: { teacher: strip(x.teacher), final: strip(x.principal), ack: strip(x.ack) } }); }
       const CI: any = (await sGetJSON(CAPR_IDX)) || {};
       for (const k of Object.keys(CI)) { const [p, pin] = k.split(":"); const A: any = await sGetJSON(caprPath(p, pin)); if (!A || !names[k]) continue; const fs = Object.values(A.forms || {}) as any[]; const lastT = fs.sort((a: any, b: any) => String(a.at).localeCompare(String(b.at))).pop(); out.push({ kind: "consent", prog: p, pin, student: names[k], steps: { teacher: strip(lastT), supervisor: strip(A.sup), final: strip(A.principal) } }); }
       const RI: any = (await sGetJSON(REP_IDX)) || {};
@@ -1261,10 +1261,10 @@ async function handle(req: Request): Promise<Response> {
       const cur: any = (await sGetJSON(SETTINGS)) || {}; cur.finalApprover = b.finalApprover === "principal" ? "principal" : "deputy"; cur.by = tok.n || tok.u; cur.at = new Date().toISOString();
       await sPutJSON(SETTINGS, cur); return J(req, { ok: true, finalApprover: cur.finalApprover });
     }
-    case "iep_state": case "iep_appr": case "iep_revise": {
+    case "iep_state": case "iep_appr": case "iep_revise": case "iep_ack": {
       if (tok && tok.t === "p" && a === "iep_state" && tok.pg === b.prog && tok.k === String(b.pin || "")) {
         const AP: any = (await sGetJSON("approvals.json")) || {}, plans: any = {}, pre = tok.pg + ":" + tok.k + ":";
-        for (const k of Object.keys(AP)) if (k.startsWith(pre)) { const x = AP[k]; plans[k.slice(pre.length)] = { teacher: x.teacher || null, supervisor: x.supervisor || null, final: x.principal || null }; }
+        for (const k of Object.keys(AP)) if (k.startsWith(pre)) { const x = AP[k]; plans[k.slice(pre.length)] = { teacher: x.teacher || null, final: x.principal || null, ack: x.ack || null }; }
         return J(req, { plans, finalRole: await finalRole() });
       }
       if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
@@ -1272,12 +1272,13 @@ async function handle(req: Request): Promise<Response> {
       if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "طلب غير صالح" }, 400);
       const dp = `${p}/data/student-${pin}.json`, d: any = (await sGetJSON(dp)) || {}, P = d.iepPlan || {}, fr = await finalRole();
       const AP: any = (await sGetJSON("approvals.json")) || {}, rv: any = await sGetJSON(`${p}/revisions/revision-${pin}.json`);
-      const isT = await canWrite(tok, dp) && (has(tok, "teacher") || has(tok, "supervisor_" + p)), isS = has(tok, "supervisor_" + p), isF = canFinal(tok, fr);
-      const can = { teacher: isT, supervisor: isS, final: isF, revise: has(tok, "supervisor_" + p, "deputy", "principal", "general_supervisor") };
-      const stageOf = (a: any) => a && a.principal ? "done" : !a || !a.teacher ? "teacher" : !a.supervisor ? "supervisor" : "final";
+      const isT = await canWrite(tok, dp) && (has(tok, "teacher") || has(tok, "supervisor_" + p)), isF = canFinal(tok, fr);
+      const can = { teacher: isT, final: isF, ack: has(tok, "principal") && fr === "deputy", revise: has(tok, "supervisor_" + p, "deputy", "principal", "general_supervisor") };
+      // السلسلة: المعلم ← الاعتماد النهائي (الوكيل، أو المدير إذا فوّض لنفسه)، ثم اطلاع المدير اختيارياً
+      const stageOf = (a: any) => a && a.principal ? "done" : !a || !a.teacher ? "teacher" : "final";
       if (a === "iep_state") {
         const plans: any = {};
-        for (const k of Object.keys(P)) { if (!(P[k] && P[k].goals && P[k].goals.length)) continue; const x = AP[p + ":" + pin + ":" + k] || {}; plans[k] = { teacher: x.teacher || null, supervisor: x.supervisor || null, final: x.principal || null, stage: stageOf(x) }; }
+        for (const k of Object.keys(P)) { if (!(P[k] && P[k].goals && P[k].goals.length)) continue; const x = AP[p + ":" + pin + ":" + k] || {}; plans[k] = { teacher: x.teacher || null, final: x.principal || null, ack: x.ack || null, stage: stageOf(x) }; }
         return J(req, { plans, can, finalRole: fr, revision: rv && rv.status === "pending" ? rv : null, hasSig: !!(await mySig(tok)) });
       }
       if (!P[subj] || !(P[subj].goals || []).length) return J(req, { error: "لا توجد خطة لهذه المادة" }, 404);
@@ -1288,21 +1289,28 @@ async function handle(req: Request): Promise<Response> {
         await sPutJSON(`${p}/revisions/revision-${pin}.json`, { pin, status: "pending", notes, subject: subj, requestedAt: new Date().toISOString(), by: (tok.n || tok.u) + (has(tok, "deputy") && !tok.r.includes("admin") ? " — وكيل الشؤون التعليمية" : has(tok, "principal") && !tok.r.includes("admin") ? " — مدير المدرسة" : "") });
         delete AP[key]; await sPutJSON("approvals.json", AP); return J(req, { ok: true });
       }
+      if (a === "iep_ack") {
+        if (!can.ack) return J(req, { error: "اطلاع مدير المدرسة فقط" }, 403);
+        if (stageOf(x) !== "done") return J(req, { error: "الاطلاع بعد الاعتماد النهائي" }, 409);
+        if (x.ack) return J(req, { error: "تم الاطلاع مسبقاً" }, 409);
+        const ownA = tok.r.includes("principal"), sigA = ownA ? await mySig(tok) : "";
+        if (ownA && !sigA) return J(req, { error: "احفظ توقيعك أولاً من «✍️ توقيعي»", needSig: true }, 412);
+        x.ack = stamp(tok, sigA, ownA); AP[key] = x; await sPutJSON("approvals.json", AP);
+        return J(req, { ok: true, stage: "done", plan: { teacher: x.teacher || null, final: x.principal || null, ack: x.ack } });
+      }
       const stg = stageOf(x); if (stg === "done") return J(req, { error: "الخطة معتمدة نهائياً" }, 409);
       if (rv && rv.status === "pending" && stg !== "teacher") return J(req, { error: "على الخطة طلب تعديل — يعتمدها المعلم بعد التعديل أولاً" }, 409);
-      const ok = stg === "teacher" ? isT : stg === "supervisor" ? isS : isF;
-      if (!ok) return J(req, { error: stg === "teacher" ? "اعتماد المعلم أولاً" : stg === "supervisor" ? "بانتظار اعتماد مشرف البرنامج" : (fr === "deputy" ? "الاعتماد النهائي لوكيل الشؤون التعليمية" : "الاعتماد النهائي لمدير المدرسة") }, 403);
-      const own = stg === "teacher" ? (has(tok, "teacher") || has(tok, "supervisor_" + p)) : stg === "supervisor" ? has(tok, "supervisor_" + p) : (has(tok, "principal") || has(tok, "deputy"));
-      const ownReal = own && !(tok.r.includes("admin") && !tok.r.some((r) => (stg === "teacher" ? ["teacher", "supervisor_" + p] : stg === "supervisor" ? ["supervisor_" + p] : ["principal", "deputy"]).includes(r)));
+      const ok = stg === "teacher" ? isT : isF;
+      if (!ok) return J(req, { error: stg === "teacher" ? "اعتماد المعلم أولاً" : (fr === "deputy" ? "الاعتماد النهائي لوكيل الشؤون التعليمية" : "الاعتماد النهائي لمدير المدرسة") }, 403);
+      const own = stg === "teacher" ? (has(tok, "teacher") || has(tok, "supervisor_" + p)) : (has(tok, "principal") || has(tok, "deputy"));
+      const ownReal = own && !(tok.r.includes("admin") && !tok.r.some((r) => (stg === "teacher" ? ["teacher", "supervisor_" + p] : ["principal", "deputy"]).includes(r)));
       const sig = ownReal ? await mySig(tok) : "";
       if (ownReal && !sig) return J(req, { error: "احفظ توقيعك أولاً من «✍️ توقيعي»", needSig: true }, 412);
       if (stg === "teacher") { x.teacher = stamp(tok, sig, ownReal, { stamp: await planHash(P[subj]) });
-        // إذا كان المعلم هو مشرف البرنامج نفسه تُتخطّى خطوة المشرف وتذهب الخطة للاعتماد النهائي مباشرة
-        if (tok.r.includes("supervisor_" + p)) x.supervisor = { skip: true, by: tok.u, name: "المعلم هو مشرف البرنامج", at: new Date().toISOString(), sig: "" }; else delete x.supervisor; if (rv && rv.status === "pending") await sPutJSON(`${p}/revisions/revision-${pin}.json`, { ...rv, status: "resolved", resolvedAt: new Date().toISOString() }); }
-      else if (stg === "supervisor") { if (ownReal && x.teacher && x.teacher.by === tok.u && !tok.r.includes("admin")) return J(req, { error: "لا يعتمد المشرف خطة اعتمدها بنفسه كمعلم — يعتمدها مشرف آخر أو الإدارة" }, 409); x.supervisor = stamp(tok, sig, ownReal); }
-      else x.principal = stamp(tok, sig, ownReal, { role: has(tok, "principal") && tok.r.includes("principal") ? "principal" : has(tok, "deputy") && tok.r.includes("deputy") ? "deputy" : fr });
+        delete x.supervisor; delete x.ack; if (rv && rv.status === "pending") await sPutJSON(`${p}/revisions/revision-${pin}.json`, { ...rv, status: "resolved", resolvedAt: new Date().toISOString() }); }
+      else x.principal = stamp(tok, sig, ownReal, { role: fr });
       AP[key] = x; await sPutJSON("approvals.json", AP);
-      return J(req, { ok: true, stage: stageOf(x), plan: { teacher: x.teacher || null, supervisor: x.supervisor || null, final: x.principal || null } });
+      return J(req, { ok: true, stage: stageOf(x), plan: { teacher: x.teacher || null, final: x.principal || null, ack: x.ack || null } });
     }
     case "capr_list": {
       if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
