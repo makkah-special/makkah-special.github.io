@@ -169,7 +169,7 @@ async function notifItems(tok: Tok): Promise<any[]> {
           for (const k of Object.keys(P)) {
             if (!(P[k] && P[k].goals && P[k].goals.length)) continue;
             const a = appr[p + ":" + pin + ":" + k] || {};
-            if (myStu && !a.teacher) add("appr:" + p + ":" + pin + ":" + k + ":t", "✍️", "خطة جاهزة — اعتمدها ووقّعها: " + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", (d && d.updatedAt) || new Date().toISOString(), { tab: "plan" });
+            if (myStu && !a.teacher && !a.principal) add("appr:" + p + ":" + pin + ":" + k + ":t", "✍️", "خطة جاهزة — اعتمدها ووقّعها: " + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", (d && d.updatedAt) || new Date().toISOString(), { tab: "plan" });
             else if (approver === "final" && a.teacher && !a.principal) add("appr:" + p + ":" + pin + ":" + k + ":f", "🖋️", "خطة بانتظار اعتمادك النهائي — " + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", a.teacher.at || new Date().toISOString());
             else if (approver === "ack" && a.principal && a.principal.role === "deputy" && !a.ack) add("appr:" + p + ":" + pin + ":" + k + ":a", "👁️", "خطة معتمدة بانتظار اطلاعك — " + String(st.name || ""), p === "dumaj" ? "الدمج الفكري" : "يسير التعليمي", a.principal.at || new Date().toISOString());
           }
@@ -1112,7 +1112,7 @@ async function handle(req: Request): Promise<Response> {
       if (!tok) return J(req, { error: "غير مسجّل" }, 401);
       const p = tok.t === "p" ? (tok.pg || "") : String(b.prog || ""), pin = tok.t === "p" ? (tok.k || "") : String(b.pin || "").replace(/[^\w-]/g, "");
       if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "طلب غير صالح" }, 400);
-      const st = await caprState(p, pin); const out: any = caprPublic(st);
+      const st = tok.t === "s" ? await caprSync(p, pin) : await caprState(p, pin); const out: any = caprPublic(st);
       if (tok.t === "s") { const dp = `${p}/data/student-${pin}.json`; const fr = await finalRole(); out.finalRole = fr; out.can = { teacher: await canWrite(tok, dp), final: canFinal(tok, fr), ack: has(tok, "principal") && fr === "deputy" }; }
       return J(req, out);
     }
