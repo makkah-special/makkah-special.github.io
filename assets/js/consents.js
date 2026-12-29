@@ -44,11 +44,13 @@
     var host = document.getElementById(S.host); if (!host) return;
     var F = S.data.forms, n = FORMS.filter(function (f) { return F[f.id]; }).length;
     host.innerHTML = '<style>' + CSS + '</style><div class="cf-sum">✍️ تم توقيع ' + n + ' من ' + FORMS.length + ' نماذج — اضغط على النموذج لقراءته وتوقيعه إلكترونياً</div><div class="cf-list">' + FORMS.map(function (f) {
-      var r = F[f.id], st = r ? (r.agree ? '<span class="cf-st ok">✅ موافق</span>' : '<span class="cf-st no">✖ غير موافق</span>') : '<span class="cf-st wait">⏳ بانتظار التوقيع</span>';
-      var body = r ? '<div class="cf-x">' + text(f) + '</div><div class="cf-done"><span>القرار: <b>' + (r.agree ? 'موافق' : 'غير موافق') + '</b></span><span>التاريخ: <b>' + esc(fmt(r.at)) + '</b></span>' + (r.sign ? '<img src="' + esc(r.sign) + '" alt="التوقيع">' : '') + '</div>' +
-        '<div class="cf-a"><button data-re="' + f.id + '">✏️ تعديل التوقيع</button></div>'
-        : '<div class="cf-x">' + text(f) + '</div><div class="cf-ch"><label><input type="radio" name="cf-' + f.id + '" value="1" checked> موافق</label><label><input type="radio" name="cf-' + f.id + '" value="0"> غير موافق</label></div>' +
-          '<div class="cf-pad" data-pad="' + f.id + '"><canvas></canvas><div class="cf-ph">✍️ ارسم توقيعك هنا</div></div><div class="cf-a"><button class="p" data-sign="' + f.id + '">✅ تأكيد وتوقيع</button><button data-clr="' + f.id + '">🗑️ مسح</button></div>';
+      var r = F[f.id], ed = S.editing && S.editing[f.id], hs = (S.data.history || {})[f.id] || [];
+      var st = ed ? '<span class="cf-st wait">✏️ تعديل القرار</span>' : r ? (r.agree ? '<span class="cf-st ok">✅ موافق</span>' : '<span class="cf-st no">✖ غير موافق</span>') : '<span class="cf-st wait">⏳ بانتظار التوقيع</span>';
+      var hist = hs.length ? '<div style="font-size:.78rem;color:#7A6B93;margin-top:6px">🕘 قرارات سابقة: ' + hs.map(function (x) { return (x.agree ? 'موافق' : 'غير موافق') + ' (' + esc(fmt(x.at)) + ')'; }).join(' ← ') + '</div>' : '';
+      var body = r && !ed ? '<div class="cf-x">' + text(f) + '</div><div class="cf-done"><span>القرار: <b>' + (r.agree ? 'موافق' : 'غير موافق') + '</b></span><span>التاريخ: <b>' + esc(fmt(r.at)) + '</b></span>' + (r.sign ? '<img src="' + esc(r.sign) + '" alt="التوقيع">' : '') + '</div>' +
+        hist + '<div class="cf-a"><button data-re="' + f.id + '">✏️ تعديل القرار والتوقيع</button></div>'
+        : '<div class="cf-x">' + text(f) + '</div>' + (ed ? '<div style="font-size:.82rem;color:#8A5A00;background:#FFF6D9;border-radius:10px;padding:6px 10px;margin-bottom:6px">قرارك الحالي: <b>' + (r.agree ? 'موافق' : 'غير موافق') + '</b> (' + esc(fmt(r.at)) + ') — يبقى محفوظاً في السجل.</div>' : '') + '<div class="cf-ch"><label><input type="radio" name="cf-' + f.id + '" value="1"' + (ed && !r.agree ? '' : ' checked') + '> موافق</label><label><input type="radio" name="cf-' + f.id + '" value="0"' + (ed && !r.agree ? ' checked' : '') + '> غير موافق</label></div>' +
+          '<div class="cf-pad" data-pad="' + f.id + '"><canvas></canvas><div class="cf-ph">✍️ ارسم توقيعك هنا</div></div><div class="cf-a"><button class="p" data-sign="' + f.id + '">✅ تأكيد وتوقيع</button><button data-clr="' + f.id + '">🗑️ مسح</button>' + (ed ? '<button data-cancel="' + f.id + '">إلغاء</button>' : '') + '</div>';
       return '<div class="cf' + (S.open === f.id ? ' open' : '') + '" data-f="' + f.id + '"><div class="cf-h" data-tg="' + f.id + '"><span style="font-size:1.3rem">' + f.icon + '</span><b>' + esc(f.t) + '</b>' + st + '</div><div class="cf-b">' + body + '</div></div>';
     }).join('') + '</div>';
     host.querySelectorAll('.cf.open .cf-pad').forEach(pad);
@@ -65,19 +67,28 @@
   function bind() {
     var host = document.getElementById(S.host); if (!host || host._cf) return; host._cf = 1;
     host.addEventListener('click', async function (e) {
-      var b = e.target.closest('[data-tg],[data-sign],[data-clr],[data-re]'); if (!b) return;
+      var b = e.target.closest('[data-tg],[data-sign],[data-clr],[data-re],[data-cancel]'); if (!b) return;
       if (b.dataset.tg) { S.open = S.open === b.dataset.tg ? null : b.dataset.tg; render(); return; }
       if (b.dataset.clr) { var el = host.querySelector('[data-pad="' + b.dataset.clr + '"]'); var c = el.querySelector('canvas'); c.getContext('2d').clearRect(0, 0, c.width, c.height); el._ink = false; el.querySelector('.cf-ph').style.display = 'flex'; return; }
-      if (b.dataset.re) { if (!confirm('سيتم إلغاء التوقيع الحالي لهذا النموذج لتوقيعه من جديد. متابعة؟')) return; var old = S.data.forms[b.dataset.re]; delete S.data.forms[b.dataset.re]; if (!(await save(S.data))) { S.data.forms[b.dataset.re] = old; alert('تعذّر الحفظ، حاول مرة أخرى'); } render(); return; }
+      if (b.dataset.cancel) { delete S.editing[b.dataset.cancel]; render(); return; }
+      if (b.dataset.re) {
+        // التعديل لا يحذف التوقيع الحالي: يُحفظ القرار الجديد فقط عند التوقيع، ويبقى السابق في السجل
+        var stg = ''; try { if (window.MAAK && MAAK.json) stg = ((await MAAK.json('capr_get', {})) || {}).stage || ''; } catch (x) { stg = ''; }
+        if (stg === 'done' && !confirm('النماذج معتمدة من المدرسة، وتعديلك سيعيدها للاعتماد من جديد.\nهل تريد المتابعة؟')) return;
+        S.editing = S.editing || {}; S.editing[b.dataset.re] = true; S.open = b.dataset.re; render(); return;
+      }
       if (b.dataset.sign) {
         var id = b.dataset.sign, pd = host.querySelector('[data-pad="' + id + '"]');
         if (!pd._ink) { alert('⚠️ يرجى رسم توقيعك في المربع أولاً'); return; }
         var ag = (host.querySelector('input[name="cf-' + id + '"]:checked') || {}).value !== '0';
         b.disabled = true; b.textContent = '⏳ جاري الحفظ...';
+        var prev = S.data.forms[id];
         S.data.forms[id] = { agree: ag, sign: pd.querySelector('canvas').toDataURL('image/png'), at: new Date().toISOString(), by: 'ولي الأمر' };
         S.data.name = S.name; S.data.pin = S.pin; S.data.program = S.prog;
         var ok = false; try { ok = await save(S.data); } catch (er) {}
-        if (!ok) { delete S.data.forms[id]; b.disabled = false; b.textContent = '✅ تأكيد وتوقيع'; alert('تعذّر حفظ التوقيع، تأكد من الاتصال وحاول مرة أخرى'); return; }
+        if (!ok) { if (prev) S.data.forms[id] = prev; else delete S.data.forms[id]; b.disabled = false; b.textContent = '✅ تأكيد وتوقيع'; alert('تعذّر حفظ التوقيع، تأكد من الاتصال وحاول مرة أخرى'); return; }
+        if (S.editing) delete S.editing[id];
+        try { var fresh = await load(); if (fresh && fresh.forms && fresh.forms[id]) S.data = fresh; } catch (er) {}
         var nx = FORMS.filter(function (f) { return !S.data.forms[f.id]; })[0]; S.open = nx ? nx.id : null; render();
         if (typeof showToast === 'function') showToast('✅ تم حفظ التوقيع');
       }
@@ -120,7 +131,7 @@
       else if (a && a.valid) col = '<span class="ab ok">✅ اعتمده: ' + esc(a.name) + '</span>';
       else col = (a && !a.valid ? '<span class="ab r">أعاد ولي الأمر التوقيع</span> ' : '<span class="ab w">بانتظار المعلم</span> ') + (can && can.teacher ? '<button data-capt="' + f.id + '">اعتماد</button>' : '');
       return '<tr><td style="width:26px">' + f.icon + '</td><td style="font-weight:700;color:#3F2E63">' + esc(f.t) + '</td><td>' + (r ? (r.agree ? '<span class="b ok">✅ موافق</span>' : '<span class="b no">✖ غير موافق</span>') : '<span class="b w">⏳ لم يوقّع</span>') + '</td>' +
-        '<td style="color:#6E5F82;white-space:nowrap">' + (r ? esc(fmt(r.at)) : '') + (r && r.viaSupport ? '<br><span class="ab w">عبر الدعم الفني</span>' : '') + '</td><td>' + (r && r.sign ? '<img src="' + esc(r.sign) + '" alt="التوقيع">' : '') + '</td><td>' + col + '</td></tr>';
+        '<td style="color:#6E5F82;white-space:nowrap">' + (r ? esc(fmt(r.at)) : '') + (r && (d.history || {})[f.id] && d.history[f.id].length ? '<br><span class="ab w" title="' + esc(d.history[f.id].map(function (x) { return (x.agree ? 'موافق' : 'غير موافق') + ' ' + fmt(x.at); }).join(' ← ')) + '">✏️ عُدّل ' + d.history[f.id].length + '×</span>' : '') + (r && r.viaSupport ? '<br><span class="ab w">عبر الدعم الفني</span>' : '') + '</td><td>' + (r && r.sign ? '<img src="' + esc(r.sign) + '" alt="التوقيع">' : '') + '</td><td>' + col + '</td></tr>';
     }).join('');
     var st = (A && A.stage) || '', pend = (A && A.pending) || [];
     var tDone = n > 0 && !pend.length;
@@ -139,6 +150,7 @@
       var r = F[f.id], a = AF[f.id];
       var tx = esc(f.x).replace('{name}', '<b>' + esc(name || '') + '</b>').replace('{prog}', esc(PROGN[prog] || 'البرنامج'));
       return '<div class="f"><h3>' + f.icon + ' ' + esc(f.t) + '</h3><p>' + tx + '</p><div class="rw"><div><b>قرار ولي الأمر:</b> ' + (r.agree ? '✅ موافق' : '✖ غير موافق') + '<br><b>التاريخ:</b> ' + esc(fmt(r.at)) + (r.viaSupport ? '<br><span style="color:#B45309">⚠️ وُقّع من حساب الدعم الفني (' + esc(r.viaSupport) + ') — ليس توقيع ولي الأمر</span>' : '') + '</div><div class="sg">' + (r.sign ? '<img src="' + esc(r.sign) + '" alt="">' : '') + '<small>توقيع ولي الأمر</small></div></div>' +
+        ((d.history || {})[f.id] && d.history[f.id].length ? '<div class="ap" style="color:#7A4A00">🕘 قرارات سابقة: ' + d.history[f.id].map(function (x) { return (x.agree ? 'موافق' : 'غير موافق') + ' (' + esc(fmt(x.at)) + ')'; }).join(' ← ') + '</div>' : '') +
         '<div class="ap">اعتماد المعلم: ' + (a && a.valid ? '<b>' + esc(a.name) + '</b> — ' + esc(fmt(a.at)) : '—') + '</div></div>';
     }).join('');
     var lastT = FORMS.map(function (f) { return AF[f.id]; }).filter(function (a) { return a && a.valid; }).sort(function (a, b) { return String(a.at).localeCompare(String(b.at)); }).pop();
