@@ -100,10 +100,13 @@ textarea{min-height:88px;resize:vertical;line-height:1.7}
 
 @media print{
   @page{size:A4;margin:0}
-  html,body{background:#fff}
+  html,body{background:#fff;margin:0!important;padding:0!important;height:auto!important;min-height:0!important}
   body>*:not(#printRoot){display:none!important}
   #printRoot{display:block!important}
-  #printRoot .sheet{box-shadow:none;page-break-after:always}
+  /* صفحة واحدة: بدون فاصل صفحة بعد التقرير، وارتفاع أقل بقليل من A4 عشان ما يفيض سطر للصفحة الثانية */
+  #printRoot .sheet{box-shadow:none;page-break-after:auto;break-after:auto;page-break-inside:avoid;break-inside:avoid;height:296mm}
+  /* الآيفون والآيباد يتركون هامشاً للرابط والتاريخ حتى مع margin:0، فنصغّر التقرير ليدخل في صفحة واحدة */
+  html.ios #printRoot .sheet{zoom:.9;margin:0 auto}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
 #printRoot{display:none}
@@ -381,6 +384,7 @@ function fit(){
 }
 addEventListener('resize', fit);
 function doPrint(){
+  if (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.documentElement.classList.add('ios');
   $('printRoot').innerHTML = sheetHTML();
   const imgs = [...$('printRoot').querySelectorAll('img')];
   Promise.all(imgs.map(i => i.complete ? 1 : new Promise(r => { i.onload = i.onerror = r; }))).then(() => {

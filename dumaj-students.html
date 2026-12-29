@@ -1481,7 +1481,7 @@ function loadStudent(pin) {
     allReports.forEach((r, idx) => {
       if (!r.typed) return;
       const f = found[r.typed], el = document.getElementById(`dl-btn-${idx}`);
-      if (el && f) el.outerHTML = `<a href="${f.url}" download target="_blank" class="btn-download-report" title="تحميل ${r.title}">⬇️ تحميل</a>`;
+      if (el && f) el.outerHTML = f.ext === 'gen' ? `<a href="${f.url}" target="_blank" class="btn-download-report" title="عرض ${r.title}">👁️ عرض</a>` : `<a href="${f.url}" download target="_blank" class="btn-download-report" title="تحميل ${r.title}">⬇️ تحميل</a>`;
     });
   });
   allReports.forEach((r, idx) => {
