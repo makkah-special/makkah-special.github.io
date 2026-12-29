@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#160B29">
+<title>التقويم الدراسي 1448هـ | منصة مَعَاك</title>
+<link rel="icon" type="image/png" href="mark.png">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Tajawal',system-ui,sans-serif;background:#F6F3FB;color:#2A1F3D;line-height:1.5}
+.top{background:linear-gradient(135deg,#160B29,#3F2E63);color:#fff;padding:18px 20px 22px}
+.top .in{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top h1{font-size:1.35rem;font-weight:900}
+.top p{font-size:.88rem;opacity:.8}
+.top .bk{margin-inline-start:auto;color:#fff;text-decoration:none;font-weight:700;font-size:.88rem;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:7px 12px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.bar button{font-family:inherit;font-weight:800;font-size:.92rem;border:1.5px solid #DCD2EC;background:#fff;color:#3F2E63;border-radius:12px;padding:9px 16px;cursor:pointer}
+.bar button.on{background:#3F2E63;color:#fff;border-color:#3F2E63}
+.bar .pr{margin-inline-start:auto;background:linear-gradient(135deg,#C9A227,#E0BE4A);border:0;color:#2A1F3D}
+.now{background:linear-gradient(135deg,#F4F0FA,#EEF6F8);border:1px solid #E4DCF0;border-radius:14px;padding:10px 14px;margin-bottom:14px;font-size:.9rem;font-weight:700;color:#3F2E63}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.wk{background:#fff;border:1px solid #E6DFF2;border-radius:14px;overflow:hidden;break-inside:avoid}
+.wk h3{display:flex;align-items:center;gap:8px;background:#3F2E63;color:#fff;font-size:.95rem;font-weight:800;padding:7px 10px}
+.wk h3 .n{background:#fff;color:#3F2E63;border-radius:8px;min-width:26px;height:26px;display:grid;place-items:center;font-size:.85rem}
+.wk.cur h3{background:linear-gradient(135deg,#C9A227,#B8901A)}
+.wk.ex h3{background:#8B3A3A}
+.wk.hol h3{background:#5E7A8C}
+.wk .mh{display:flex;justify-content:space-between;font-size:.74rem;font-weight:800;color:#6B5A86;background:#F4F0FA;padding:4px 10px}
+.wk table{width:100%;border-collapse:collapse;font-size:.84rem}
+.wk td{padding:4px 10px;border-top:1px solid #F0EBF7}
+.wk td.d{font-weight:700;color:#4A3A63;width:34%}
+.wk td.h{font-weight:800;text-align:center}
+.wk td.g{text-align:left;color:#9A8DB0;font-size:.74rem;direction:ltr}
+.wk tr.off td{background:#EAF7EE;color:#1F7A3E}
+.wk tr.off td.d::after{content:attr(data-h);display:block;font-size:.68rem;font-weight:800}
+.wk tr.today td{background:#FFF6D9}
+.wk tr.ex td{background:#FBEDED}
+.hb{padding:10px 12px;font-size:.84rem;line-height:1.9}
+.hb b{color:#3F2E63}
+.st{margin-top:14px;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.st div{background:#fff;border:1px solid #E6DFF2;border-radius:14px;padding:12px;text-align:center}
+.st b{display:block;font-size:1.5rem;font-weight:900;color:#3F2E63}
+.st span{font-size:.8rem;color:#6B5A86;font-weight:700}
+.lg{display:flex;gap:14px;flex-wrap:wrap;margin-top:12px;font-size:.8rem;font-weight:700;color:#6B5A86}
+.lg i{display:inline-block;width:12px;height:12px;border-radius:4px;vertical-align:-2px;margin-inline-end:4px}
+.ph{display:none}
+@media(max-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}.st{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:480px){.grid{grid-template-columns:1fr}.top h1{font-size:1.15rem}}
+@page{size:A4 portrait;margin:8mm}
+@media print{
+  body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .top,.bar,.now{display:none}
+  .wrap{padding:0;max-width:none}
+  .ph{display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid #3F2E63;padding-bottom:6px;margin-bottom:8px}
+  .ph h2{font-size:14pt;font-weight:900;color:#3F2E63}
+  .ph div{font-size:8.5pt;line-height:1.5;color:#444}
+  .grid{grid-template-columns:repeat(4,1fr);gap:5px}
+  .wk{border-radius:7px}
+  .wk h3{font-size:8.5pt;padding:3px 6px}
+  .wk h3 .n{min-width:17px;height:17px;font-size:7.5pt;border-radius:5px}
+  .wk .mh{font-size:6.8pt;padding:1px 6px}
+  .wk table{font-size:7.6pt}
+  .wk td{padding:1.4px 6px}
+  .wk td.g{font-size:6.6pt}
+  .wk tr.today td{background:transparent}
+  .wk.cur h3{background:#3F2E63}
+  .hb{font-size:7.6pt;padding:4px 7px;line-height:1.6}
+  .st{gap:5px;margin-top:6px}.st div{padding:4px;border-radius:7px}.st b{font-size:12pt}.st span{font-size:7pt}
+  .lg{font-size:7pt;margin-top:5px}
+}
+</style>
+</head>
+<body>
+<div class="top"><div class="in">
+  <div><h1>📆 التقويم الدراسي للعام 1448هـ</h1><p>الإدارة العامة للتعليم بمحافظة جدة · متوسطة مكة المكرمة · قسم ذوي الإعاقة</p></div>
+  <a class="bk" href="javascript:history.length>1?history.back():location.href='index.html'">→ رجوع</a>
+</div></div>
+<div class="wrap">
+  <div class="bar">
+    <button data-t="1">الفصل الدراسي الأول</button>
+    <button data-t="2">الفصل الدراسي الثاني</button>
+    <button class="pr" onclick="window.print()">🖨️ طباعة</button>
+  </div>
+  <div class="now" id="now"></div>
+  <div class="ph"><h2 id="phT"></h2><div>المملكة العربية السعودية · وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة · متوسطة مكة المكرمة</div></div>
+  <div class="grid" id="grid"></div>
+  <div class="st" id="st"></div>
+  <div class="lg"><span><i style="background:#3F2E63"></i>أسبوع دراسي</span><span><i style="background:#C9A227"></i>الأسبوع الحالي</span><span><i style="background:#1F7A3E"></i>إجازة</span><span><i style="background:#8B3A3A"></i>أسبوع الاختبارات</span></div>
+</div>
+<script src="assets/js/school-calendar.js"></script>
+<script src="assets/js/term-strip.js"></script>
+<script>
+(function () {
+  var C = window.SCHOOL_CAL;
+  var AR = function (n) { return String(n).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
+  var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+  var ORD = ['', 'الأول', 'الثاني', 'الثالث', 'الرابع', 'الخامس', 'السادس', 'السابع', 'الثامن', 'التاسع', 'العاشر', 'الحادي عشر', 'الثاني عشر', 'الثالث عشر', 'الرابع عشر', 'الخامس عشر', 'السادس عشر', 'السابع عشر', 'الثامن عشر', 'التاسع عشر', 'العشرون', 'الحادي والعشرون', 'الثاني والعشرون'];
+  var HM = ['', 'محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+  var GM = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+  function p(s) { var a = s.split('-'); return new Date(+a[0], +a[1] - 1, +a[2]); }
+  function iso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+  function plus(s, n) { var d = p(s); d.setDate(d.getDate() + n); return iso(d); }
+  function h(s) { return C.hParts(s); }
+  function hd(s) { var x = h(s); return x ? AR(x.d) + '\u200F/\u200F' + AR(x.m) : ''; }
+  var today = iso(new Date());
+  function sunday(s) { var d = p(s); d.setDate(d.getDate() - d.getDay()); return iso(d); }
+  function monthsOf(from) {
+    var a = h(from), b = h(plus(from, 4)), da = p(from), db = p(plus(from, 4));
+    var hm = a && b ? (a.m === b.m ? HM[a.m] : HM[a.m] + ' / ' + HM[b.m]) : '';
+    var gm = da.getMonth() === db.getMonth() ? GM[da.getMonth()] : GM[da.getMonth()] + ' / ' + GM[db.getMonth()];
+    return '<div class="mh"><span>' + hm + '</span><span>' + gm + ' ' + db.getFullYear() + 'م</span></div>';
+  }
+  function render(t) {
+    var T = C.TERMS[t - 1], W = C.weeks(t), html = '', nStudy = 0, nDays = 0, hol = {};
+    [].forEach.call(document.querySelectorAll('[data-t]'), function (b) { b.classList.toggle('on', +b.dataset.t === t); });
+    document.getElementById('phT').textContent = 'التقويم الدراسي 1448هـ — ' + T.name;
+    W.forEach(function (w) {
+      if (!w.n) {
+        // إجازة كاملة: من أول يوم إجازة إلى يوم العودة
+        var H = C.HOLIDAYS.filter(function (x) { return x.name === w.holiday; })[0] || { from: w.from, to: w.to };
+        var back = null; for (var i = 1; i < 30; i++) { var s = plus(H.to, i); if (C.isStudyDay(s)) { back = s; break; } }
+        var fd = p(H.from).getDay(), DN = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+        html += '<div class="wk hol"><h3>🌴 ' + w.holiday + '</h3><div class="hb"><b>تبدأ:</b> ' + DN[fd] + ' ' + hd(H.from) + 'هـ <small style="color:#9A8DB0">(' + p(H.from).getDate() + '/' + (p(H.from).getMonth() + 1) + ')</small><br><b>تنتهي:</b> ' + DN[p(H.to).getDay()] + ' ' + hd(H.to) + 'هـ' + (back ? '<br><b>العودة:</b> ' + DN[p(back).getDay()] + ' ' + hd(back) + 'هـ <small style="color:#9A8DB0">(' + p(back).getDate() + '/' + (p(back).getMonth() + 1) + ')</small>' : '') + '</div></div>';
+        return;
+      }
+      nStudy++; nDays += w.days.length;
+      var s0 = sunday(w.from), cur = today >= s0 && today <= plus(s0, 6), rows = '';
+      for (var k = 0; k < 5; k++) {
+        var dd = plus(s0, k), hn = C.holidayOf(dd), dg = p(dd), ex = w.exams;
+        if (hn) hol[hn] = 1;
+        rows += '<tr class="' + (hn ? 'off' : '') + (dd === today ? ' today' : '') + (ex && !hn ? ' ex' : '') + '"' + '><td class="d"' + (hn ? ' data-h="' + hn.replace('إجازة ', '') + '"' : '') + '>' + DAYS[k] + '</td><td class="h">' + hd(dd) + '</td><td class="g">' + dg.getDate() + '/' + (dg.getMonth() + 1) + '</td></tr>';
+      }
+      html += '<div class="wk' + (cur ? ' cur' : '') + (w.exams ? ' ex' : '') + '"><h3><span class="n">' + AR(w.n) + '</span>الأسبوع ' + ORD[w.n] + (w.exams ? ' · الاختبارات' : '') + '</h3>' + monthsOf(s0) + '<table>' + rows + '</table></div>';
+    });
+    var nx = C.HOLIDAYS.filter(function (x) { return x.from > T.end && x.from <= plus(T.end, 10); })[0];
+    if (nx) { var bk = null; for (var j = 1; j < 30; j++) { var q = plus(nx.to, j); if (C.isStudyDay(q)) { bk = q; break; } } var DN2 = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      html += '<div class="wk hol"><h3>🌴 ' + nx.name + '</h3><div class="hb"><b>تبدأ:</b> ' + DN2[p(nx.from).getDay()] + ' ' + hd(nx.from) + 'هـ <small style="color:#9A8DB0">(' + p(nx.from).getDate() + '/' + (p(nx.from).getMonth() + 1) + ')</small><br><b>تنتهي:</b> ' + DN2[p(nx.to).getDay()] + ' ' + hd(nx.to) + 'هـ' + (bk ? '<br><b>العودة:</b> ' + DN2[p(bk).getDay()] + ' ' + hd(bk) + 'هـ <small style="color:#9A8DB0">(' + p(bk).getDate() + '/' + (p(bk).getMonth() + 1) + ')</small>' : '') + '</div></div>'; }
+    document.getElementById('grid').innerHTML = html;
+    var hTerm = C.HOLIDAYS.filter(function (x) { return x.from >= T.start && x.to <= T.end; });
+    document.getElementById('st').innerHTML = '<div><b>' + AR(nStudy) + '</b><span>أسبوع دراسي</span></div><div><b>' + AR(nDays) + '</b><span>يوم دراسي</span></div><div><b>' + AR(hTerm.length) + '</b><span>إجازات خلال الفصل</span></div><div><b>' + hd(T.start) + '</b><span>بداية الفصل (هـ)</span></div>';
+  }
+  var st = window.TermStrip ? TermStrip.status() : null;
+  document.getElementById('now').innerHTML = st ? st.items.map(function (x) { return x.ic + ' ' + x.t; }).join(' &nbsp;·&nbsp; ') : '';
+  [].forEach.call(document.querySelectorAll('[data-t]'), function (b) { b.onclick = function () { render(+b.dataset.t); }; });
+  var tm = C.TERMS[1].start <= today ? 2 : 1; render(tm);
+})();
+</script>
+</body>
+</html>
