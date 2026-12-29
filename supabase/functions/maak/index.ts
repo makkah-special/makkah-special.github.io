@@ -1113,7 +1113,7 @@ async function handle(req: Request): Promise<Response> {
       const p = tok.t === "p" ? (tok.pg || "") : String(b.prog || ""), pin = tok.t === "p" ? (tok.k || "") : String(b.pin || "").replace(/[^\w-]/g, "");
       if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "طلب غير صالح" }, 400);
       const st = tok.t === "s" ? await caprSync(p, pin) : await caprState(p, pin); const out: any = caprPublic(st);
-      if (tok.t === "s") { const dp = `${p}/data/student-${pin}.json`; const fr = await finalRole(); out.finalRole = fr; out.can = { teacher: await canWrite(tok, dp), final: canFinal(tok, fr), ack: has(tok, "principal") && fr === "deputy" }; }
+      if (tok.t === "s") { const dp = `${p}/data/student-${pin}.json`; const fr = await finalRole(); out.finalRole = fr; out.admin = tok.r.includes("admin"); out.can = { teacher: await canWrite(tok, dp), final: canFinal(tok, fr), ack: has(tok, "principal") && fr === "deputy" }; }
       return J(req, out);
     }
     case "capr_teacher": {
@@ -1132,6 +1132,24 @@ async function handle(req: Request): Promise<Response> {
       return J(req, { ok: true, ...caprPublic(ns) });
     }
     case "capr_sup": return J(req, { error: "لم يعد تأكيد مشرف البرنامج مطلوباً — تُعتمد النماذج نهائياً من وكيل الشؤون التعليمية" }, 410);
+    // مدير المنصة فقط (للتجارب): إلغاء الاعتماد النهائي، أو تصفير النماذج كاملة مع توقيع ولي الأمر
+    case "capr_reset": {
+      if (!tok || tok.t !== "s" || !tok.r.includes("admin")) return J(req, { error: "لمدير المنصة فقط" }, 403);
+      const p = String(b.prog || ""), pin = String(b.pin || "").replace(/[^\w-]/g, "");
+      if (!(PROGRAMS as readonly string[]).includes(p) || !pin) return J(req, { error: "بيانات ناقصة" }, 400);
+      const st = await caprState(p, pin);
+      if (b.mode === "all") {
+        const C: any = (await sGetJSON(`${p}/consents/consent-${pin}.json`)) || {};
+        C.forms = {}; C.resetAt = new Date().toISOString(); C.resetBy = tok.n;
+        await sPutJSON(`${p}/consents/consent-${pin}.json`, C);
+        await sPutJSON(caprPath(p, pin), {});
+      } else {
+        delete st.A.principal; delete st.A.ack; delete st.A.sup;
+        await sPutJSON(caprPath(p, pin), st.A);
+      }
+      const ns = await caprSync(p, pin);
+      return J(req, { ok: true, stage: ns.stage });
+    }
     case "capr_principal": case "capr_final": case "capr_ack": {
       if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
       const fr = await finalRole(), isAck = a === "capr_ack";
@@ -1260,7 +1278,7 @@ async function handle(req: Request): Promise<Response> {
       const cur: any = (await sGetJSON(SETTINGS)) || {}; cur.finalApprover = b.finalApprover === "principal" ? "principal" : "deputy"; cur.by = tok.n || tok.u; cur.at = new Date().toISOString();
       await sPutJSON(SETTINGS, cur); return J(req, { ok: true, finalApprover: cur.finalApprover });
     }
-    case "iep_state": case "iep_appr": case "iep_revise": case "iep_ack": {
+    case "iep_state": case "iep_appr": case "iep_revise": case "iep_ack": case "iep_reset": {
       if (tok && tok.t === "p" && a === "iep_state" && tok.pg === b.prog && tok.k === String(b.pin || "")) {
         const AP: any = (await sGetJSON("approvals.json")) || {}, plans: any = {}, pre = tok.pg + ":" + tok.k + ":";
         for (const k of Object.keys(AP)) if (k.startsWith(pre)) { const x = AP[k]; plans[k.slice(pre.length)] = { teacher: x.teacher || null, final: x.principal || null, ack: x.ack || null }; }
@@ -1278,7 +1296,7 @@ async function handle(req: Request): Promise<Response> {
       if (a === "iep_state") {
         const plans: any = {};
         for (const k of Object.keys(P)) { if (!(P[k] && P[k].goals && P[k].goals.length)) continue; const x = AP[p + ":" + pin + ":" + k] || {}; plans[k] = { teacher: x.teacher || null, final: x.principal || null, ack: x.ack || null, stage: stageOf(x) }; }
-        return J(req, { plans, can, finalRole: fr, revision: rv && rv.status === "pending" ? rv : null, hasSig: !!(await mySig(tok)) });
+        return J(req, { plans, can, admin: tok.r.includes("admin"), finalRole: fr, revision: rv && rv.status === "pending" ? rv : null, hasSig: !!(await mySig(tok)) });
       }
       if (!P[subj] || !(P[subj].goals || []).length) return J(req, { error: "لا توجد خطة لهذه المادة" }, 404);
       const key = p + ":" + pin + ":" + subj, x: any = AP[key] || {};
@@ -1287,6 +1305,12 @@ async function handle(req: Request): Promise<Response> {
         const notes = String(b.notes || "").trim().slice(0, 1000); if (!notes) return J(req, { error: "اكتب ملاحظات التعديل" }, 400);
         await sPutJSON(`${p}/revisions/revision-${pin}.json`, { pin, status: "pending", notes, subject: subj, requestedAt: new Date().toISOString(), by: (tok.n || tok.u) + (has(tok, "deputy") && !tok.r.includes("admin") ? " — وكيل الشؤون التعليمية" : has(tok, "principal") && !tok.r.includes("admin") ? " — مدير المدرسة" : "") });
         delete AP[key]; await sPutJSON("approvals.json", AP); return J(req, { ok: true });
+      }
+      if (a === "iep_reset") {
+        // مدير المنصة فقط (للتجارب): يمسح اعتمادات الخطة فترجع بانتظار اعتماد المعلم
+        if (!tok.r.includes("admin")) return J(req, { error: "لمدير المنصة فقط" }, 403);
+        delete AP[key]; await sPutJSON("approvals.json", AP);
+        return J(req, { ok: true, stage: "teacher" });
       }
       if (a === "iep_ack") {
         if (!can.ack) return J(req, { error: "اطلاع مدير المدرسة فقط" }, 403);
