@@ -1,5 +1,5 @@
 /* مسار اعتماد الخطة التربوية الفردية (حسب الدليل التنظيمي):
-   معلم البرنامج يعتمد ويوقّع ← مشرف البرنامج يراجع ويعتمد ← وكيل الشؤون التعليمية يعتمد نهائياً (أو مدير المدرسة حسب التفويض).
+   معلم المادة يعتمد ويوقّع ← وكيل الشؤون التعليمية يعتمد نهائياً (أو مدير المدرسة إذا فوّض لنفسه) ← مدير المدرسة يضيف توقيعه «اطلاع» اختيارياً.
    كل اعتماد يُختم بتوقيع صاحبه المحفوظ. وتعديل الخطة بعد اعتمادها يعيدها للمعلم.
    MKAppr.render(host, prog, pin, opts) */
 (function () {
@@ -21,20 +21,30 @@
     var finLbl = S.finalRole === 'principal' ? 'مدير المدرسة' : 'وكيل الشؤون التعليمية';
     host.innerHTML = (S.revision ? '<div class="mka"><div class="rv">🔁 طلب تعديل: ' + E(S.revision.notes || '') + (S.revision.by ? ' — ' + E(S.revision.by) : '') + '<br><small>عدّل الخطة واحفظها ثم اعتمدها من جديد.</small></div></div>' : '') + ks.map(function (k) {
       var x = S.plans[k], st = x.stage, c = S.can || {};
-      var ses = (window.MAAK && MAAK.session()) || {}, meU = ses.u || (ses.user && ses.user.username) || '';
-      var selfT = st === 'supervisor' && x.teacher && x.teacher.by === meU && !((ses.user && ses.user.roles) || []).some(function (r) { return r === 'admin'; });
-      var my = (st === 'teacher' && c.teacher) || (st === 'supervisor' && c.supervisor && !selfT) || (st === 'final' && c.final);
-      var lbl = st === 'teacher' ? '✍️ اعتماد المعلم وتوقيعه' : st === 'supervisor' ? '✍️ اعتماد مشرف البرنامج وتوقيعه' : '🖋️ الاعتماد النهائي وتوقيعه';
+      var finByP = x.final ? (x.final.role || 'principal') === 'principal' : S.finalRole === 'principal';
+      var my = (st === 'teacher' && c.teacher) || (st === 'final' && c.final);
+      var canAck = st === 'done' && c.ack && !finByP && !x.ack;
+      var lbl = st === 'teacher' ? '✍️ اعتماد المعلم وتوقيعه' : '🖋️ الاعتماد النهائي وتوقيعه';
       return '<div class="mka"><h5>📘 ' + E(subjName(prog, k)) + (st === 'done' ? ' <span style="background:#DCFCE7;color:#15803D;border-radius:99px;padding:1px 9px;font-size:11px">معتمدة نهائياً ✓</span>' : '') + '</h5><div class="ch">' +
-        stBox('معلم البرنامج', x.teacher || (st === 'done' ? { name: 'اعتماد سابق', at: '' } : null), st === 'teacher') + stBox('مشرف البرنامج', x.supervisor || (st === 'done' ? { name: 'اعتماد سابق', at: '' } : null), st === 'supervisor') + stBox(x.final && x.final.role === 'principal' ? 'مدير المدرسة' : finLbl, x.final, st === 'final') + '</div>' +
-        '<div class="ac">' + (my ? '<button data-mka="appr" data-k="' + k + '">' + lbl + '</button>' : '') + (c.revise && st !== 'teacher' ? '<button class="w" data-mka="rev" data-k="' + k + '">🔁 طلب تعديل</button>' : '') + '<button class="o" data-mka="sig">✍️ توقيعي</button></div>' +
-        (selfT ? '<div class="nt" style="color:#92400E">ℹ️ اعتمدت هذه الخطة بصفتك معلم الطالب، فلا تعتمدها مرة ثانية بصفتك مشرف البرنامج — يعتمدها مشرف آخر أو الإدارة.</div>' : '') +
-        (st !== 'done' && !my && !selfT ? '<div class="nt">' + (st === 'teacher' ? 'بانتظار اعتماد معلم البرنامج' : st === 'supervisor' ? 'بانتظار اعتماد مشرف البرنامج' : 'بانتظار الاعتماد النهائي من ' + finLbl) + '</div>' : '') + '</div>';
+        stBox('معلم المادة', x.teacher || (st === 'done' ? { name: 'اعتماد سابق', at: '' } : null), st === 'teacher') +
+        stBox('وكيل الشؤون التعليمية', finByP ? (st === 'done' ? { name: 'اعتمدها المدير', at: '' } : null) : x.final, st === 'final' && !finByP) +
+        stBox(finByP ? 'مدير المدرسة · اعتماد' : 'مدير المدرسة · اطلاع', finByP ? x.final : x.ack, (st === 'final' && finByP) || canAck) + '</div>' +
+        '<div class="ac">' + (my ? '<button data-mka="appr" data-k="' + k + '">' + lbl + '</button>' : '') + (canAck ? '<button data-mka="ack" data-k="' + k + '">👁️ اطلاع وتوقيع المدير</button>' : '') + (c.revise && st !== 'teacher' ? '<button class="w" data-mka="rev" data-k="' + k + '">🔁 طلب تعديل</button>' : '') + '<button class="o" data-mka="sig">✍️ توقيعي</button></div>' +
+        (st !== 'done' && !my ? '<div class="nt">' + (st === 'teacher' ? 'بانتظار اعتماد معلم المادة' : 'بانتظار الاعتماد النهائي من ' + finLbl) + '</div>' : '') +
+        (st === 'done' && !finByP && !x.ack && !c.ack ? '<div class="nt">اطلاع مدير المدرسة اختياري، والخطة معتمدة.</div>' : '') + '</div>';
     }).join('');
     host.onclick = async function (e) {
       var b = e.target.closest('[data-mka]'); if (!b) return; var k = b.dataset.k;
       if (b.dataset.mka === 'sig') { if (window.MKSign) await MKSign.open(); return; }
       if (b.dataset.mka === 'rev') { var n = prompt('ملاحظات طلب التعديل على خطة ' + subjName(prog, k) + ' (تصل للمعلم):'); if (!n || !n.trim()) return; try { await MAAK.json('iep_revise', { prog: prog, pin: String(pin), subj: k, notes: n.trim() }); toast('🔁 أُرسل طلب التعديل للمعلم'); render(host, prog, pin, opts); if (opts.onChange) opts.onChange(); } catch (er) { toast('⚠️ ' + er.message); } return; }
+      if (b.dataset.mka === 'ack') {
+        if (!S.hasSig && window.MKSign) { var im = await MKSign.ensure(); if (!im) return; }
+        if (!confirm('إضافة توقيعك «اطلاع» على خطة ' + subjName(prog, k) + '؟')) return;
+        b.disabled = true;
+        try { await MAAK.json('iep_ack', { prog: prog, pin: String(pin), subj: k }); toast('✅ تم الاطلاع والتوقيع'); render(host, prog, pin, opts); if (opts.onChange) opts.onChange(); }
+        catch (er) { b.disabled = false; if (/توقيعك/.test(er.message) && window.MKSign) { await MKSign.open(); } else toast('⚠️ ' + er.message); }
+        return;
+      }
       if (b.dataset.mka === 'appr') {
         if (opts.beforeApprove && (await opts.beforeApprove(k)) === false) return;
         if (!S.hasSig && window.MKSign) { var img = await MKSign.ensure(); if (!img) return; }

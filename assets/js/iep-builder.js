@@ -34,7 +34,7 @@
   function HASWS(k) { k = k || ST.k; return !!window.WS && (!isD() || ((k === 'arabic' || k === 'math') && !!window.DWS_HOOK)); }
   function progName() { return isD() ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي'; }
   function lvLabel() { return isD() ? 'الصف' : 'مستوى الطالب'; }
-  var SIGN_DEF = { principal: 'إبراهيم علي آل صمع', supervisor: 'أحمد سعيد الزهراني' };
+  var SIGN_DEF = { principal: 'إبراهيم علي آل صمع', deputy: 'محمد حسن الشمراني', supervisor: 'أحمد سعيد الزهراني' };
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -495,9 +495,8 @@
       '<div><label>الفصل الدراسي (يظهر في الطباعة)</label><input class="ei-in" data-f="semester" value="' + esc(P.semester) + '"></div>' +
       '<div><label>بداية الخطة (' + hijri(P.start) + ')</label><input type="date" class="ei-in" data-f="start" value="' + P.start + '"></div>' +
       '<div><label>نهاية الخطة (' + hijri(P.end) + ')</label><input type="date" class="ei-in" data-f="end" value="' + P.end + '"></div>' +
-      '<div><label>معلم البرنامج</label><input class="ei-in" data-f="sign.teacher" value="' + esc(P.sign.teacher) + '"></div>' +
-      '<div><label>مدير المدرسة</label><input class="ei-in" data-f="sign.principal" value="' + esc(P.sign.principal) + '"></div>' +
-      '<div><label>المشرف التربوي</label><input class="ei-in" data-f="sign.supervisor" value="' + esc(P.sign.supervisor) + '"></div></div>' +
+      '<div><label>معلم المادة</label><input class="ei-in" data-f="sign.teacher" value="' + esc(P.sign.teacher) + '"></div>' +
+      '<div><label>مدير المدرسة</label><input class="ei-in" data-f="sign.principal" value="' + esc(P.sign.principal) + '"></div></div>' +
       '<div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;align-items:center"><button type="button" class="btn-sm btn-sm-outline" data-act="redist">🔁 إعادة توزيع التواريخ</button><button type="button" class="btn-sm btn-sm-outline" data-act="rebuild">🪄 إعادة البناء من الاحتياجات</button><button type="button" class="btn-sm btn-sm-outline" style="color:#B42318" data-act="delplan">🗑️ حذف الخطة</button>' +
       (HASWS(k) ? '<button type="button" class="btn-sm btn-sm-outline" data-act="wstab">📝 أوراق العمل والواجبات ←</button>' : '') + '' +
       '<span style="font-size:.8rem;color:#6E5F82">' + P.goals.length + ' أهداف قصيرة · ' + nles + ' خطة تعليمية · ' + days + ' يوم دراسي</span></div></div>' +
@@ -931,11 +930,20 @@
   }
   // خانات التوقيع: توقيع كل من اعتمد الخطة يظهر في خانته مع اسمه وتاريخ اعتماده
   function sigTable(P, k) {
+    // التواقيع: معلم المادة ← وكيل الشؤون التعليمية (الاعتماد النهائي) ← مدير المدرسة (اطلاع)
+    // إذا فوّض المدير الاعتماد لنفسه، أو كان الاعتماد قديماً بلا صفة، يكون توقيع المدير هو الاعتماد النهائي
     var A = (ST.appr && ST.appr.plans && ST.appr.plans[k]) || {}, fr = (ST.appr && ST.appr.finalRole) || 'deputy';
-    var cell = function (x) { return x ? (x.sig ? '<img src="' + esc(x.sig) + '" alt="التوقيع" style="max-height:34px;max-width:150px;display:block;margin:0 auto">' : '') + '<div style="font-size:7.5pt;color:#555;text-align:center">' + esc(hijri(String(x.at || '').slice(0, 10))) + '</div>' : ''; };
-    var fin = A.final, finLbl = (fin ? fin.role : fr) === 'principal' ? 'مدير المدرسة' : 'وكيل الشؤون التعليمية';
-    var row = function (lbl, name, x) { if (x && x.skip) return '<tr><th>' + lbl + '</th><td colspan="3" style="color:#555">— المعلم هو مشرف البرنامج</td></tr>'; return '<tr><th>' + lbl + '</th><td>' + esc(x ? String(x.name || '').replace(/ \(الدعم الفني\)$/, '') : name) + '</td><th class="s">التوقيع</th><td class="sv">' + cell(x) + '</td></tr>'; };
-    return '<table class="l sig">' + row('معلم البرنامج', P.sign.teacher, A.teacher) + row('مشرف البرنامج', '', A.supervisor) + row(finLbl, finLbl === 'مدير المدرسة' ? P.sign.principal : '', fin) + (finLbl !== 'مدير المدرسة' ? row('مدير المدرسة', P.sign.principal, null) : '') + '</table>';
+    var cell = function (x, note) { return x ? (x.sig ? '<img src="' + esc(x.sig) + '" alt="التوقيع" style="max-height:34px;max-width:150px;display:block;margin:0 auto">' : '') + '<div style="font-size:7.5pt;color:#555;text-align:center">' + (note ? note + ' · ' : '') + esc(hijri(String(x.at || '').slice(0, 10))) + '</div>' : ''; };
+    var nm = function (x, def) { return esc(x ? String(x.name || '').replace(/ \(الدعم الفني\)$/, '') : def || ''); };
+    var row = function (lbl, name, x, note) { return '<tr><th>' + lbl + '</th><td>' + name + '</td><th class="s">التوقيع</th><td class="sv">' + cell(x, note) + '</td></tr>'; };
+    var SG = P.sign || {};
+    var fin = A.final, finByPrincipal = fin ? (fin.role || 'principal') === 'principal' : fr === 'principal';
+    var dep = finByPrincipal ? null : fin, pri = finByPrincipal ? fin : A.ack;
+    return '<table class="l sig">' +
+      row('معلم المادة', nm(A.teacher, SG.teacher), A.teacher) +
+      row('وكيل الشؤون التعليمية', nm(dep, SIGN_DEF.deputy), dep, dep ? 'اعتماد' : '') +
+      row('مدير المدرسة', nm(pri, SG.principal || SIGN_DEF.principal), pri, pri ? (finByPrincipal ? 'اعتماد' : 'اطلاع') : '') +
+      '</table>';
   }
   function printPlan(stu, P, k) {
     var w = window.open('', '_blank');
