@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<script>(function(){try{if(!sessionStorage.getItem('mk_sess')){var h=JSON.parse(localStorage.getItem('mk_handoff')||'null');if(h&&h.s&&Date.now()-h.at<15000){sessionStorage.setItem('mk_sess',JSON.stringify(h.s));}}localStorage.removeItem('mk_handoff');}catch(e){}})();</script>
+<script>(function () { try { var s = JSON.parse(sessionStorage.getItem('mk_sess') || 'null'); if (!s || !s.token || (s.kind !== 'teacher' && s.kind !== 'lead')) { document.documentElement.style.visibility = 'hidden'; location.replace('login.html?tab=teacher&to=rr-schedule.html'); } } catch (e) { location.replace('login.html?tab=teacher&to=rr-schedule.html'); } })();</script>
+<script src="assets/js/maak-secure.js?v=20261229"></script>
+<script src="assets/js/roster.js"></script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مولّد جدول غرفة المصادر | منصة مَعَاك — متوسطة مكة المكرمة</title>
+<link rel="icon" type="image/png" href="mark.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="robots" content="noindex, nofollow">
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root{--n:#2B1B4E;--p:#5B3E96;--l:#F3EEFB;--line:#E6DDF3;--mut:#6E5F82;--bg:#F5F3FA;--ok:#15803D;--w:#B45309}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tajawal,system-ui,sans-serif;background:var(--bg);color:#2E2148;direction:rtl}
+button,input,select,textarea{font-family:inherit}
+.bar{background:linear-gradient(110deg,#1C1033,#3F2E63 60%,#5B3E96);color:#fff;padding:12px 18px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:30}
+.bar img{width:38px;height:38px;border-radius:10px}.bar h1{margin:0;font:700 1.08rem 'El Messiri',Tajawal,serif;flex:1}.bar h1 small{display:block;font:500 .75rem Tajawal;opacity:.75}
+.bar a{color:#fff;text-decoration:none;font-weight:700;border:1px solid rgba(255,255,255,.3);border-radius:10px;padding:7px 12px;font-size:.85rem}
+.wrap{max-width:1180px;margin:auto;padding:16px}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.steps button{border:1.5px solid var(--line);background:#fff;border-radius:99px;padding:8px 14px;font-weight:800;color:#4C2F7A;cursor:pointer;font-size:.88rem}
+.steps button b{display:inline-flex;width:22px;height:22px;border-radius:50%;background:var(--l);align-items:center;justify-content:center;margin-left:6px;font-size:.78rem}
+.steps button.on{background:var(--p);border-color:var(--p);color:#fff}.steps button.on b{background:#fff;color:var(--p)}
+.card{background:#fff;border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 6px;font-size:1.05rem;color:var(--n)}.hint{color:var(--mut);font-size:.85rem;line-height:1.7;margin:0 0 12px}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:8px 0}
+.row label{font-weight:700;font-size:.9rem}
+input[type=number]{width:70px;border:1.5px solid var(--line);border-radius:10px;padding:7px;text-align:center;font-size:.95rem}
+select{border:1.5px solid var(--line);border-radius:10px;padding:6px 8px;background:#fff;font-size:.88rem}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chips label{border:1.5px solid var(--line);border-radius:99px;padding:5px 12px;cursor:pointer;font-weight:700;font-size:.85rem;background:#fff;user-select:none}
+.chips input{display:none}.chips label:has(input:checked){background:var(--p);color:#fff;border-color:var(--p)}
+.chips.red label:has(input:checked){background:#B42318;border-color:#B42318}
+.btn{border:0;border-radius:12px;padding:10px 16px;font-weight:800;cursor:pointer;background:var(--p);color:#fff;font-size:.92rem}
+.btn.o{background:#fff;color:var(--p);border:1.5px solid #D9CCEE}.btn.g{background:var(--ok)}.btn.big{font-size:1.05rem;padding:13px 24px;background:linear-gradient(135deg,#3F2E63,#8B6ABF)}
+.btn:disabled{opacity:.5;cursor:default}
+table{border-collapse:separate;border-spacing:0;width:100%}
+.tb th{background:#F7F3FD;color:#4C2F7A;font-size:.8rem;padding:7px 6px;font-weight:800;border-bottom:1px solid var(--line)}
+.tb td{padding:6px;border-bottom:1px solid #F1ECF8;font-size:.88rem;vertical-align:middle}
+.tb td.d{font-weight:800;color:#4C2F7A;white-space:nowrap;background:#FBF9FE}
+.scroll{overflow-x:auto}
+.grid td select{width:100%;min-width:86px;font-size:.8rem;padding:5px 4px}
+.grid td select.same{background:#ECFDF3;border-color:#86EFAC}.grid td select.prot{background:#FEF2F2;border-color:#FCA5A5}
+.tg td.c{cursor:pointer;text-align:center;font-weight:800;user-select:none;min-width:64px;border:1px solid #F1ECF8}
+.tg td.c.off{background:#FEE2E2;color:#991B1B}.tg td.c.na{background:#F3F4F6;color:#9CA3AF;cursor:default}
+.res td.s{border:1px solid #EEE7F8;min-width:120px;height:66px;text-align:center;font-size:.8rem;line-height:1.5}
+.res td.s b{display:block;font-size:.85rem}.res td.s small{color:#4B3F63}.res td.s.na{background:#F9FAFB;color:#C4C0CC}
+.stat{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
+.stat div{background:#FBF8FF;border:1px solid var(--line);border-radius:14px;padding:10px 12px}.stat small{display:block;color:var(--mut);font-weight:700;font-size:.78rem}.stat b{font-size:1.4rem}
+.warn{background:#FFF7E6;border:1px solid #FCD9A6;color:#8A4B00;border-radius:12px;padding:10px 12px;font-size:.86rem;line-height:1.7;margin:8px 0}
+.good{background:#ECFDF3;border:1px solid #BBF7D0;color:#14532D;border-radius:12px;padding:10px 12px;font-size:.88rem;font-weight:700;margin:8px 0}
+.grp{display:inline-block;border-radius:8px;padding:1px 8px;font-weight:800;font-size:.8rem}
+.cls-h{display:flex;align-items:center;gap:8px;margin:14px 0 6px;flex-wrap:wrap}.cls-h b{font-size:1rem}.cls-h small{color:var(--mut)}
+textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-radius:12px;padding:8px;font-size:.82rem;direction:rtl}
+.lgd{display:flex;gap:10px;flex-wrap:wrap;font-size:.8rem;color:var(--mut);margin:6px 0}.lgd span{display:inline-flex;align-items:center;gap:5px}.lgd i{width:14px;height:14px;border-radius:4px;display:inline-block}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(90px);background:var(--n);color:#fff;padding:10px 18px;border-radius:12px;font-weight:800;z-index:99;transition:.3s;opacity:0}#toast.on{transform:translateX(-50%);opacity:1}
+.ro .ed{display:none!important}
+@media(max-width:700px){.stat{grid-template-columns:1fr 1fr}.wrap{padding:10px}.bar h1{font-size:.95rem}}
+@media print{.bar,.steps,.noprint,#toast{display:none!important}body{background:#fff}.card{border:0;padding:0}.pane{display:none!important}.pane.print{display:block!important}@page{size:A4 landscape;margin:10mm}.res td.s{height:auto;min-width:0}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+.ph{display:none}@media print{.ph{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;font-weight:700}}
+</style>
+</head>
+<body>
+<div class="bar"><img src="mark.png" alt=""><h1>🗓️ مولّد جدول غرفة المصادر<small>برنامج يسير التعليمي · مَعَاك</small></h1><a href="javascript:history.back()">رجوع ←</a></div>
+<div class="wrap" id="app"><div class="card">⏳ جارٍ التحميل…</div></div>
+<div id="toast"></div>
+<script>
+(function () {
+  'use strict';
+  var SESS = (function () { try { return JSON.parse(sessionStorage.getItem('mk_sess') || 'null') || {}; } catch (e) { return {}; } })();
+  var ROLES = (SESS.user && SESS.user.roles) || [], CAN = ROLES.indexOf('admin') >= 0 || ROLES.indexOf('supervisor_yaseer') >= 0;
+  var DAYS = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+  var SUBJ = ['لغتي', 'رياضيات', 'العلوم', 'الإنجليزي', 'الدراسات الإسلامية', 'القرآن الكريم', 'الاجتماعيات', 'المهارات الرقمية', 'التربية الفنية', 'التربية البدنية', 'المهارات الحياتية', 'التفكير الناقد', 'نشاط'];
+  var SES = { arabic: { n: 'لغتي', cls: 'لغتي', tt: 'لغة عربية' }, math: { n: 'رياضيات', cls: 'رياضيات', tt: 'رياضيات' } };
+  var TKEY = { 'saad.z': 'saad', 'h.kubaishi': 'husain', 'r.malki': 'rami' };
+  var COL = ['#5B3E96', '#0F766E', '#B45309', '#9D174D', '#1D4ED8', '#4D7C0F'], BG = ['#F1EBFA', '#E6F6F3', '#FEF3C7', '#FCE7F3', '#E0E7FF', '#ECFCCB'];
+  var LET = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
+  var ST = { step: 1, stu: [], names: {}, set: null, res: null, dirty: false };
+  var AR = function (v) { return String(v).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
+  var E = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
+  var $ = function (s) { return document.querySelector(s); };
+  function toast(m) { var t = $('#toast'); t.textContent = m; t.classList.add('on'); clearTimeout(t._t); t._t = setTimeout(function () { t.classList.remove('on'); }, 2600); }
+  function en(s) { return String(s || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }); }
+  function gradeOf(g) { g = en(g).replace(/\/.*$/, ''); return /ثالث|3/.test(g) ? '3' : /ثاني|2/.test(g) ? '2' : /أول|اول|1/.test(g) ? '1' : ''; }
+  function clsOf(g) { var m = /\/\s*(\d+)/.exec(en(g)); return (gradeOf(g) || '?') + '/' + (m ? m[1] : '?'); }
+  function clsName(k) { var p = k.split('/'); return ({ '1': 'أول', '2': 'ثاني', '3': 'ثالث' }[p[0]] || '؟') + ' متوسط / ' + (p[1] === '?' ? 'غير محدد' : AR(p[1])); }
+  function hij() { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch (e) { return ''; } }
+
+  // ---------------------------------------------------------------- البيانات
+  function defSet() { return { periods: 7, room: [1, 2, 3, 4, 5], rooms: 1, need: { arabic: 2, math: 2 }, maxGroup: 4, protect: ['القرآن الكريم', 'الدراسات الإسلامية'], noCross: true, groups: {}, classes: {}, tBlock: {} }; }
+  async function load() {
+    var r = await Promise.all([
+      MAAK.json('get', { path: 'admin-yaseer-config.json' }).catch(function () { return null; }),
+      MAAK.json('get', { path: 'teacher-assignments.json' }).catch(function () { return null; }),
+      MAAK.json('staff_names').catch(function () { return {}; }),
+      MAAK.json('get', { path: 'yaseer/rr-setup.json' }).catch(function () { return null; }),
+      MAAK.json('get', { path: 'yaseer/rr-result.json' }).catch(function () { return null; })
+    ]);
+    var cfg = r[0] || {}, asg = ((r[1] || {}).yaseer) || {};
+    ST.names = (r[2] && r[2].names) || {};
+    var L = window.Roster ? Roster.active(cfg) : (cfg.students || []).filter(function (s) { return s && s.pin && s.status !== 'archived' && s.status !== 'graduated' && !s.graduated; });
+    ST.stu = L.map(function (s) { return { pin: String(s.pin), name: s.name || '', grade: s.grade || '', cls: clsOf(s.grade), t: asg[s.pin] || '' }; }).sort(function (a, b) { return a.t.localeCompare(b.t) || a.cls.localeCompare(b.cls) || a.name.localeCompare(b.name, 'ar'); });
+    ST.set = Object.assign(defSet(), r[3] || {});
+    ST.res = r[4] && r[4].grid ? r[4] : null;
+    autoGroups(false);
+  }
+  function teachers() { var o = []; ST.stu.forEach(function (s) { if (s.t && o.indexOf(s.t) < 0) o.push(s.t); }); return o; }
+  function tName(u) { return ST.names[u] || u || 'غير مُسند'; }
+  function tIdx(u) { return Math.max(0, teachers().indexOf(u)) % COL.length; }
+  function autoGroups(force) {
+    var G = ST.set.groups, by = {};
+    ST.stu.forEach(function (s) { if (!force && G[s.pin] != null) return; var k = s.t + '|' + gradeOf(s.grade); (by[k] = by[k] || []).push(s); });
+    var used = {}; ST.stu.forEach(function (s) { if (!force && G[s.pin] != null) used[s.t + '|' + G[s.pin]] = 1; });
+    Object.keys(by).sort().forEach(function (k) {
+      var L = by[k], t = k.split('|')[0], mx = Math.max(1, +ST.set.maxGroup || 4);
+      for (var i = 0; i < L.length; i += mx) { var gi = 0; while (used[t + '|' + gi]) gi++; used[t + '|' + gi] = 1; L.slice(i, i + mx).forEach(function (s) { G[s.pin] = gi; }); }
+    });
+  }
+  function groupsList() {
+    var M = {};
+    ST.stu.forEach(function (s) { if (!s.t) return; var g = ST.set.groups[s.pin] || 0, k = s.t + '|' + g; (M[k] = M[k] || { id: k, t: s.t, g: g, st: [] }).st.push(s); });
+    return Object.keys(M).sort().map(function (k) { return M[k]; });
+  }
+  function save(quiet) {
+    if (!CAN) return Promise.resolve();
+    ST.set.updatedAt = new Date().toISOString(); ST.set.by = (SESS.user && SESS.user.name) || '';
+    return MAAK.json('put', { path: 'yaseer/rr-setup.json', text: JSON.stringify(ST.set) }).then(function () { ST.dirty = false; if (!quiet) toast('✅ حُفظت الإعدادات'); }).catch(function (e) { toast('⚠️ ' + e.message); });
+  }
+
+  // ---------------------------------------------------------------- المولّد
+  // قيود ملزمة: قاعة/معلم/طالب في حصة واحدة، أوقات المعلم المحجوبة، المواد المحمية، حصة واحدة للمجموعة في اليوم (تُرخى لحصتين عند الحاجة)
+  // التفضيل: أن يخرج الطالب من حصة المادة نفسها في فصله
+  function rng(seed) { var x = seed >>> 0 || 1; return function () { x ^= x << 13; x ^= x >>> 17; x ^= x << 5; return ((x >>> 0) % 1e6) / 1e6; }; }
+  function build() {
+    var S = ST.set, G = groupsList(), slots = [];
+    DAYS.forEach(function (_, d) { S.room.forEach(function (p) { if (p <= S.periods) slots.push({ d: d, p: +p, i: slots.length }); }); });
+    var sess = []; G.forEach(function (g, gi) { Object.keys(SES).forEach(function (k) { for (var n = 0; n < (+S.need[k] || 0); n++) sess.push({ gi: gi, k: k }); }); });
+    // تقييم كل (حصة، مجموعة، مادة): -1 ممنوع، وإلا عدد الطلاب الذين يخرجون من نفس المادة
+    function cell(cls, d, p) { var C = S.classes[cls]; return C && C[d] && C[d][p] || ''; }
+    var score = G.map(function (g) {
+      var o = {}; Object.keys(SES).forEach(function (k) {
+        o[k] = slots.map(function (sl) {
+          var sc = 0;
+          for (var i = 0; i < g.st.length; i++) {
+            var c = cell(g.st[i].cls, sl.d, sl.p);
+            if (c && S.protect.indexOf(c) >= 0) return -1;
+            if (S.noCross && c && c !== SES[k].cls && (c === 'لغتي' || c === 'رياضيات')) return -1;
+            if (c === SES[k].cls) sc++;
+          }
+          if ((S.tBlock[g.t] || {})[sl.d + '-' + sl.p]) return -1;
+          return sc;
+        });
+      }); return o;
+    });
+    var best = null, t0 = Date.now();
+    function run(seed, maxDay) {
+      var R = rng(seed), room = slots.map(function () { return 0; }), tAt = {}, sAt = {}, gDay = G.map(function () { return [0, 0, 0, 0, 0]; }), gkDay = G.map(function () { return { arabic: [0, 0, 0, 0, 0], math: [0, 0, 0, 0, 0] }; });
+      var asg = sess.map(function () { return -1; }), nodes = 0, deep = null, deepN = -1, done = false, jit = slots.map(function () { return R(); });
+      function ok(s, si) {
+        var sl = slots[si], g = G[s.gi];
+        if (score[s.gi][s.k][si] < 0 || room[si] >= S.rooms) return false;
+        if ((tAt[g.t] || {})[si]) return false;
+        if (gDay[s.gi][sl.d] >= maxDay || gkDay[s.gi][s.k][sl.d] >= 1) return false;
+        for (var i = 0; i < g.st.length; i++) if ((sAt[g.st[i].pin] || {})[si]) return false;
+        return true;
+      }
+      function set(s, si, on) {
+        var sl = slots[si], g = G[s.gi], v = on ? 1 : -1;
+        room[si] += v; (tAt[g.t] = tAt[g.t] || {})[si] = on; gDay[s.gi][sl.d] += v; gkDay[s.gi][s.k][sl.d] += v;
+        g.st.forEach(function (st) { (sAt[st.pin] = sAt[st.pin] || {})[si] = on; });
+      }
+      function dfs(n) {
+        if (done || ++nodes > 12000) return;
+        if (n > deepN) { deepN = n; deep = asg.slice(); }
+        if (n === sess.length) { done = true; return; }
+        var pick = -1, dom = null;
+        for (var j = 0; j < sess.length; j++) {
+          if (asg[j] >= 0) continue; var D = [];
+          for (var si = 0; si < slots.length; si++) if (ok(sess[j], si)) D.push(si);
+          if (pick < 0 || D.length < dom.length) { pick = j; dom = D; if (!D.length) break; }
+        }
+        if (!dom.length) return;
+        var s = sess[pick];
+        dom.sort(function (a, b) { return (score[s.gi][s.k][b] + jit[b] * 0.9) - (score[s.gi][s.k][a] + jit[a] * 0.9); });
+        for (var q = 0; q < dom.length && !done; q++) { asg[pick] = dom[q]; set(s, dom[q], true); dfs(n + 1); if (done) return; set(s, dom[q], false); asg[pick] = -1; }
+      }
+      dfs(0);
+      var A = done ? asg : deep, sc = 0, cnt = 0; A.forEach(function (si, j) { if (si >= 0) { cnt++; sc += score[sess[j].gi][sess[j].k][si]; } });
+      return { a: A, n: cnt, sc: sc, maxDay: maxDay };
+    }
+    for (var md = 1; md <= 2; md++) {
+      for (var r = 0; r < 60 && Date.now() - t0 < 2500; r++) { var x = run(1234 + r * 7919 + md, md); if (!best || x.n > best.n || (x.n === best.n && x.sc > best.sc)) best = x; }
+      if (best && best.n === sess.length) break;
+    }
+    // الناتج
+    var grid = {}, miss = [], match = 0, pulls = 0;
+    DAYS.forEach(function (d) { grid[d] = {}; });
+    best.a.forEach(function (si, j) {
+      var s = sess[j], g = G[s.gi];
+      if (si < 0) { miss.push({ g: g, k: s.k, why: whyMiss(s, g) }); return; }
+      var sl = slots[si], c = grid[DAYS[sl.d]][sl.p] = grid[DAYS[sl.d]][sl.p] || [];
+      c.push({ t: g.t, gid: g.id, g: g.g, k: s.k, st: g.st.map(function (x) { var from = cell(x.cls, sl.d, sl.p); pulls++; if (from === SES[s.k].cls) match++; return { pin: x.pin, name: x.name, cls: x.cls, from: from }; }) });
+    });
+    function whyMiss(s, g) {
+      var all = slots.map(function (_, si) { return score[s.gi][s.k][si]; }), free = all.filter(function (v) { return v >= 0; }).length;
+      if (!free) return (S.tBlock[g.t] && Object.keys(S.tBlock[g.t]).length ? 'أوقات المعلم المحجوبة أو ' : '') + 'المواد المحمية في جداول فصول طلاب المجموعة تغطي كل حصص غرفة المصادر';
+      return 'الحصص المتاحة امتلأت (قاعة واحدة) — زِد حصص غرفة المصادر أو عدد القاعات أو قلّل الحصص المطلوبة';
+    }
+    return { grid: grid, miss: miss, total: sess.length, placed: best.n, match: match, pulls: pulls, relaxed: best.maxDay > 1, at: new Date().toISOString(), by: (SESS.user && SESS.user.name) || '', periods: S.room.slice() };
+  }
+
+  // ---------------------------------------------------------------- الواجهة
+  function steps() {
+    var L = [[1, 'الإعدادات'], [2, 'الطلاب والمجموعات'], [3, 'جداول الفصول'], [4, 'أوقات المعلمين'], [5, 'الجدول الناتج']];
+    return '<div class="steps noprint">' + L.map(function (x) { return '<button class="' + (ST.step === x[0] ? 'on' : '') + '" data-step="' + x[0] + '"><b>' + AR(x[0]) + '</b>' + x[1] + '</button>'; }).join('') + '</div>';
+  }
+  function render() {
+    var h = steps(), S = ST.set;
+    if (!CAN) h += '<div class="warn noprint">👁️ صلاحيتك اطلاع على الجدول. التعديل والتوليد لمشرف برنامج يسير.</div>';
+    if (ST.step === 1) {
+      h += '<div class="card pane"><h2>⚙️ إعدادات غرفة المصادر</h2><p class="hint">حدّد الحصص اللي تشتغل فيها غرفة المصادر، وكم حصة يحتاجها كل طالب في الأسبوع. المولّد يوزّع الحصص بدون أي تعارض.</p>' +
+        '<div class="row"><label>عدد حصص اليوم الدراسي</label><input type="number" min="5" max="8" data-k="periods" value="' + S.periods + '"><label>عدد القاعات</label><input type="number" min="1" max="3" data-k="rooms" value="' + S.rooms + '"><label>أقصى عدد طلاب في المجموعة</label><input type="number" min="1" max="8" data-k="maxGroup" value="' + S.maxGroup + '"></div>' +
+        '<div class="row"><label>حصص غرفة المصادر:</label><div class="chips">' + Array.from({ length: S.periods }, function (_, i) { var p = i + 1; return '<label><input type="checkbox" data-room="' + p + '"' + (S.room.indexOf(p) >= 0 ? ' checked' : '') + '>الحصة ' + AR(p) + '</label>'; }).join('') + '</div></div>' +
+        '<div class="row"><label>حصص لغتي أسبوعياً لكل مجموعة</label><input type="number" min="0" max="5" data-need="arabic" value="' + S.need.arabic + '"><label>حصص الرياضيات</label><input type="number" min="0" max="5" data-need="math" value="' + S.need.math + '"></div>' +
+        '<div class="row"><label>مواد لا يُسحب منها الطالب أبداً:</label><div class="chips red">' + SUBJ.filter(function (x) { return x !== 'لغتي' && x !== 'رياضيات'; }).map(function (x) { return '<label><input type="checkbox" data-prot="' + E(x) + '"' + (S.protect.indexOf(x) >= 0 ? ' checked' : '') + '>' + E(x) + '</label>'; }).join('') + '</div></div>' +
+        '<div class="row"><label><input type="checkbox" data-k="noCross"' + (S.noCross ? ' checked' : '') + '> ما يخرج الطالب من حصة لغتي لدرس رياضيات (ولا العكس)</label></div>' +
+        '<div class="good">💡 الأفضل تربوياً: الطالب يخرج لغرفة المصادر في نفس وقت المادة في فصله (حصة لغتي ← لغتي). المولّد يحاول هذا أولاً.</div>' +
+        '<div class="row ed"><button class="btn" data-act="next">التالي: الطلاب والمجموعات ←</button></div></div>';
+    }
+    if (ST.step === 2) {
+      var G = groupsList(), T = teachers(), un = ST.stu.filter(function (s) { return !s.t; });
+      h += '<div class="card pane"><h2>👥 الطلاب والمجموعات</h2><p class="hint">الطلاب مأخوذين من قائمة يسير وإسناد المعلمين. كل مجموعة تدرس مع بعض في نفس الحصة. غيّر المجموعة من القائمة إذا حبيت.</p>' +
+        '<div class="row ed"><button class="btn o" data-act="regroup">🔄 توزيع تلقائي (نفس المعلم والصف)</button></div>' +
+        (un.length ? '<div class="warn">⚠️ ' + AR(un.length) + ' طالب بدون معلم مُسند — ما راح يدخلون الجدول: ' + un.map(function (s) { return E(s.name); }).join('، ') + '</div>' : '') +
+        T.map(function (t) {
+          var L = ST.stu.filter(function (s) { return s.t === t; }), i = tIdx(t);
+          return '<div class="cls-h"><b style="color:' + COL[i] + '">👨‍🏫 ' + E(tName(t)) + '</b><small>' + AR(L.length) + ' طلاب · ' + AR(G.filter(function (g) { return g.t === t; }).length) + ' مجموعات</small></div><div class="scroll"><table class="tb"><tr><th>الطالب</th><th>الفصل</th><th>المجموعة</th></tr>' +
+            L.map(function (s) { var g = ST.set.groups[s.pin] || 0; return '<tr><td><b>' + E(s.name) + '</b></td><td>' + E(clsName(s.cls)) + '</td><td>' + (CAN ? '<select data-grp="' + s.pin + '">' + LET.map(function (l, k) { return '<option value="' + k + '"' + (k === g ? ' selected' : '') + '>مجموعة ' + l + '</option>'; }).join('') + '</select>' : '<span class="grp" style="background:' + BG[i] + ';color:' + COL[i] + '">مجموعة ' + LET[g] + '</span>') + '</td></tr>'; }).join('') + '</table></div>';
+        }).join('') + '<div class="row ed" style="margin-top:12px"><button class="btn" data-act="next">التالي: جداول الفصول ←</button></div></div>';
+    }
+    if (ST.step === 3) {
+      var CL = []; ST.stu.forEach(function (s) { if (s.t && CL.indexOf(s.cls) < 0) CL.push(s.cls); }); CL.sort();
+      h += '<div class="card pane"><h2>🏫 جداول الفصول</h2><p class="hint">أدخل جدول كل فصل فيه طلاب من يسير (أو الصق الجدول من Excel أو نور: كل سطر يوم، والحصص مفصولة بـ Tab). الخانة الفاضية = ما فيه قيد.</p>' +
+        '<div class="lgd"><span><i style="background:#ECFDF3;border:1px solid #86EFAC"></i>لغتي / رياضيات (وقت مثالي للسحب)</span><span><i style="background:#FEF2F2;border:1px solid #FCA5A5"></i>مادة محمية (ما يُسحب منها)</span></div>' +
+        CL.map(function (c) {
+          var C = ST.set.classes[c] || {}, n = ST.stu.filter(function (s) { return s.cls === c && s.t; }), filled = 0;
+          DAYS.forEach(function (_, d) { for (var p = 1; p <= ST.set.periods; p++) if (C[d] && C[d][p]) filled++; });
+          return '<div class="cls-h"><b>🏫 ' + E(clsName(c)) + '</b><small>' + n.map(function (s) { return E(s.name.split(' ')[0]); }).join('، ') + ' · ' + (filled ? AR(filled) + ' خانة مُدخلة' : '<span style="color:#B45309">لم يُدخل جدوله</span>') + '</small>' + (CAN ? '<button class="btn o ed" style="padding:5px 10px;font-size:.8rem" data-paste="' + c + '">📋 لصق من Excel</button>' : '') + '</div>' +
+            '<div class="ed" data-pbox="' + c + '" hidden><textarea class="paste" data-ptxt="' + c + '" placeholder="الصق هنا: ٥ أسطر (الأحد ← الخميس)، وفي كل سطر أسماء المواد بالترتيب"></textarea><button class="btn" style="margin:6px 0" data-pgo="' + c + '">تطبيق</button></div>' +
+            '<div class="scroll"><table class="tb grid"><tr><th>اليوم</th>' + Array.from({ length: ST.set.periods }, function (_, i) { return '<th>' + AR(i + 1) + '</th>'; }).join('') + '</tr>' +
+            DAYS.map(function (dn, d) { return '<tr><td class="d">' + dn + '</td>' + Array.from({ length: ST.set.periods }, function (_, i) { var p = i + 1, v = (C[d] && C[d][p]) || '', cl = v === 'لغتي' || v === 'رياضيات' ? 'same' : ST.set.protect.indexOf(v) >= 0 ? 'prot' : ''; return '<td><select class="' + cl + '" data-cell="' + c + '|' + d + '|' + p + '"' + (CAN ? '' : ' disabled') + '><option value="">—</option>' + SUBJ.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + E(x) + '</option>'; }).join('') + (v && SUBJ.indexOf(v) < 0 ? '<option selected>' + E(v) + '</option>' : '') + '</select></td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+        }).join('') + '<div class="row ed" style="margin-top:12px"><button class="btn" data-act="next">التالي: أوقات المعلمين ←</button></div></div>';
+    }
+    if (ST.step === 4) {
+      h += '<div class="card pane"><h2>⏰ أوقات المعلمين</h2><p class="hint">اضغط على الحصة اللي المعلم مشغول فيها (حصص أخرى، إشراف، انتظار…) عشان ما ينحط فيها درس. الحصص الرمادية خارج وقت غرفة المصادر.</p>' +
+        teachers().map(function (t) {
+          var B = ST.set.tBlock[t] || {}, i = tIdx(t);
+          return '<div class="cls-h"><b style="color:' + COL[i] + '">👨‍🏫 ' + E(tName(t)) + '</b><small>' + AR(Object.keys(B).length) + ' حصة محجوبة</small></div><div class="scroll"><table class="tb tg"><tr><th>اليوم</th>' + Array.from({ length: ST.set.periods }, function (_, k) { return '<th>' + AR(k + 1) + '</th>'; }).join('') + '</tr>' +
+            DAYS.map(function (dn, d) { return '<tr><td class="d">' + dn + '</td>' + Array.from({ length: ST.set.periods }, function (_, k) { var p = k + 1, na = ST.set.room.indexOf(p) < 0, off = B[d + '-' + p]; return '<td class="c' + (na ? ' na' : off ? ' off' : '') + '"' + (na || !CAN ? '' : ' data-tb="' + t + '|' + d + '-' + p + '"') + '>' + (na ? '·' : off ? '⛔ مشغول' : '✓') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+        }).join('') + '<div class="row ed" style="margin-top:14px"><button class="btn big" data-act="build">⚡ ابنِ الجدول</button></div></div>';
+    }
+    if (ST.step === 5) h += resultHTML();
+    var app = $('#app'); app.innerHTML = h; app.classList.toggle('ro', !CAN);
+  }
+  function resultHTML() {
+    var R = ST.res;
+    if (!R) return '<div class="card pane print">' + (CAN ? '<div class="good">جهّز الخطوات ١–٤ ثم اضغط «⚡ ابنِ الجدول».</div><button class="btn big" data-act="build">⚡ ابنِ الجدول</button>' : '<div class="warn">لم يُولَّد جدول بعد.</div>') + '</div>';
+    var per = R.periods || ST.set.room, pct = R.pulls ? Math.round(R.match * 100 / R.pulls) : 0;
+    var h = '<div class="card pane print"><div class="ph"><span>المملكة العربية السعودية — وزارة التعليم<br>متوسطة مكة المكرمة — برنامج يسير التعليمي</span><span style="font-size:15px">جدول غرفة المصادر</span><span>' + E(hij()) + '</span></div>' +
+      '<h2 class="noprint">🗓️ جدول غرفة المصادر</h2>' +
+      '<div class="stat noprint"><div><small>الحصص الموزّعة</small><b style="color:' + (R.placed === R.total ? 'var(--ok)' : 'var(--w)') + '">' + AR(R.placed) + ' / ' + AR(R.total) + '</b></div><div><small>التعارضات</small><b style="color:var(--ok)">٠</b></div><div><small>يخرج من نفس المادة</small><b>' + AR(pct) + '٪</b></div><div><small>المجموعات</small><b>' + AR(groupsList().length) + '</b></div></div>' +
+      (R.placed === R.total ? '<div class="good noprint">✅ كل المجموعات أخذت حصصها كاملة بدون أي تعارض' + (R.relaxed ? ' (بعض المجموعات عندها حصتين في نفس اليوم)' : '') + '.</div>' : '<div class="warn noprint">⚠️ ما انوزعت ' + AR(R.total - R.placed) + ' حصة:<br>' + R.miss.map(function (m) { return '• ' + E(tName(m.g.t)) + ' — مجموعة ' + LET[m.g.g] + ' (' + E(SES[m.k].n) + '): ' + E(m.why); }).join('<br>') + '</div>') +
+      '<div class="lgd">' + teachers().map(function (t) { var i = tIdx(t); return '<span><i style="background:' + BG[i] + ';border:1px solid ' + COL[i] + '"></i>' + E(tName(t)) + '</span>'; }).join('') + '</div>' +
+      '<div class="scroll"><table class="tb res"><tr><th>اليوم</th>' + per.map(function (p) { return '<th>الحصة ' + AR(p) + '</th>'; }).join('') + '</tr>' +
+      DAYS.map(function (dn) { return '<tr><td class="d">' + dn + '</td>' + per.map(function (p) { var L = (R.grid[dn] || {})[p] || []; if (!L.length) return '<td class="s na">—</td>'; return '<td class="s">' + L.map(function (x) { var i = tIdx(x.t); return '<div style="background:' + BG[i] + ';border-radius:8px;padding:4px;margin:2px 0"><b style="color:' + COL[i] + '">' + E(SES[x.k].n) + ' · ' + E(tName(x.t).split(' ').slice(0, 2).join(' ')) + '</b><small>' + x.st.map(function (s) { return E(s.name.split(' ').slice(0, 2).join(' ')); }).join('، ') + '</small></div>'; }).join('') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>' +
+      '<h2 style="margin-top:16px">🏫 لمعلمي الفصول: متى يخرج طلابكم</h2>' + byClass(R) +
+      '<div style="font-size:.78rem;color:var(--mut);margin-top:8px">وُلّد ' + E(R.by ? 'بواسطة ' + R.by + ' · ' : '') + E(hijOf(R.at)) + (R.approvedAt ? ' · ✅ اعتُمد جدولاً رسمياً ليسير' : '') + '</div>' +
+      '<div class="row noprint" style="margin-top:12px"><button class="btn o" data-act="print">🖨️ طباعة</button>' + (CAN ? '<button class="btn o" data-act="build">🔄 جرّب توزيعاً آخر</button><button class="btn g" data-act="approve">✅ اعتماده جدولاً رسمياً ليسير</button>' : '') + '</div></div>';
+    return h;
+  }
+  function hijOf(iso) { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function byClass(R) {
+    var M = {};
+    DAYS.forEach(function (dn) { Object.keys(R.grid[dn] || {}).forEach(function (p) { (R.grid[dn][p] || []).forEach(function (x) { x.st.forEach(function (s) { (M[s.cls] = M[s.cls] || []).push({ d: dn, p: p, name: s.name, k: x.k, from: s.from }); }); }); }); });
+    var ks = Object.keys(M).sort(); if (!ks.length) return '<div class="hint">—</div>';
+    return '<div class="scroll"><table class="tb"><tr><th>الفصل</th><th>الطالب</th><th>اليوم</th><th>الحصة</th><th>يدرس في غرفة المصادر</th><th>يخرج من حصة</th></tr>' + ks.map(function (c) { return M[c].map(function (x, i) { return '<tr>' + (i ? '' : '<td rowspan="' + M[c].length + '" class="d">' + E(clsName(c)) + '</td>') + '<td>' + E(x.name) + '</td><td>' + x.d + '</td><td>' + AR(x.p) + '</td><td>' + E(SES[x.k].n) + '</td><td>' + (x.from ? E(x.from) + (x.from === SES[x.k].cls ? ' ✓' : '') : '—') + '</td></tr>'; }).join(''); }).join('') + '</table></div>';
+  }
+
+  // ---------------------------------------------------------------- الأحداث
+  document.addEventListener('click', async function (e) {
+    var b = e.target.closest('[data-step],[data-act],[data-tb],[data-paste],[data-pgo]'); if (!b) return;
+    var ds = b.dataset;
+    if (ds.step) { if (ST.dirty) await save(true); ST.step = +ds.step; render(); scrollTo(0, 0); return; }
+    if (ds.tb && CAN) { var p = ds.tb.split('|'), B = ST.set.tBlock[p[0]] = ST.set.tBlock[p[0]] || {}; if (B[p[1]]) delete B[p[1]]; else B[p[1]] = 1; ST.dirty = true; render(); return; }
+    if (ds.paste) { var bx = document.querySelector('[data-pbox="' + ds.paste + '"]'); bx.hidden = !bx.hidden; return; }
+    if (ds.pgo) { pasteApply(ds.pgo); return; }
+    if (ds.act === 'next') { await save(true); ST.step++; render(); scrollTo(0, 0); }
+    if (ds.act === 'regroup') { if (!confirm('إعادة توزيع كل الطلاب على مجموعات تلقائياً؟')) return; autoGroups(true); ST.dirty = true; render(); }
+    if (ds.act === 'build') {
+      if (!CAN) return; b.disabled = true; b.textContent = '⏳ جارٍ البناء…';
+      await new Promise(function (r) { setTimeout(r, 30); });
+      await save(true); ST.res = build(); ST.step = 5; render();
+      MAAK.json('put', { path: 'yaseer/rr-result.json', text: JSON.stringify(ST.res) }).catch(function () {});
+      toast(ST.res.placed === ST.res.total ? '✅ اكتمل الجدول بدون تعارض' : '⚠️ بعض الحصص ما انوزعت — شوف الملاحظات');
+    }
+    if (ds.act === 'print') window.print();
+    if (ds.act === 'approve') approve(b);
+  });
+  document.addEventListener('change', function (e) {
+    var t = e.target, ds = t.dataset, S = ST.set; if (!CAN) return;
+    if (ds.k) { S[ds.k] = t.type === 'checkbox' ? t.checked : Math.max(+t.min || 0, Math.min(+t.max || 99, +t.value || 0)); if (ds.k === 'periods') S.room = S.room.filter(function (p) { return p <= S.periods; }); ST.dirty = true; render(); }
+    if (ds.room) { var p = +ds.room; S.room = t.checked ? S.room.concat(p).sort(function (a, b) { return a - b; }) : S.room.filter(function (x) { return x !== p; }); ST.dirty = true; }
+    if (ds.need) { S.need[ds.need] = Math.max(0, Math.min(5, +t.value || 0)); ST.dirty = true; }
+    if (ds.prot) { var v = ds.prot; S.protect = t.checked ? S.protect.concat(v) : S.protect.filter(function (x) { return x !== v; }); ST.dirty = true; }
+    if (ds.grp) { S.groups[ds.grp] = +t.value; ST.dirty = true; }
+    if (ds.cell) { var q = ds.cell.split('|'), C = S.classes[q[0]] = S.classes[q[0]] || {}; C[q[1]] = C[q[1]] || {}; if (t.value) C[q[1]][q[2]] = t.value; else delete C[q[1]][q[2]]; t.className = t.value === 'لغتي' || t.value === 'رياضيات' ? 'same' : S.protect.indexOf(t.value) >= 0 ? 'prot' : ''; ST.dirty = true; }
+  });
+  function norm(x) {
+    x = String(x || '').trim(); if (!x) return '';
+    var M = [[/لغ|عرب/, 'لغتي'], [/ريا/, 'رياضيات'], [/علوم/, 'العلوم'], [/انج|إنج|english/i, 'الإنجليزي'], [/قرآن|قران/, 'القرآن الكريم'], [/إسلام|اسلام|دين|فقه|توحيد|حديث/, 'الدراسات الإسلامية'], [/اجتما/, 'الاجتماعيات'], [/رقم|حاسب/, 'المهارات الرقمية'], [/فني/, 'التربية الفنية'], [/بدن|رياضة/, 'التربية البدنية'], [/حيات|أسري|اسري/, 'المهارات الحياتية'], [/تفكير/, 'التفكير الناقد'], [/نشاط/, 'نشاط']];
+    for (var i = 0; i < M.length; i++) if (M[i][0].test(x)) return M[i][1];
+    return x.slice(0, 30);
+  }
+  function pasteApply(c) {
+    var txt = (document.querySelector('[data-ptxt="' + c + '"]') || {}).value || '', lines = txt.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+    if (!lines.length) return toast('الصق الجدول أولاً');
+    var C = ST.set.classes[c] = {}, d = 0;
+    lines.forEach(function (l) { var cells = l.split(/\t|\s{2,}|،|,/).map(function (x) { return x.trim(); }).filter(function (x) { return x !== ''; }); if (cells.length && DAYS.some(function (dn) { return cells[0].indexOf(dn) >= 0 || cells[0].indexOf(dn.replace('ال', '')) >= 0; })) cells.shift(); if (d > 4 || !cells.length) return; C[d] = {}; cells.slice(0, ST.set.periods).forEach(function (x, i) { var v = norm(x); if (v) C[d][i + 1] = v; }); d++; });
+    ST.dirty = true; render(); toast('✅ تم لصق ' + AR(d) + ' أيام');
+  }
+  async function approve(b) {
+    var R = ST.res; if (!R) return;
+    if (R.placed < R.total && !confirm('الجدول ناقص ' + AR(R.total - R.placed) + ' حصة. تعتمده كذا؟')) return;
+    if (!confirm('اعتماد هذا الجدول جدولاً رسمياً لغرفة المصادر (يسير)؟\nيستبدل الجدول الحالي في صفحات المعلمين والقيادات، وتُحفظ نسخة من الجدول القديم.')) return;
+    b.disabled = true;
+    try {
+      var old = await MAAK.json('db', { method: 'GET', table: 'teacher_portfolios', query: 'teacher_key=eq.yaseer_timetable_main&select=data' }).catch(function () { return null; });
+      if (Array.isArray(old) && old[0] && old[0].data) await MAAK.json('put', { path: 'yaseer/rr-prev-timetable.json', text: JSON.stringify({ at: new Date().toISOString(), data: old[0].data }) });
+      var T = { _v: 5, _src: 'rr-schedule' };
+      DAYS.forEach(function (dn) { T[dn] = {}; for (var p = 1; p <= ST.set.periods; p++) { var L = (R.grid[dn] || {})[p] || []; T[dn][p] = { list: L.map(function (x) { return { teacher: TKEY[x.t] || x.t, students: x.st.map(function (s) { return { name: s.name, subject: SES[x.k].tt }; }) }; }) }; } });
+      await MAAK.json('db', { method: 'POST', table: 'teacher_portfolios', prefer: 'resolution=merge-duplicates', body: { teacher_key: 'yaseer_timetable_main', data: T } });
+      R.approvedAt = new Date().toISOString(); await MAAK.json('put', { path: 'yaseer/rr-result.json', text: JSON.stringify(R) });
+      toast('✅ اعتُمد الجدول'); render();
+    } catch (e) { b.disabled = false; toast('⚠️ ' + e.message); }
+  }
+  load().then(function () { if (ST.res && !CAN) ST.step = 5; render(); }).catch(function (e) { $('#app').innerHTML = '<div class="card">تعذّر التحميل: ' + E(e.message) + '</div>'; });
+})();
+</script>
+</body>
+</html>

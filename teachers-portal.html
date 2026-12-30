@@ -549,6 +549,7 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
       <button class="tab-btn" onclick="location.href='evidence-gen.html'">🗂️ مولّد الشواهد ↗</button>
       <button class="tab-btn" onclick="location.href='calendar.html'">📆 التقويم الدراسي ↗</button>
       <button class="tab-btn" id="assign-tab-btn" style="display:none;" onclick="openMainTab('assign',this)">📋 إسناد الطلاب</button>
+      <button class="tab-btn" id="rr-tab-btn" style="display:none;" onclick="location.href='rr-schedule.html'">🗓️ جدول غرفة المصادر ↗</button>
       <button class="tab-btn" id="admin-tab-btn" style="display:none;" onclick="openMainTab('admin',this);mountProgramAdmin()">⚙️ إدارة البرنامج</button>
       <button class="tab-btn" id="kpi-tab-btn" style="display:none;" onclick="location.href='dashboard.html'">📊 المؤشرات وملف الزيارة ↗</button>
       <button class="tab-btn" onclick="openMainTab('booking',this)">🗓️ مواعيد أولياء الأمور</button>
@@ -1095,6 +1096,7 @@ async function openPortal() {
   document.getElementById('t-role').textContent = '🎓 ' + currentTeacher.role;
 
   document.getElementById('admin-tab-btn').style.display = currentTeacher.isSupervisor ? 'flex' : 'none';
+  { const rb = document.getElementById('rr-tab-btn'); if (rb) rb.style.display = (currentTeacher.isSupervisor && currentTeacher.program === 'yaseer') ? 'flex' : 'none'; }
   { const kb = document.getElementById('kpi-tab-btn'); if (kb) kb.style.display = currentTeacher.isSupervisor ? 'flex' : 'none'; }
   { const ab = document.getElementById('att-tab-btn'); if (ab) ab.style.display = attendanceAllowed() ? 'flex' : 'none'; }
   { const dcb = document.getElementById('dcur-tab-btn'); if (dcb) dcb.style.display = (currentTeacher.program === 'dumaj' && window.DJT) ? 'flex' : 'none'; }
@@ -2853,6 +2855,7 @@ function dgPrintResult() {
 <script src="assets/js/my-sign.js"></script>
 <script src="assets/js/plan-appr.js"></script>
 <script src="assets/js/periodic.js"></script>
+<script src="assets/js/my-tasks.js?v=20261230"></script>
 <script>document.addEventListener('eiep:saved', function () { try { if (window.MKAppr && currentDetail) MKAppr.render('appr-host', currentDetail.program, currentDetail.pin); } catch (e) {} });</script>
 <script src="assets/js/arabic-tts.js"></script>
 </body>

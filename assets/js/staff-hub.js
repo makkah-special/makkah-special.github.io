@@ -179,7 +179,7 @@
   function grid(g, n) { return '<div style="overflow-x:auto"><table class="tb ttb"><tr><th>اليوم</th>' + Array.from({ length: n }, function (_, i) { return '<th>الحصة ' + AR(i + 1) + '</th>'; }).join('') + '</tr>' + DAYS.map(function (d) { return '<tr><td><b>' + d + '</b></td>' + Array.from({ length: n }, function (_, i) { return cellHTML(g && g[d] && g[d][i + 1]); }).join('') + '</tr>'; }).join('') + '</table></div>'; }
   async function vTT(v) {
     var f = A.H.ttF || 'yaseer';
-    v.innerHTML = '<div class="cd"><h3>📅 الجداول الدراسية <button class="bt" data-ttprint="1">🖨️ طباعة</button></h3><div class="ch">' + [['yaseer', '🎯 يسير التعليمي'], ['dumaj', '🧩 الدمج الفكري']].map(function (c) { return '<button class="' + (f === c[0] ? 'on' : '') + '" data-ttf="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div><div id="tt-b" class="em">⏳ جارٍ تحميل الجدول...</div><div style="font-size:12px;color:#7A6B93;margin-top:6px">يعتمد مشرف كل برنامج الجدول من لوحته، ويظهر هنا للاطلاع والطباعة.</div></div>';
+    v.innerHTML = '<div class="cd"><h3>📅 الجداول الدراسية <button class="bt" data-ttprint="1">🖨️ طباعة</button></h3><div class="ch">' + [['yaseer', '🎯 يسير التعليمي'], ['dumaj', '🧩 الدمج الفكري']].map(function (c) { return '<button class="' + (f === c[0] ? 'on' : '') + '" data-ttf="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div><div style="margin:-2px 0 10px"><a class="bt o" href="rr-schedule.html" style="text-decoration:none;display:inline-block">🗓️ مولّد جدول غرفة المصادر (يسير)</a></div><div id="tt-b" class="em">⏳ جارٍ تحميل الجدول...</div><div style="font-size:12px;color:#7A6B93;margin-top:6px">يعتمد مشرف كل برنامج الجدول من لوحته، ويظهر هنا للاطلاع والطباعة.</div></div>';
     var b = document.getElementById('tt-b'), h = '';
     if (f === 'yaseer') { var g = await tt('yaseer_timetable_main'); h = g ? grid(g, Y_P) : '<div class="em">لم يُعتمد جدول يسير بعد</div>'; }
     else { var gs = await Promise.all(DJG.map(function (x) { return tt('dumaj_timetable_' + x); })); h = DJG.map(function (x, i) { return '<h4 style="margin:12px 0 6px">🏫 ' + x + '</h4>' + (gs[i] ? grid(gs[i], DJ_P) : '<div class="em">لم يُعتمد جدول هذا الصف بعد</div>'); }).join(''); }
@@ -212,6 +212,7 @@
       [['rep', '🧠', 'رفع التقارير النفسية والطبية', 'تظهر للمعلم والمشرفين وولي الأمر'], ['cases', '📝', 'سجل الإرشاد ودراسة الحالة', 'جلسات فردية وجماعية ولقاءات أولياء الأمور'], ['refs', '🔁', 'الإحالات', 'للقياس والتشخيص والنطق والصحة مع خطاب رسمي'], ['att', '🚸', 'متابعة الغياب', 'الطلاب الأكثر غياباً وتسجيل المتابعة']].map(function (x) { return '<div class="td"><div class="ic" style="background:#EDE6F8">' + x[1] + '</div><div><b>' + x[2] + '</b><small>' + x[3] + '</small></div><div class="ms"><button class="bt o" data-v2="' + x[0] + '">فتح</button></div></div>'; }).join('') + '</div></div>' +
       '<div class="cd"><h3>🎓 الطلاب حسب البرنامج والفصل <button class="bt o" data-v2="students">فتح الطلاب ←</button></h3><div id="sh-fold"></div></div>';
     var fe = document.getElementById('sh-fold'); if (fe) fe.innerHTML = A.folders(true);
+    if (A.capPanel) A.capPanel(v);
   }
   async function vOverD(v) {
     var R = A.H.rows, tot = 0, appr = 0, noPlan = 0, rev = 0;

@@ -252,6 +252,7 @@
   }
   // نماذج موافقات أولياء الأمور — جماعي: الاعتماد النهائي (الوكيل أو المدير حسب التفويض) واطلاع المدير
   async function capPanel(v) {
+    if (window.MKTasks) { MKTasks.mount(v); return; } // «مهامي اليوم» تشمل الخطط والتقارير والنماذج مع الاعتماد الجماعي
     var ss = (window.MAAK && MAAK.session()) || {}, rl = (ss.user && ss.user.roles) || [];
     var isP = rl.indexOf('principal') >= 0, isD = rl.indexOf('deputy') >= 0, fr = H.fr || 'deputy';
     var fin = (fr === 'principal' ? isP : isD) || rl.indexOf('admin') >= 0, ackR = isP && fr === 'deputy';
