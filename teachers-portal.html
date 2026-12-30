@@ -1053,6 +1053,7 @@ async function applyActingSupervisor() {
 // ===== التحضير =====
 // يسير: كل معلم يحضّر طلابه المسندين له · الدمج الفكري: معلم الفصل يحضّر طلاب صفّه
 function attendanceAllowed() {
+  return false; // التحضير موقوف في المنصة (السجلات القديمة محفوظة)
   if (!currentTeacher) return false;
   if (currentTeacher.program === 'yaseer') return true;
   const r = (currentTeacher.program === 'dumaj' && window.DUMAJ) ? DUMAJ.roleOf(currentTeacher.username) : null;

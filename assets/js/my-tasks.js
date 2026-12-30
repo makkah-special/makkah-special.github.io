@@ -75,7 +75,7 @@
   function todoList(D) {
     var C = window.SCHOOL_CAL, today = isoToday();
     var seen = {};
-    return (D.todo || []).filter(function (x) { var k = x.title + '|' + x.sub; if (seen[k]) return false; seen[k] = 1; return x.kind !== 'att' || !C || C.isStudyDay(today); });
+    return (D.todo || []).filter(function (x) { var k = x.title + '|' + x.sub; if (seen[k]) return false; seen[k] = 1; return x.kind !== 'att'; });
   }
 
   // ---------- العرض ----------

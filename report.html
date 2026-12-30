@@ -129,7 +129,8 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
     return (cache[P] = out);
   }
   var attCache = {};
-  function att(P, wk) { var k = P + wk; if (!(k in attCache)) attCache[k] = get(P + '/attendance/attendance-' + wk + '.json'); return attCache[k]; }
+  function att(P, wk) { return Promise.resolve(null); // التحضير موقوف في المنصة
+    var k = P + wk; if (!(k in attCache)) attCache[k] = get(P + '/attendance/attendance-' + wk + '.json'); return attCache[k]; }
 
   async function build() {
     var paper = document.getElementById('paper'); paper.innerHTML = '<div class="load">⏳ جارٍ تجهيز التقرير…</div>';
@@ -207,25 +208,25 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
     var who = (ses.user && ses.user.name) || '';
     var h = '<div class="hd"><img src="moe-logo-print.png" alt="وزارة التعليم"><div class="t"><h1>التقرير الشهري — قسم ذوي الإعاقة</h1><p>الإدارة العامة للتعليم بمحافظة جدة · متوسطة مكة المكرمة<br>' + E(title) + '</p></div><img src="mark.png" alt="مَعَاك" style="border-radius:12px;background:#1C1033"></div>' +
       '<div class="meta"><span>📅 ' + E(hRange) + ' <small style="opacity:.65">(' + E(gName(mS)) + 'م)</small></span><span>🕒 أُعدّ في ' + E(hj(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })) + '</span></div>' +
-      (progs.length ? '<div class="kp"><div><b>' + AR(T.n) + '</b><span>طالب</span></div><div><b>' + (T.cnt ? AR(pc(T.pres, T.cnt)) + '٪' : '—') + '</b><span>نسبة الحضور</span></div><div><b>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</b><span>خطط معتمدة نهائياً</span></div><div><b>' + AR(pc(T.cons, T.n)) + '٪</b><span>موافقات أولياء الأمور</span></div></div>' : '');
+      (progs.length ? '<div class="kp"><div><b>' + AR(T.n) + '</b><span>طالب</span></div><div><b>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</b><span>خطط معتمدة نهائياً</span></div><div><b>' + AR(pc(T.cons, T.n)) + '٪</b><span>موافقات أولياء الأمور</span></div></div>' : '');
     if (progs.length) {
-    h += '<h2>ملخص البرامج</h2><div class="tw"><table><thead><tr><th>البرنامج</th><th>الطلاب</th><th>الحضور</th><th>طلاب لديهم خطة</th><th>خطط معتمدة</th><th>أهداف انتهت هذا الشهر</th><th>أوراق عمل</th><th>متوسط النتائج</th><th>شهادات شكر</th></tr></thead><tbody>' +
-      progs.map(function (P) { var R = res[P]; return '<tr><td>' + PN[P] + '</td><td>' + AR(R.n) + '</td><td>' + (R.cnt ? AR(pc(R.pres, R.cnt)) + '٪' : '—') + '</td><td>' + AR(R.withPlan) + '</td><td>' + AR(R.apprd) + ' / ' + AR(R.plans) + '</td><td>' + AR(R.gDone) + (R.gAll > R.gDone ? ' <small style="color:#6E5F82">(+' + AR(R.gAll - R.gDone) + ' قادم)</small>' : '') + '</td><td>' + AR(R.wsN) + '</td><td>' + (R.wsN ? AR(Math.round(R.wsSum / R.wsN)) + '٪' : '—') + '</td><td>' + AR(R.certs) + '</td></tr>'; }).join('') + '</tbody>' +
-      (progs.length > 1 ? '<tfoot><tr><td>الإجمالي</td><td>' + AR(T.n) + '</td><td>' + (T.cnt ? AR(pc(T.pres, T.cnt)) + '٪' : '—') + '</td><td>' + AR(T.withPlan) + '</td><td>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</td><td>' + AR(T.gDone) + '</td><td>' + AR(T.wsN) + '</td><td>' + (T.wsN ? AR(Math.round(T.wsSum / T.wsN)) + '٪' : '—') + '</td><td>' + AR(T.certs) + '</td></tr></tfoot>' : '') + '</table></div>';
+    h += '<h2>ملخص البرامج</h2><div class="tw"><table><thead><tr><th>البرنامج</th><th>الطلاب</th><th>طلاب لديهم خطة</th><th>خطط معتمدة</th><th>أهداف انتهت هذا الشهر</th><th>أوراق عمل</th><th>متوسط النتائج</th><th>شهادات شكر</th></tr></thead><tbody>' +
+      progs.map(function (P) { var R = res[P]; return '<tr><td>' + PN[P] + '</td><td>' + AR(R.n) + '</td><td>' + AR(R.withPlan) + '</td><td>' + AR(R.apprd) + ' / ' + AR(R.plans) + '</td><td>' + AR(R.gDone) + (R.gAll > R.gDone ? ' <small style="color:#6E5F82">(+' + AR(R.gAll - R.gDone) + ' قادم)</small>' : '') + '</td><td>' + AR(R.wsN) + '</td><td>' + (R.wsN ? AR(Math.round(R.wsSum / R.wsN)) + '٪' : '—') + '</td><td>' + AR(R.certs) + '</td></tr>'; }).join('') + '</tbody>' +
+      (progs.length > 1 ? '<tfoot><tr><td>الإجمالي</td><td>' + AR(T.n) + '</td><td>' + AR(T.withPlan) + '</td><td>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</td><td>' + AR(T.gDone) + '</td><td>' + AR(T.wsN) + '</td><td>' + (T.wsN ? AR(Math.round(T.wsSum / T.wsN)) + '٪' : '—') + '</td><td>' + AR(T.certs) + '</td></tr></tfoot>' : '') + '</table></div>';
     // الرسم
     var hasAtt = progs.some(function (P) { return res[P].weeks.some(function (v) { return v != null; }); });
-    h += '<h2>نسبة الحضور حسب الأسبوع</h2>';
-    if (hasAtt) {
+    if (window.MK_NO_ATT === false && hasAtt) {
+      h += '<h2>نسبة الحضور حسب الأسبوع</h2>';
       h += '<div class="chart">' + weeks.map(function (w, i) { return '<div class="wkc"><div class="bs">' + progs.map(function (P, j) { var v = res[P].weeks[i]; return '<div class="b' + (j ? ' g' : '') + '" style="height:' + (v == null ? 0 : Math.max(v, 4)) + '%">' + (v != null ? '<span>' + AR(v) + '٪</span>' : '') + '</div>'; }).join('') + '</div></div>'; }).join('') + '</div>' +
         '<div class="wkl">' + weeks.map(function (w) { var a = new Date(Math.max(w, mS)), b = new Date(w); b.setDate(b.getDate() + 4); if (b > mE) b = mE; return '<div>' + AR(a.getDate()) + '–' + AR(b.getDate()) + '</div>'; }).join('') + '</div>' +
         '<div class="lg">' + progs.map(function (P, j) { return '<i style="background:' + (j ? '#D7A24A' : '#3F2E63') + '"></i>' + PN[P]; }).join(' &nbsp; ') + '</div>';
-    } else h += '<div class="empty">لا يوجد تحضير مسجّل في هذا الشهر.</div>';
+    }
     }
     // حسب الصف
     progs.forEach(function (P) {
       var G = res[P].grades, ks = ['الأول', 'الثاني', 'الثالث', 'أخرى'].filter(function (k) { return G[k] && G[k].n; });
       if (!ks.length) return;
-      h += '<h2>' + PN[P] + ' — حسب الصف</h2><table><thead><tr><th>الصف</th><th>عدد الطلاب</th><th>نسبة الحضور</th></tr></thead><tbody>' + ks.map(function (k) { return '<tr><td>الصف ' + k + (k === 'أخرى' ? '' : ' المتوسط') + '</td><td>' + AR(G[k].n) + '</td><td>' + (G[k].cnt ? AR(pc(G[k].pres, G[k].cnt)) + '٪' : '—') + '</td></tr>'; }).join('') + '</tbody></table>';
+      h += '<h2>' + PN[P] + ' — حسب الصف</h2><table><thead><tr><th>الصف</th><th>عدد الطلاب</th></tr></thead><tbody>' + ks.map(function (k) { return '<tr><td>الصف ' + k + (k === 'أخرى' ? '' : ' المتوسط') + '</td><td>' + AR(G[k].n) + '</td></tr>'; }).join('') + '</tbody></table>';
     });
     if (sp) {
       h += '<h2>برنامج اضطرابات النطق واللغة</h2>' + (sp.demo ? '<div class="note" style="margin-top:0">⚠️ البرنامج يعمل حالياً ببيانات تجريبية حتى يُعتمد كشف الطلاب.</div>' : '') +
@@ -234,7 +235,7 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
         '<table style="margin-top:8px"><thead><tr><th>المسح الشامل هذا الشهر</th><th>منهم يحتاج تحويل</th><th>إحالات جديدة</th><th>أكثر المجالات</th></tr></thead><tbody><tr><td>' + AR(sp.scr) + '</td><td>' + AR(sp.refer) + '</td><td>' + AR(sp.refs) + '</td><td>' +
         (Object.keys(sp.dom).sort(function (x, y) { return sp.dom[y] - sp.dom[x]; }).slice(0, 3).map(function (k) { return E(k) + ' (' + AR(sp.dom[k]) + ')'; }).join('، ') || '—') + '</td></tr></tbody></table>';
     }
-    h += '<div class="note">• نسبة الحضور = (حاضر + متأخر) ÷ أيام الدراسة المسجّلة، دون الإجازات والتعليق. • «خطط معتمدة» = اعتماد المدير النهائي. • الأرقام تُحسب آلياً من بيانات المنصة وقت إعداد التقرير.</div>';
+    h += '<div class="note">• «خطط معتمدة» = الاعتماد النهائي للخطة. • الأرقام تُحسب آلياً من بيانات المنصة وقت إعداد التقرير.</div>';
     h += '<div class="sig"><div>رئيس قسم ذوي الإعاقة</div><div>مشرف ذوي الإعاقة</div><div>مدير المدرسة</div></div>';
     h += '<div class="ft">أُعدّ آلياً من منصة مَعَاك' + (who ? ' · بواسطة: ' + E(who) : '') + '</div>';
     document.getElementById('paper').innerHTML = h;

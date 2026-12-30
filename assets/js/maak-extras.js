@@ -51,7 +51,7 @@
     '.mkx-wk{background:#fff;border:1px solid #E6DEF2;border-radius:18px;padding:16px;margin:0 0 16px;font-family:' + FONT + ';box-shadow:0 6px 22px rgba(63,46,99,.07)}' +
     '.mkx-wk .hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap}.mkx-wk .hd b{color:#3F2E63;font-size:16px}.mkx-wk .hd small{display:block;color:#6E5F82;font-size:12px;font-weight:600}' +
     '.mkx-wk .pill{font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 11px}' +
-    '.mkx-wk .st{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 10px}@media(max-width:520px){.mkx-wk .st{grid-template-columns:repeat(2,1fr)}}' +
+    '.mkx-wk .st{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 10px}@media(max-width:520px){.mkx-wk .st{grid-template-columns:repeat(3,1fr)}}' +
     '.mkx-wk .st div{background:#F7F3FD;border-radius:13px;padding:10px 6px;text-align:center}.mkx-wk .st b{display:block;font-size:20px;color:#3F2E63;line-height:1.3}.mkx-wk .st span{font-size:11.5px;color:#6E5F82;font-weight:700}' +
     '.mkx-wk .pr{margin:9px 0}.mkx-wk .pr .l{display:flex;justify-content:space-between;gap:8px;font-size:13px;font-weight:700}.mkx-wk .pr .l span:last-child{color:#5B3F8C;white-space:nowrap}' +
     '.mkx-wk .pr small{display:block;color:#6E5F82;font-size:11.5px;margin-top:1px}' +
@@ -208,7 +208,7 @@
     var s = ses(); if (!s) return [];
     var bell = function () { return Array.prototype.find.call(document.querySelectorAll('.mkx-bell'), vis) || null; };
     if (s.kind === 'student' && /^(students|dumaj-students)\.html$/.test(PAGE)) return [
-      { el: function () { return document.querySelector('.mkx-wk'); }, t: '📅 ملخص الأسبوع', p: 'أول ما تدخل تشوف هنا وش أنجز ابنك هذا الأسبوع: الحضور، أوراق العمل، والخطة.' },
+      { el: function () { return document.querySelector('.mkx-wk'); }, t: '📅 ملخص الأسبوع', p: 'أول ما تدخل تشوف هنا وش أنجز ابنك هذا الأسبوع: أوراق العمل، والخطة.' },
       { el: function () { return byText('.tab-btn', 'الخطة الفردية'); }, t: '📋 الخطة الفردية', p: 'أهداف ابنك في كل مادة، والهدف الحالي، وموعد كل هدف.' },
       { el: function () { return byText('.tab-btn', 'أوراق العمل'); }, t: '📝 أوراق العمل', p: 'ورقة كل أسبوع يحلّها ابنك من الجوال، وتوصل نتيجتها للمعلم مباشرة.' },
       { el: function () { return byText('.tab-btn', 'الإقرار'); }, t: '✍️ الإقرار', p: 'اطّلع على الخطة ووقّع بإصبعك بدون ورق.' },
@@ -287,7 +287,7 @@
     var wk = iso(ws), today = new Date(); today.setHours(23, 59, 59, 0);
     Promise.all([
       MAAK.json('get', { path: prog + '/data/student-' + key + '.json' }).catch(function () { return null; }),
-      MAAK.json('get', { path: prog + '/attendance/attendance-' + wk + '.json' }).catch(function () { return null; })
+      null // التحضير موقوف في المنصة
     ]).then(function (res) {
       var d = res[0] || {}, att = res[1];
       // الحضور
@@ -318,7 +318,7 @@
       var last = R.length ? R[R.length - 1] : null, note = '';
       if (rW.length) { var lr = rW[rW.length - 1]; note = '<div class="nt">🏆 <b>شهادة شكر:</b> ' + E(lr.title) + (lr.message ? ' — ' + E(lr.message) : '') + (lr.teacher ? ' <span style="color:#6E5F82">(' + E(lr.teacher) + ')</span>' : '') + '</div>'; }
       box.innerHTML = '<div class="hd"><div><b>📅 ملخص هذا الأسبوع</b><small>' + E(range) + '</small></div><span class="pill" style="background:' + pill[1] + ';color:' + pill[2] + '">' + pill[0] + '</span></div>' +
-        '<div class="st"><div><b>' + attTxt + '</b><span>' + attSub + '</span></div><div><b>' + AR(wsN) + '</b><span>أوراق عمل هذا الأسبوع</span></div><div><b>' + (wsN ? AR(Math.round(wsSum / wsN)) + '٪' : '—') + '</b><span>متوسط النتائج</span></div><div><b>' + AR(R.length) + '</b><span>شهادات الشكر' + (rW.length ? ' (+' + AR(rW.length) + ')' : '') + '</span></div></div>' +
+        '<div class="st"><div><b>' + AR(wsN) + '</b><span>أوراق عمل هذا الأسبوع</span></div><div><b>' + (wsN ? AR(Math.round(wsSum / wsN)) + '٪' : '—') + '</b><span>متوسط النتائج</span></div><div><b>' + AR(R.length) + '</b><span>شهادات الشكر' + (rW.length ? ' (+' + AR(rW.length) + ')' : '') + '</span></div></div>' +
         (bars ? '<div style="font-weight:800;color:#3F2E63;font-size:13.5px;margin-top:4px">🎯 تقدّم الخطة الفردية — ' + AR(goalsDone) + ' من ' + AR(goalsAll) + ' أهداف أُنجزت</div>' + bars : '<div style="color:#6E5F82;font-size:12.5px">🎯 تظهر هنا أهداف الخطة الفردية عند إضافتها من المعلم.</div>') + note;
     });
   }

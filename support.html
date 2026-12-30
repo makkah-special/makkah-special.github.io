@@ -75,7 +75,8 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     <div class="card">
       <h2>حسابات الموظفين</h2>
       <p class="d">كل موظف يدخل باسم مستخدم وكلمة مرور خاصة به. كلمة المرور المؤقتة تظهر مرة واحدة فقط، ويغيّرها صاحبها عند أول دخول.</p>
-      <div class="row noprint"><button class="btn" id="imp">➕ إنشاء حسابات الموظفين (القائمة المعتمدة)</button><button class="btn l" id="reload">↻ تحديث</button></div>
+      <div class="row noprint"><button class="btn" id="imp">➕ إنشاء حسابات الموظفين (القائمة المعتمدة)</button><button class="btn l" id="reload">↻ تحديث</button><button class="btn l" id="sphones">📥 جلب الجوالات من بوابة المدرسة</button></div>
+      <div id="sph"></div>
       <div id="temp"></div>
       <div id="acc" style="margin-top:12px">جارٍ التحميل…</div>
     </div>
@@ -262,7 +263,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
         var p = b.dataset.prog; if (!confirm('إصدار رمز جديد لولي أمر هذا الطالب وإرساله واتساب؟\nالرمز القديم سيتوقف.')) return;
         b.disabled = true; var rr = await MAAK.json('parent_codes', { program: p, keys: [b.dataset.pin] }), cd = (rr.codes || [])[0]; if (!cd) throw new Error('تعذّر الإصدار');
         var st = active(await cfg(p)).find(function (q) { return String(q.pin) === String(b.dataset.pin); }) || {};
-        wa(st.phone || x.phone, parentMsg(cd.name, p, cd.code));
+        wa((await parentPhone(p, b.dataset.pin, st)) || x.phone, parentMsg(cd.name, p, cd.code));
         await MAAK.json('help_set', { id: id, status: 'done', how: 'رمز جديد عبر واتساب' }); toast('✅ أُصدر وأُرسل'); return loadHelp();
       }
     } catch (er) { b.disabled = false; toast('❌ ' + er.message); }
@@ -295,7 +296,40 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   function showPhone(p) { return p ? '0' + String(p).slice(3) : ''; }
   function wa(phone, text) { var p = nPhone(phone); if (!p) { p = nPhone(prompt('رقم جوال واتساب (05xxxxxxxx):', '') || ''); if (!p) { toast('⚠️ رقم الجوال غير صحيح'); return false; } } window.open('https://wa.me/' + p + '?text=' + encodeURIComponent(text), '_blank'); return true; }
   function staffMsg(name, u, pw) { return 'السلام عليكم أ. ' + name + ' 🌷\nبيانات دخولك في منصة مَعَاك — قسم ذوي الإعاقة بمتوسطة مكة المكرمة:\n\n👤 اسم المستخدم: ' + u + '\n🔑 كلمة المرور المؤقتة: ' + pw + '\n🔗 ' + SITE + '\n\nبعد أول دخول يطلب منك النظام كلمة مرور جديدة خاصة بك، ولا تشاركها مع أحد.\nالدعم الفني — منصة مَعَاك'; }
+  // جوال ولي الأمر: من قائمة الطلاب، وإن لم يوجد فمن ملف بيانات الطالب (👤 البيانات)
+  async function parentPhone(p, pin, st) {
+    if (st && nPhone(st.phone)) return st.phone;
+    try { var d = await MAAK.json('get', { path: p + '/data/student-' + pin + '.json' }); var v = d && (d.phone || d.parentPhone || d.guardianPhone || (d.info && d.info.phone)); if (nPhone(v)) return v; } catch (e) {}
+    return (st && st.phone) || '';
+  }
   function parentMsg(student, prog, code) { return 'السلام عليكم ولي أمر الطالب ' + student + ' المحترم 🌷\nرمز دخول ولي الأمر لملف الطالب في منصة مَعَاك (' + (PROG[prog] || prog) + '):\n\n🔑 الرمز: ' + code + '\n🔗 ' + SITE + '\n\nاختر «ولي الأمر» ثم البرنامج واكتب الرمز. نرجو عدم مشاركة الرمز مع أحد.\nمتوسطة مكة المكرمة — قسم ذوي الإعاقة'; }
+  // ---------- جلب الجوالات من بوابة المدرسة (يقرأها الخادم مباشرة، والأرقام تظهر هنا مخفية)
+  var SPH = null;
+  async function schoolPhonesPreview() {
+    var box = $('#sph'); box.innerHTML = '<div class="d" style="margin:10px 0">⏳ جارٍ قراءة أرقام المنسوبين من بوابة المدرسة…</div>';
+    try { SPH = await MAAK.json('phones_from_school'); } catch (e) { box.innerHTML = '<div class="d" style="color:#B42318">⚠️ ' + E(e.message) + '</div>'; return; }
+    var L = SPH.items || [], ST = { 'new': ['🆕 رقم جديد', '#ECFDF3', '#14532D'], same: ['✅ نفس المسجّل', '#F3F4F6', '#374151'], differs: ['⚠️ يختلف عن المسجّل (لن يُغيَّر)', '#FFF7E6', '#8A4B00'], ambiguous: ['⚠️ أكثر من رقم بنفس الاسم', '#FFF7E6', '#8A4B00'], none: ['— غير موجود في بوابة المدرسة', '#FEF2F2', '#991B1B'] };
+    var order = { 'new': 0, differs: 1, ambiguous: 2, none: 3, same: 4 };
+    L.sort(function (a, b) { return order[a.status] - order[b.status] || a.name.localeCompare(b.name, 'ar'); });
+    var nNew = L.filter(function (x) { return x.status === 'new'; }).length;
+    box.innerHTML = '<div style="border:1px solid #E6DDF3;border-radius:14px;padding:12px;margin:10px 0;background:#FBF8FF">' +
+      '<b>📥 أرقام من بوابة المدرسة</b> <span class="d">— في البوابة ' + E(SPH.found) + ' رقم · جديد لحسابات مَعَاك: <b>' + nNew + '</b></span>' +
+      '<div style="overflow-x:auto;margin-top:8px"><table><tr><th></th><th>الموظف في مَعَاك</th><th>الاسم في بوابة المدرسة</th><th>الرقم</th><th>الحالة</th></tr>' +
+      L.map(function (x) { var t = ST[x.status]; return '<tr><td>' + (x.status === 'new' ? '<input type="checkbox" data-sp="' + E(x.u) + '" checked>' : '') + '</td><td><b>' + E(x.name) + '</b><br><small style="color:#7A6B93">' + E(x.u) + '</small></td><td>' + E(x.school || '—') + (x.how === 'first-last' ? ' <small style="color:#8A4B00">(تطابق بالاسم الأول والأخير)</small>' : '') + '</td><td dir="ltr">' + E(x.masked || '—') + (x.cur && x.status === 'differs' ? '<br><small>المسجّل: ' + E(x.cur) + '</small>' : '') + '</td><td><span style="background:' + t[1] + ';color:' + t[2] + ';border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700">' + t[0] + '</span></td></tr>'; }).join('') + '</table></div>' +
+      '<div class="row" style="margin-top:10px">' + (nNew ? '<button class="btn" id="sph-go">✅ حفظ الأرقام المحددة</button>' : '<span class="d">ما فيه أرقام جديدة تُضاف.</span>') + '<button class="btn l" id="sph-x">إغلاق</button></div>' +
+      '<div class="d" style="font-size:12px">الأرقام المسجّلة مسبقاً لا تتغير. اللي ما تطابق اسمه تدخل رقمه يدوياً من زر 📞.</div></div>';
+  }
+  document.addEventListener('click', async function (e) {
+    if (e.target.id === 'sphones') return schoolPhonesPreview();
+    if (e.target.id === 'sph-x') { $('#sph').innerHTML = ''; return; }
+    if (e.target.id === 'sph-go') {
+      var pick = [].map.call(document.querySelectorAll('[data-sp]:checked'), function (c) { return c.dataset.sp; });
+      if (!pick.length) return toast('اختر موظفاً واحداً على الأقل');
+      e.target.disabled = true;
+      try { var r = await MAAK.json('phones_from_school', { apply: true, pick: pick }); toast('✅ حُفظ ' + r.saved + ' رقم'); $('#sph').innerHTML = ''; loadAcc(); }
+      catch (er) { e.target.disabled = false; toast('⚠️ ' + er.message); }
+    }
+  });
   async function loadAcc() {
     try {
       var r = await MAAK.json('accounts_list'); ACC = r.staff || [];
@@ -372,7 +406,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
       document.querySelectorAll('.pane').forEach(function (pn) { pn.classList.toggle('print', pn.id === 'p-par'); });
       var cl = active(await cfg(p));
       out.onclick = function (e) { var b = e.target.closest('[data-wac]'); if (!b) return; var x = r.codes.find(function (q) { return String(q.key) === b.dataset.wac; }), st = cl.find(function (q) { return String(q.pin) === b.dataset.wac; }) || {};
-        if (wa(st.phone, parentMsg(x.name, p, x.code))) b.textContent = '✅ فُتح واتساب'; };
+        var bw = window.open('', '_blank'); parentPhone(p, b.dataset.wac, st).then(function (ph) { var q = nPhone(ph); if (!q) { if (bw) bw.close(); if (wa('', parentMsg(x.name, p, x.code))) b.textContent = '✅ فُتح واتساب'; return; } if (bw) bw.location = 'https://wa.me/' + q + '?text=' + encodeURIComponent(parentMsg(x.name, p, x.code)); else wa(q, parentMsg(x.name, p, x.code)); b.textContent = '✅ فُتح واتساب'; }); };
       $('#ccsv').onclick = function () { csv('رموز-' + PROG[p] + '.csv', [['الطالب', 'الصف', 'الرمز']].concat(r.codes.map(function (x) { return [x.name, x.grade || '', x.code]; }))); };
       out.scrollIntoView({ behavior: 'smooth' }); toast('✅ تم توليد ' + r.codes.length + ' رمز');
     } catch (e) { toast('❌ ' + e.message); }

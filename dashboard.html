@@ -114,7 +114,6 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mut);fon
     var mast = tot.ev ? pc(tot.ma, tot.ev) : (tot.wsN ? Math.round(tot.wsS / tot.wsN) : null);
     var spN = C.spAct ? C.spAct.length : 0, spDemo = C.sp && (C.sp.demo || (C.spAct || []).some(function (x) { return x.demo; }));
     var h = '<div class="kp"><div><b>' + AR(tot.n + spN) + '</b><span>طالب في البرامج</span><em style="color:var(--mut)">' + PROGS.map(function (P) { return PN[P] + ' ' + AR(S[P].n); }).join(' · ') + (C.sp ? ' · النطق ' + AR(spN) : '') + '</em></div>' +
-      '<div><b>' + (cur != null ? AR(cur) + '٪' : '—') + '</b><span>الحضور هذا الأسبوع</span>' + (cur != null && prev != null ? '<em style="color:' + (cur >= prev ? 'var(--ok)' : 'var(--bad)') + '">' + (cur >= prev ? '▲ ' : '▼ ') + AR(Math.abs(cur - prev)) + ' عن الأسبوع الماضي</em>' : '') + '</div>' +
       '<div><b>' + (mast != null ? AR(mast) + '٪' : '—') + '</b><span>' + (tot.ev ? 'إتقان الأهداف المقيّمة' : 'متوسط أوراق العمل (٣٠ يوماً)') + '</span></div>' +
       '<div><b>' + AR(tot.appr) + ' / ' + AR(tot.plans) + '</b><span>خطط معتمدة من المدير</span></div>' +
       '<div><b>' + AR(tot.wsN) + '</b><span>ورقة عمل حُلّت (٣٠ يوماً)</span></div></div>';
@@ -125,10 +124,12 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mut);fon
       '</table><div class="note">الإتقان = نسبة الأهداف التي قُيّمت «أتقن» في الخطط، وإن لم تُقيّم بعد يُعرض متوسط نتائج أوراق العمل.</div></div>';
     // اتجاه الحضور
     var pts = trend.map(function (v, i) { return v == null ? null : [50 + i * 84, 130 - v * 1.0]; }), pl = pts.filter(Boolean);
+    if (window.MK_NO_ATT === false) {
     h += '<div class="card"><h3>الحضور آخر ٦ أسابيع</h3>' + (pl.length ? '<svg viewBox="0 0 500 160" width="100%" height="170">' + [0, 50, 100].map(function (v) { return '<line x1="10" x2="490" y1="' + (130 - v * 1.0) + '" y2="' + (130 - v * 1.0) + '" stroke="#EEE8F7"/><text x="492" y="' + (134 - v * 1.0) + '" font-size="10" fill="#9A90AD">' + AR(v) + '٪</text>'; }).join('') +
       '<polyline fill="none" stroke="#6B4C9A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" points="' + pl.map(function (p) { return p.join(','); }).join(' ') + '"/>' +
       pts.map(function (p, i) { return p ? '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="5" fill="' + (i === pts.length - 1 ? '#D7A24A' : '#6B4C9A') + '"/><text x="' + p[0] + '" y="' + (p[1] - 10) + '" font-size="11" font-weight="800" text-anchor="middle" fill="#3F2E63">' + AR(trend[i]) + '٪</text>' : ''; }).join('') +
       C.weeks.map(function (w, i) { return '<text x="' + (50 + i * 84) + '" y="152" font-size="10.5" text-anchor="middle" fill="#6E5F82">' + E(hj(w, { day: 'numeric', month: 'short' })) + '</text>'; }).join('') + '</svg>' : '<div class="note">لا يوجد تحضير مسجّل في آخر ٦ أسابيع.</div>') + '</div></div>';
+    } else h += '</div>'; // التحضير موقوف في المنصة
     // حسب المعلم
     var T = {}, acc = {};
     PROGS.forEach(function (P) { C[P].forEach(function (x) { var u = (C.asg[P] || {})[x.s.pin] || ''; if (!u) return; var k = P + ':' + u; (T[k] = T[k] || { P: P, u: u, list: [] }).list.push(x.s.pin); }); });
@@ -142,10 +143,10 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mut);fon
   async function loadNames() { try { var r = await MAAK.json('staff_names'); NAMES = r.names || {}; } catch (e) {} }
 
   // ------------------------------------------------ ملف زيارة المشرف
-  var V = { P: PROGS[0], term: 'both', only: true, sec: { cover: 1, list: 1, plans: 1, att: 1, ws: 1, certs: 0 } };
+  var V = { P: PROGS[0], term: 'both', only: true, sec: { cover: 1, list: 1, plans: 1, att: 0, ws: 1, certs: 0 } };
   function renderVisit() {
     var host = document.getElementById('t-visit');
-    var SEC = [['cover', 'الغلاف وبيانات البرنامج'], ['list', 'قائمة الطلاب والمعلمين وحالة الخطط'], ['plans', 'الخطط الفردية'], ['att', 'ملخص الحضور الشهري'], ['ws', 'نماذج من نتائج أوراق العمل'], ['certs', 'شهادات الشكر والتعزيز']];
+    var SEC = [['cover', 'الغلاف وبيانات البرنامج'], ['list', 'قائمة الطلاب والمعلمين وحالة الخطط'], ['plans', 'الخطط الفردية'], ['ws', 'نماذج من نتائج أوراق العمل'], ['certs', 'شهادات الشكر والتعزيز']];
     host.innerHTML = '<div class="card"><h3>ملف زيارة المشرف التربوي</h3><div class="note">بضغطة واحدة يتجهز ملف مرتب للطباعة أو الحفظ PDF يجمع أدلة البرنامج.</div>' +
       '<div style="font-weight:800;margin-top:10px">البرنامج</div><div class="seg" id="vP">' + PROGS.map(function (P) { return '<button data-v="' + P + '" class="' + (V.P === P ? 'on' : '') + '">' + PN[P] + '</button>'; }).join('') + '</div>' +
       '<div style="font-weight:800">الفترة</div><div class="seg" id="vT">' + [['1', 'الفصل الأول'], ['2', 'الفصل الثاني'], ['both', 'العام كاملاً']].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (V.term === x[0] ? 'on' : '') + '">' + x[1] + '</button>'; }).join('') + '</div>' +
