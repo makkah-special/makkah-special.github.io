@@ -295,14 +295,14 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   function nPhone(v) { var d = String(v || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g, ''); if (d.indexOf('00') === 0) d = d.slice(2); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); if (/^5\d{8}$/.test(d)) d = '966' + d; return /^9665\d{8}$/.test(d) ? d : ''; }
   function showPhone(p) { return p ? '0' + String(p).slice(3) : ''; }
   function wa(phone, text) { var p = nPhone(phone); if (!p) { p = nPhone(prompt('رقم جوال واتساب (05xxxxxxxx):', '') || ''); if (!p) { toast('⚠️ رقم الجوال غير صحيح'); return false; } } window.open('https://wa.me/' + p + '?text=' + encodeURIComponent(text), '_blank'); return true; }
-  function staffMsg(name, u, pw) { return 'السلام عليكم أ. ' + name + ' 🌷\nبيانات دخولك في منصة مَعَاك — قسم ذوي الإعاقة بمتوسطة مكة المكرمة:\n\n👤 اسم المستخدم: ' + u + '\n🔑 كلمة المرور المؤقتة: ' + pw + '\n🔗 ' + SITE + '\n\nبعد أول دخول يطلب منك النظام كلمة مرور جديدة خاصة بك، ولا تشاركها مع أحد.\nالدعم الفني — منصة مَعَاك'; }
+  function staffMsg(name, u, pw) { return 'السلام عليكم أ. ' + name + '\nبيانات دخولك في منصة مَعَاك — قسم ذوي الإعاقة بمتوسطة مكة المكرمة:\n\n• اسم المستخدم: ' + u + '\n• كلمة المرور المؤقتة: ' + pw + '\n• رابط الدخول: ' + SITE + '\n\nبعد أول دخول يطلب منك النظام كلمة مرور جديدة خاصة بك، ولا تشاركها مع أحد.\nالدعم الفني — منصة مَعَاك'; }
   // جوال ولي الأمر: من قائمة الطلاب، وإن لم يوجد فمن ملف بيانات الطالب (👤 البيانات)
   async function parentPhone(p, pin, st) {
     if (st && nPhone(st.phone)) return st.phone;
     try { var d = await MAAK.json('get', { path: p + '/data/student-' + pin + '.json' }); var v = d && (d.phone || d.parentPhone || d.guardianPhone || (d.info && d.info.phone)); if (nPhone(v)) return v; } catch (e) {}
     return (st && st.phone) || '';
   }
-  function parentMsg(student, prog, code) { return 'السلام عليكم ولي أمر الطالب ' + student + ' المحترم 🌷\nرمز دخول ولي الأمر لملف الطالب في منصة مَعَاك (' + (PROG[prog] || prog) + '):\n\n🔑 الرمز: ' + code + '\n🔗 ' + SITE + '\n\nاختر «ولي الأمر» ثم البرنامج واكتب الرمز. نرجو عدم مشاركة الرمز مع أحد.\nمتوسطة مكة المكرمة — قسم ذوي الإعاقة'; }
+  function parentMsg(student, prog, code) { return 'السلام عليكم ولي أمر الطالب ' + student + ' المحترم\nرمز دخول ولي الأمر لملف الطالب في منصة مَعَاك (' + (PROG[prog] || prog) + '):\n\n• الرمز: ' + code + '\n• رابط الدخول: ' + SITE + '\n\nاختر «ولي الأمر» ثم البرنامج واكتب الرمز. نرجو عدم مشاركة الرمز مع أحد.\nمتوسطة مكة المكرمة — قسم ذوي الإعاقة'; }
   // ---------- جلب الجوالات من بوابة المدرسة (يقرأها الخادم مباشرة، والأرقام تظهر هنا مخفية)
   var SPH = null;
   async function schoolPhonesPreview() {
