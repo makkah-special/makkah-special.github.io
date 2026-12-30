@@ -240,6 +240,17 @@ async function notifItems(tok: Tok): Promise<any[]> {
   return out.slice(0, 40);
 }
 
+// ------------------------------------------------------------------ جلب جوالات المنسوبين من بوابة المدرسة (نفس التخزين: school-portal/staff.json)
+function nameKey(v: unknown): string {
+  return String(v || "").replace(/[\u064B-\u0652\u0640]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+    .replace(/^(أ|ا)\.\s*/, "").replace(/عبد\s+/g, "عبد").replace(/\s+/g, " ").trim();
+}
+function nameParts(v: unknown) { const w = nameKey(v).split(" ").filter(Boolean); return { f: w[0] || "", l: (w[w.length - 1] || "").replace(/^ال/, ""), n: w.length }; }
+async function schoolPhones() {
+  const raw: any = await sGetJSON("school-portal/staff.json");
+  const L: any[] = Array.isArray(raw) ? raw : (raw && Array.isArray(raw.staff) ? raw.staff : []);
+  return L.filter((x) => x && x.name && normPhone(x.phone)).map((x) => ({ name: String(x.name), phone: normPhone(x.phone), k: nameKey(x.name), p: nameParts(x.name) }));
+}
 // ------------------------------------------------------------------ «مهامي اليوم»: كل ما ينتظر المستخدم في مكان واحد
 // sign: عناصر تُعتمد بالتوقيع (جماعياً) · todo: مهام أخرى بزر مباشر · due: طلاب المعلم وتقاريرهم الدورية المرفوعة (يحسب العميل موعدها)
 async function myTasks(tok: Tok) {
@@ -1482,6 +1493,30 @@ async function handle(req: Request): Promise<Response> {
       if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
       const I: any = (await sGetJSON(CAPR_IDX)) || {};
       return J(req, { items: Object.entries(I).map(([k, v]: [string, any]) => ({ prog: k.split(":")[0], pin: k.split(":")[1], ...v, stage: v.stage === "sup" || v.stage === "principal" ? "final" : v.stage })) });
+    }
+    case "phones_from_school": {
+      if (!tok || tok.t !== "s" || !tok.r.includes("admin")) return J(req, { error: "للدعم الفني فقط" }, 403);
+      const acc = await loadAccounts(true); if (!acc) return J(req, { error: "تعذّر تحميل الحسابات" }, 500);
+      const SP = await schoolPhones();
+      const mask = (ph: string) => "•••••" + ph.slice(-4);
+      const items: any[] = [];
+      for (const [u, st] of Object.entries(acc.staff) as [string, any][]) {
+        if (st.disabled) continue;
+        const k = nameKey(st.name), pp = nameParts(st.name);
+        let hit = SP.filter((x) => x.k === k), how = "exact";
+        if (!hit.length) { hit = SP.filter((x) => x.p.f === pp.f && x.p.l === pp.l && pp.l); how = "first-last"; }
+        const phones = Array.from(new Set(hit.map((x) => x.phone)));
+        const cur = normPhone(st.phone);
+        let status = !phones.length ? "none" : phones.length > 1 ? "ambiguous" : cur === phones[0] ? "same" : cur ? "differs" : "new";
+        items.push({ u, name: st.name, school: hit[0] ? hit[0].name : "", how: phones.length ? how : "", masked: phones.length === 1 ? mask(phones[0]) : "", cur: cur ? mask(cur) : "", status, _ph: phones.length === 1 ? phones[0] : "" });
+      }
+      if (b.apply) {
+        const pick = new Set((Array.isArray(b.pick) ? b.pick : []).map(String)); let n = 0;
+        for (const it of items) if (it.status === "new" && pick.has(it.u)) { (acc.staff[it.u] as any).phone = it._ph; n++; }
+        if (n) { await saveAccounts(acc); await logEvent(req, { k: "phones", u: tok.u, n }); }
+        return J(req, { ok: true, saved: n });
+      }
+      return J(req, { found: SP.length, items: items.map(({ _ph, ...x }) => x) });
     }
     case "my_tasks": {
       if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
