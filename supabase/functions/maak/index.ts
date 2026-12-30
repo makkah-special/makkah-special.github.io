@@ -240,6 +240,84 @@ async function notifItems(tok: Tok): Promise<any[]> {
   return out.slice(0, 40);
 }
 
+// ------------------------------------------------------------------ «مهامي اليوم»: كل ما ينتظر المستخدم في مكان واحد
+// sign: عناصر تُعتمد بالتوقيع (جماعياً) · todo: مهام أخرى بزر مباشر · due: طلاب المعلم وتقاريرهم الدورية المرفوعة (يحسب العميل موعدها)
+async function myTasks(tok: Tok) {
+  const fr = await finalRole(), R = tok.r;
+  const isF = fr === "principal" ? R.includes("principal") : R.includes("deputy");
+  const isAck = R.includes("principal") && fr === "deputy";
+  const isT = R.includes("teacher") || R.some((r) => r.startsWith("supervisor_"));
+  const mine = isT ? await teacherKeys(tok.u || "") : null, asg = await assignments();
+  const PN: Record<string, string> = { dumaj: "الدمج الفكري", yaseer: "يسير التعليمي" };
+  const names: Record<string, any> = {}, sign: any[] = [], due: any[] = [];
+  const accN: Record<string, string> = {}; Object.entries((await loadAccounts())?.staff || {}).forEach(([u, s]: [string, any]) => { accN[u] = s.name; });
+  const appr: any = (await sGetJSON("approvals.json")) || {};
+  for (const p of PROGRAMS) {
+    const cfg: any = (await sGetJSON(`admin-${p}-config.json`)) || {};
+    const studs = (cfg.students || []).filter((st: any) => st && st.pin && !isArchivedStudent(st, cfg));
+    for (const st of studs) names[p + ":" + st.pin] = st;
+    const pick = studs.filter((st: any) => isF || isAck || (mine && mine[p].has(String(st.pin))));
+    await Promise.all(pick.map(async (st: any) => {
+      const pin = String(st.pin), my = !!(mine && mine[p].has(pin));
+      const [d, rv]: any[] = await Promise.all([sGetJSON(`${p}/data/student-${pin}.json`), sGetJSON(`${p}/revisions/revision-${pin}.json`)]);
+      if (!d || d.status === "archived" || d.graduated) return;
+      const tch = accN[(asg[p] || {})[pin]] || "";
+      if (my) due.push({ prog: p, pin, name: String(st.name || ""), has: Object.keys(d.reportFiles || {}).filter((k) => REP_KEYS.includes(k)) });
+      if (rv && rv.status === "pending") return;
+      const P = d.iepPlan || {};
+      for (const k of Object.keys(P)) {
+        if (!(P[k] && P[k].goals && P[k].goals.length)) continue;
+        const a = appr[p + ":" + pin + ":" + k] || {}, base = { t: "plan", prog: p, pin, subj: k, name: String(st.name || ""), progName: PN[p], goals: P[k].goals.length, teacher: tch };
+        if (my && !a.teacher && !a.principal) sign.push({ ...base, step: "teacher", at: d.updatedAt || "" });
+        else if (isF && a.teacher && !a.principal) sign.push({ ...base, step: "final", at: a.teacher.at || "", teacher: a.teacher.name || tch });
+        else if (isAck && a.principal && a.principal.role === "deputy" && !a.ack) sign.push({ ...base, step: "ack", at: a.principal.at || "", by: a.principal.name || "" });
+      }
+    }));
+  }
+  if (R.includes("deputy") || (R.includes("principal") && fr === "principal")) {
+    const RI: any = (await sGetJSON(REP_IDX)) || {};
+    for (const [k, v] of Object.entries(RI) as [string, any][]) {
+      if (v.status !== "pending") continue; const [p, pin, key] = k.split(":"); if (!names[p + ":" + pin]) continue;
+      const d: any = await sGetJSON(`${p}/data/student-${pin}.json`), r = ((d || {}).reportFiles || {})[key] || {};
+      sign.push({ t: "rep", step: "final", prog: p, pin, key, ext: r.ext || "pdf", name: String(v.name || names[p + ":" + pin].name || ""), progName: PN[p], teacher: v.by || "", at: v.at || "" });
+    }
+  }
+  if (isF || isAck) {
+    const CI: any = (await sGetJSON(CAPR_IDX)) || {};
+    for (const [k, v] of Object.entries(CI) as [string, any][]) {
+      const [p, pin] = k.split(":"); if (!names[k]) continue; const stg = v.stage === "sup" || v.stage === "principal" ? "final" : v.stage;
+      if (isF && stg === "final") sign.push({ t: "capr", step: "final", prog: p, pin, name: String(v.name || names[k].name || ""), progName: PN[p], n: v.n || 0, at: v.at || "" });
+      else if (isAck && stg === "done" && v.ackDue) sign.push({ t: "capr", step: "ack", prog: p, pin, name: String(v.name || names[k].name || ""), progName: PN[p], n: v.n || 0, at: v.at || "" });
+    }
+  }
+  // باقي المهام من التنبيهات (بدون المكرر مع قائمة التوقيع والتنبيهات المعلوماتية)
+  const todo: any[] = [];
+  for (const x of await notifItems(tok)) {
+    const id = String(x.id), seg = id.split(":");
+    if (/^(ann|cert|appr|ws):/.test(id) || /^capr:(p|a):/.test(id) || /^rep:pend:/.test(id)) continue;
+    if (id.startsWith("rep:") && x.icon !== "↩️") continue;
+    const it: any = { ...x, kind: seg[0] === "capr" ? "capr_t" : seg[0] };
+    if (["rev", "edit"].includes(seg[0])) { it.prog = seg[1]; it.pin = seg[2]; }
+    if (seg[0] === "capr") { it.prog = seg[2]; it.pin = seg[3]; }
+    if (seg[0] === "rep") { it.prog = seg[1]; it.pin = seg[2]; it.tab = "reports"; }
+    todo.push(it);
+  }
+  // الحضور: لم يُحفظ تحضير اليوم (يُخفيه العميل في الإجازات وقبل بداية الدوام)
+  const today = new Date(Date.now() + 3 * 3600e3), wd = today.getUTCDay(), iso = today.toISOString().slice(0, 10);
+  if (R.includes("teacher") && wd <= 4) {
+    const ws = new Date(today.getTime() - wd * 86400e3).toISOString().slice(0, 10);
+    for (const p of PROGRAMS) {
+      if (!(tok.pr || []).includes(p)) continue;
+      if (p === "yaseer" ? !mine || !mine.yaseer.size : false) continue;
+      const A: any = await sGetJSON(`${p}/attendance/attendance-${ws}.json`);
+      const saved = A && A.savedAt ? new Date(Date.parse(A.savedAt) + 3 * 3600e3).toISOString().slice(0, 10) : "";
+      if (saved !== iso) todo.unshift({ id: "att:" + p + ":" + iso, kind: "att", icon: "🗓️", title: "تحضير اليوم — " + PN[p], sub: "لم يُرصد حضور اليوم بعد", at: today.toISOString(), prog: p, date: iso });
+    }
+  }
+  sign.sort((a, b) => String(a.at).localeCompare(String(b.at)));
+  return { sign, todo, due, today: iso, fr, roles: { final: isF, ack: isAck, teacher: isT } };
+}
+
 const editReq = (p: string, pin: string) => `_secure/edits/${p}/req-${pin}.json`;
 const editLog = (p: string, pin: string) => `_secure/edits/${p}/log-${pin}.json`;
 const sv = (v: unknown) => (v === undefined || v === null) ? "" : String(v).trim();
@@ -1386,6 +1464,7 @@ async function handle(req: Request): Promise<Response> {
         return J(req, { ok: true, stage: "done", plan: { teacher: x.teacher || null, final: x.principal || null, ack: x.ack } });
       }
       const stg = stageOf(x); if (stg === "done") return J(req, { error: "الخطة معتمدة نهائياً" }, 409);
+      if (b.expect && b.expect !== stg) return J(req, { error: "تغيّرت حالة الخطة — حدّث الصفحة" }, 409);
       if (rv && rv.status === "pending" && stg !== "teacher") return J(req, { error: "على الخطة طلب تعديل — يعتمدها المعلم بعد التعديل أولاً" }, 409);
       const ok = stg === "teacher" ? isT : isF;
       if (!ok) return J(req, { error: stg === "teacher" ? "اعتماد المعلم أولاً" : (fr === "deputy" ? "الاعتماد النهائي لوكيل الشؤون التعليمية" : "الاعتماد النهائي لمدير المدرسة") }, 403);
@@ -1403,6 +1482,42 @@ async function handle(req: Request): Promise<Response> {
       if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
       const I: any = (await sGetJSON(CAPR_IDX)) || {};
       return J(req, { items: Object.entries(I).map(([k, v]: [string, any]) => ({ prog: k.split(":")[0], pin: k.split(":")[1], ...v, stage: v.stage === "sup" || v.stage === "principal" ? "final" : v.stage })) });
+    }
+    case "my_tasks": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      if (b.as && typeof b.as === "object" && tok.r.includes("admin")) {
+        const acc = await loadAccounts(); const st = acc?.staff[String((b.as as any).u || "")];
+        if (st) return J(req, await myTasks({ t: "s", u: String((b.as as any).u), n: st.name, r: (st.roles || []).filter((x: string) => x !== "admin"), pr: st.programs || [], exp: tok.exp }));
+      }
+      return J(req, await myTasks(tok));
+    }
+    // اعتماد جماعي بتوقيع واحد: كل عنصر يمر بنفس مسار الاعتماد الفردي وشروطه
+    case "bulk_sign": {
+      if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
+      const items = (Array.isArray(b.items) ? b.items : []).slice(0, 150);
+      if (!items.length) return J(req, { error: "اختر عنصراً واحداً على الأقل" }, 400);
+      const real = tok.r.some((r) => ["teacher", "deputy", "principal"].includes(r) || r.startsWith("supervisor_"));
+      if (real && !(await mySig(tok))) return J(req, { error: "احفظ توقيعك أولاً من «✍️ توقيعي»", needSig: true }, 412);
+      const hd = new Headers({ "Content-Type": "application/json", "x-maak-token": req.headers.get("x-maak-token") || "" });
+      const og = req.headers.get("origin"); if (og) hd.set("origin", og);
+      const sub = async (body: any) => { const r = await handle(new Request(req.url, { method: "POST", headers: hd, body: JSON.stringify(body) })); let j: any = {}; try { j = await r.json(); } catch (_) { /* */ } return { ok: r.ok && !j.error, error: String(j.error || ""), j }; };
+      const res: any[] = [], capF: any[] = [], capA: any[] = [];
+      for (const it of items) {
+        const t = String(it && it.t || ""), step = String(it && it.step || ""), prog = String(it && it.prog || ""), pin = String(it && it.pin || "");
+        if (!(PROGRAMS as readonly string[]).includes(prog) || !pin) { res.push({ ...it, ok: false, error: "عنصر غير صالح" }); continue; }
+        if (t === "capr") { (step === "ack" ? capA : capF).push({ prog, pin }); continue; }
+        let r;
+        if (t === "plan") r = await sub({ action: step === "ack" ? "iep_ack" : "iep_appr", prog, pin, subj: String(it.subj || ""), expect: step === "ack" ? undefined : step });
+        else if (t === "rep") r = await sub({ action: "rep_appr", prog, pin, key: String(it.key || ""), decision: "approve" });
+        else { res.push({ ...it, ok: false, error: "نوع غير معروف" }); continue; }
+        res.push({ t, step, prog, pin, subj: it.subj, key: it.key, ok: r.ok, error: r.error });
+      }
+      for (const [L, act, step] of [[capF, "capr_final", "final"], [capA, "capr_ack", "ack"]] as [any[], string, string][]) {
+        if (!L.length) continue;
+        const r = await sub({ action: act, items: L }); const sk = new Set((r.j.skipped || []) as string[]);
+        for (const x of L) res.push({ t: "capr", step, prog: x.prog, pin: x.pin, ok: r.ok && !sk.has(x.prog + ":" + x.pin), error: r.ok ? (sk.has(x.prog + ":" + x.pin) ? "تغيّرت حالة النماذج" : "") : r.error });
+      }
+      return J(req, { ok: true, done: res.filter((x) => x.ok).length, failed: res.filter((x) => !x.ok), results: res });
     }
     case "notifs": {
       if (!tok) return J(req, { error: "غير مسجّل" }, 401);
