@@ -6,8 +6,9 @@
 <script>(function () { try { var s = JSON.parse(sessionStorage.getItem('mk_sess') || 'null'); if (!s || !s.token || (s.kind !== 'teacher' && s.kind !== 'lead')) { document.documentElement.style.visibility = 'hidden'; location.replace('login.html?tab=teacher&to=rr-schedule.html'); } } catch (e) { location.replace('login.html?tab=teacher&to=rr-schedule.html'); } })();</script>
 <script src="assets/js/maak-secure.js?v=20261229"></script>
 <script src="assets/js/roster.js"></script>
+<script src="assets/js/tt-import.js?v=20261231"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مولّد جدول غرفة المصادر | منصة مَعَاك — متوسطة مكة المكرمة</title>
+<title>مولّد جدول غرفة يسير التعليمي | منصة مَعَاك — متوسطة مكة المكرمة</title>
 <link rel="icon" type="image/png" href="mark.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="robots" content="noindex, nofollow">
@@ -64,7 +65,7 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
 </style>
 </head>
 <body>
-<div class="bar"><img src="mark.png" alt=""><h1>🗓️ مولّد جدول غرفة المصادر<small>برنامج يسير التعليمي · مَعَاك</small></h1><a href="javascript:history.back()">رجوع ←</a></div>
+<div class="bar"><img src="mark.png" alt=""><h1>🗓️ مولّد جدول غرفة يسير التعليمي<small>برنامج يسير التعليمي · مَعَاك</small></h1><a href="javascript:history.back()">رجوع ←</a></div>
 <div class="wrap" id="app"><div class="card">⏳ جارٍ التحميل…</div></div>
 <div id="toast"></div>
 <script>
@@ -90,7 +91,7 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
   function hij() { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date()); } catch (e) { return ''; } }
 
   // ---------------------------------------------------------------- البيانات
-  function defSet() { return { periods: 7, room: [1, 2, 3, 4, 5], rooms: 1, need: { arabic: 2, math: 2 }, maxGroup: 4, protect: ['القرآن الكريم', 'الدراسات الإسلامية'], noCross: true, groups: {}, classes: {}, tBlock: {} }; }
+  function defSet() { return { v: 2, periods: 7, room: [1, 2, 3, 4, 5], rooms: 1, need: { arabic: 2, math: 2 }, maxGroup: 4, protect: ['لغتي', 'رياضيات', 'القرآن الكريم', 'الدراسات الإسلامية'], prefer: ['نشاط'], groups: {}, classes: {}, tBlock: {} }; }
   async function load() {
     var r = await Promise.all([
       MAAK.json('get', { path: 'admin-yaseer-config.json' }).catch(function () { return null; }),
@@ -103,7 +104,8 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
     ST.names = (r[2] && r[2].names) || {};
     var L = window.Roster ? Roster.active(cfg) : (cfg.students || []).filter(function (s) { return s && s.pin && s.status !== 'archived' && s.status !== 'graduated' && !s.graduated; });
     ST.stu = L.map(function (s) { return { pin: String(s.pin), name: s.name || '', grade: s.grade || '', cls: clsOf(s.grade), t: asg[s.pin] || '' }; }).sort(function (a, b) { return a.t.localeCompare(b.t) || a.cls.localeCompare(b.cls) || a.name.localeCompare(b.name, 'ar'); });
-    ST.set = Object.assign(defSet(), r[3] || {});
+    ST.set = Object.assign(defSet(), r[3] || {}); ST.set.rooms = 1; // غرفة يسير وحدة: معلم واحد في كل حصة
+    if (((r[3] || {}).v || (r[3] ? 1 : 2)) < 2) { ['لغتي', 'رياضيات'].forEach(function (x) { if (ST.set.protect.indexOf(x) < 0) ST.set.protect.unshift(x); }); delete ST.set.noCross; ST.set.prefer = ST.set.prefer || ['نشاط']; ST.set.v = 2; }
     ST.res = r[4] && r[4].grid ? r[4] : null;
     autoGroups(false);
   }
@@ -112,7 +114,7 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
   function tIdx(u) { return Math.max(0, teachers().indexOf(u)) % COL.length; }
   function autoGroups(force) {
     var G = ST.set.groups, by = {};
-    ST.stu.forEach(function (s) { if (!force && G[s.pin] != null) return; var k = s.t + '|' + gradeOf(s.grade); (by[k] = by[k] || []).push(s); });
+    ST.stu.forEach(function (s) { if (!force && G[s.pin] != null) return; var k = s.t + '|' + s.cls; (by[k] = by[k] || []).push(s); }); // نفس المعلم ونفس الفصل: جدولهم واحد فيسهل إيجاد وقت مشترك
     var used = {}; ST.stu.forEach(function (s) { if (!force && G[s.pin] != null) used[s.t + '|' + G[s.pin]] = 1; });
     Object.keys(by).sort().forEach(function (k) {
       var L = by[k], t = k.split('|')[0], mx = Math.max(1, +ST.set.maxGroup || 4);
@@ -140,15 +142,16 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
     var sess = []; G.forEach(function (g, gi) { Object.keys(SES).forEach(function (k) { for (var n = 0; n < (+S.need[k] || 0); n++) sess.push({ gi: gi, k: k }); }); });
     // تقييم كل (حصة، مجموعة، مادة): -1 ممنوع، وإلا عدد الطلاب الذين يخرجون من نفس المادة
     function cell(cls, d, p) { var C = S.classes[cls]; return C && C[d] && C[d][p] || ''; }
+    function lastP(cls, d) { var C = S.classes[cls], D = C && C[d]; if (!D) return 99; var m = 0; Object.keys(D).forEach(function (p) { m = Math.max(m, +p); }); return m || 99; }
     var score = G.map(function (g) {
       var o = {}; Object.keys(SES).forEach(function (k) {
         o[k] = slots.map(function (sl) {
           var sc = 0;
           for (var i = 0; i < g.st.length; i++) {
             var c = cell(g.st[i].cls, sl.d, sl.p);
+            if (!c && sl.p > lastP(g.st[i].cls, sl.d)) return -1; // بعد نهاية دوام الفصل في هذا اليوم (مثل الحصة ٧ يوم الخميس)
             if (c && S.protect.indexOf(c) >= 0) return -1;
-            if (S.noCross && c && c !== SES[k].cls && (c === 'لغتي' || c === 'رياضيات')) return -1;
-            if (c === SES[k].cls) sc++;
+            if (c && (S.prefer || []).indexOf(c) >= 0) sc += 2;
           }
           if ((S.tBlock[g.t] || {})[sl.d + '-' + sl.p]) return -1;
           return sc;
@@ -158,7 +161,8 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
     var best = null, t0 = Date.now();
     function run(seed, maxDay) {
       var R = rng(seed), room = slots.map(function () { return 0; }), tAt = {}, sAt = {}, gDay = G.map(function () { return [0, 0, 0, 0, 0]; }), gkDay = G.map(function () { return { arabic: [0, 0, 0, 0, 0], math: [0, 0, 0, 0, 0] }; });
-      var asg = sess.map(function () { return -1; }), nodes = 0, deep = null, deepN = -1, done = false, jit = slots.map(function () { return R(); });
+      var asg = sess.map(function () { return -1; }), nodes = 0, deep = null, deepN = -1, done = false, jit = slots.map(function () { return R(); }), pulled = {};
+      function rep(s, si) { var sl = slots[si], g = G[s.gi], r = 0; g.st.forEach(function (st) { var c = cell(st.cls, sl.d, sl.p); if (c) r += ((pulled[st.pin] || {})[c] || 0); }); return r; }
       function ok(s, si) {
         var sl = slots[si], g = G[s.gi];
         if (score[s.gi][s.k][si] < 0 || room[si] >= S.rooms) return false;
@@ -170,7 +174,7 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
       function set(s, si, on) {
         var sl = slots[si], g = G[s.gi], v = on ? 1 : -1;
         room[si] += v; (tAt[g.t] = tAt[g.t] || {})[si] = on; gDay[s.gi][sl.d] += v; gkDay[s.gi][s.k][sl.d] += v;
-        g.st.forEach(function (st) { (sAt[st.pin] = sAt[st.pin] || {})[si] = on; });
+        g.st.forEach(function (st) { (sAt[st.pin] = sAt[st.pin] || {})[si] = on; var c = cell(st.cls, sl.d, sl.p); if (c) { var P = pulled[st.pin] = pulled[st.pin] || {}; P[c] = (P[c] || 0) + v; } });
       }
       function dfs(n) {
         if (done || ++nodes > 12000) return;
@@ -184,11 +188,11 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
         }
         if (!dom.length) return;
         var s = sess[pick];
-        dom.sort(function (a, b) { return (score[s.gi][s.k][b] + jit[b] * 0.9) - (score[s.gi][s.k][a] + jit[a] * 0.9); });
+        dom.sort(function (a, b) { return (score[s.gi][s.k][b] - 1.5 * rep(s, b) + jit[b] * 0.9) - (score[s.gi][s.k][a] - 1.5 * rep(s, a) + jit[a] * 0.9); });
         for (var q = 0; q < dom.length && !done; q++) { asg[pick] = dom[q]; set(s, dom[q], true); dfs(n + 1); if (done) return; set(s, dom[q], false); asg[pick] = -1; }
       }
       dfs(0);
-      var A = done ? asg : deep, sc = 0, cnt = 0; A.forEach(function (si, j) { if (si >= 0) { cnt++; sc += score[sess[j].gi][sess[j].k][si]; } });
+      var A = done ? asg : deep, sc = 0, cnt = 0, P2 = {}; A.forEach(function (si, j) { if (si >= 0) { cnt++; sc += score[sess[j].gi][sess[j].k][si]; G[sess[j].gi].st.forEach(function (st) { var c = cell(st.cls, slots[si].d, slots[si].p); if (c) { var q = P2[st.pin] = P2[st.pin] || {}; if (q[c]) sc -= 1.5 * q[c]; q[c] = (q[c] || 0) + 1; } }); } });
       return { a: A, n: cnt, sc: sc, maxDay: maxDay };
     }
     for (var md = 1; md <= 2; md++) {
@@ -196,18 +200,19 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
       if (best && best.n === sess.length) break;
     }
     // الناتج
-    var grid = {}, miss = [], match = 0, pulls = 0;
+    var grid = {}, miss = [], match = 0, pulls = 0, rp = {};
     DAYS.forEach(function (d) { grid[d] = {}; });
     best.a.forEach(function (si, j) {
       var s = sess[j], g = G[s.gi];
       if (si < 0) { miss.push({ g: g, k: s.k, why: whyMiss(s, g) }); return; }
       var sl = slots[si], c = grid[DAYS[sl.d]][sl.p] = grid[DAYS[sl.d]][sl.p] || [];
-      c.push({ t: g.t, gid: g.id, g: g.g, k: s.k, st: g.st.map(function (x) { var from = cell(x.cls, sl.d, sl.p); pulls++; if (from === SES[s.k].cls) match++; return { pin: x.pin, name: x.name, cls: x.cls, from: from }; }) });
+      c.push({ t: g.t, gid: g.id, g: g.g, k: s.k, st: g.st.map(function (x) { var from = cell(x.cls, sl.d, sl.p); pulls++; var q = rp[x.pin] = rp[x.pin] || {}; if (from) { if (q[from]) match++; q[from] = 1; } return { pin: x.pin, name: x.name, cls: x.cls, from: from }; }) });
     });
     function whyMiss(s, g) {
       var all = slots.map(function (_, si) { return score[s.gi][s.k][si]; }), free = all.filter(function (v) { return v >= 0; }).length;
-      if (!free) return (S.tBlock[g.t] && Object.keys(S.tBlock[g.t]).length ? 'أوقات المعلم المحجوبة أو ' : '') + 'المواد المحمية في جداول فصول طلاب المجموعة تغطي كل حصص غرفة المصادر';
-      return 'الحصص المتاحة امتلأت (قاعة واحدة) — زِد حصص غرفة المصادر أو عدد القاعات أو قلّل الحصص المطلوبة';
+      if (!free) return (S.tBlock[g.t] && Object.keys(S.tBlock[g.t]).length ? 'أوقات المعلم المحجوبة أو ' : '') + 'المواد المحمية في جداول فصول طلاب المجموعة تغطي كل حصص غرفة يسير';
+      if (sess.length > slots.length * S.rooms) return 'الحصص المطلوبة (' + AR(sess.length) + ') أكثر من المتاح (' + AR(slots.length * S.rooms) + ' حصة في الغرفة) — زِد حصص الغرفة في اليوم، أو قلّل حصص كل مجموعة، أو اجمع طلاب أكثر في المجموعة';
+      return 'ما لقيت وقت مشترك بدون تعارض — جرّب زيادة حصص الغرفة في اليوم، أو قسّم المجموعة';
     }
     return { grid: grid, miss: miss, total: sess.length, placed: best.n, match: match, pulls: pulls, relaxed: best.maxDay > 1, at: new Date().toISOString(), by: (SESS.user && SESS.user.name) || '', periods: S.room.slice() };
   }
@@ -221,19 +226,19 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
     var h = steps(), S = ST.set;
     if (!CAN) h += '<div class="warn noprint">👁️ صلاحيتك اطلاع على الجدول. التعديل والتوليد لمشرف برنامج يسير.</div>';
     if (ST.step === 1) {
-      h += '<div class="card pane"><h2>⚙️ إعدادات غرفة المصادر</h2><p class="hint">حدّد الحصص اللي تشتغل فيها غرفة المصادر، وكم حصة يحتاجها كل طالب في الأسبوع. المولّد يوزّع الحصص بدون أي تعارض.</p>' +
-        '<div class="row"><label>عدد حصص اليوم الدراسي</label><input type="number" min="5" max="8" data-k="periods" value="' + S.periods + '"><label>عدد القاعات</label><input type="number" min="1" max="3" data-k="rooms" value="' + S.rooms + '"><label>أقصى عدد طلاب في المجموعة</label><input type="number" min="1" max="8" data-k="maxGroup" value="' + S.maxGroup + '"></div>' +
-        '<div class="row"><label>حصص غرفة المصادر:</label><div class="chips">' + Array.from({ length: S.periods }, function (_, i) { var p = i + 1; return '<label><input type="checkbox" data-room="' + p + '"' + (S.room.indexOf(p) >= 0 ? ' checked' : '') + '>الحصة ' + AR(p) + '</label>'; }).join('') + '</div></div>' +
+      h += '<div class="card pane"><h2>⚙️ إعدادات غرفة يسير</h2><p class="hint">الغرفة وحدة، فيها معلم واحد في كل حصة. حدّد الحصص اللي تشتغل فيها غرفة يسير، وكم حصة يحتاجها كل طالب في الأسبوع. المولّد يوزّع الحصص بدون أي تعارض.</p>' +
+        '<div class="row"><label>عدد حصص اليوم الدراسي</label><input type="number" min="5" max="8" data-k="periods" value="' + S.periods + '"><label>أقصى عدد طلاب في المجموعة</label><input type="number" min="1" max="8" data-k="maxGroup" value="' + S.maxGroup + '"></div>' +
+        '<div class="row"><label>حصص غرفة يسير:</label><div class="chips">' + Array.from({ length: S.periods }, function (_, i) { var p = i + 1; return '<label><input type="checkbox" data-room="' + p + '"' + (S.room.indexOf(p) >= 0 ? ' checked' : '') + '>الحصة ' + AR(p) + '</label>'; }).join('') + '</div></div>' +
         '<div class="row"><label>حصص لغتي أسبوعياً لكل مجموعة</label><input type="number" min="0" max="5" data-need="arabic" value="' + S.need.arabic + '"><label>حصص الرياضيات</label><input type="number" min="0" max="5" data-need="math" value="' + S.need.math + '"></div>' +
-        '<div class="row"><label>مواد لا يُسحب منها الطالب أبداً:</label><div class="chips red">' + SUBJ.filter(function (x) { return x !== 'لغتي' && x !== 'رياضيات'; }).map(function (x) { return '<label><input type="checkbox" data-prot="' + E(x) + '"' + (S.protect.indexOf(x) >= 0 ? ' checked' : '') + '>' + E(x) + '</label>'; }).join('') + '</div></div>' +
-        '<div class="row"><label><input type="checkbox" data-k="noCross"' + (S.noCross ? ' checked' : '') + '> ما يخرج الطالب من حصة لغتي لدرس رياضيات (ولا العكس)</label></div>' +
-        '<div class="good">💡 الأفضل تربوياً: الطالب يخرج لغرفة المصادر في نفس وقت المادة في فصله (حصة لغتي ← لغتي). المولّد يحاول هذا أولاً.</div>' +
+        '<div class="row"><label>مواد لا يُسحب منها الطالب أبداً:</label><div class="chips red">' + SUBJ.map(function (x) { return '<label><input type="checkbox" data-prot="' + E(x) + '"' + (S.protect.indexOf(x) >= 0 ? ' checked' : '') + '>' + E(x) + '</label>'; }).join('') + '</div></div>' +
+        '<div class="row"><label>مواد يُفضّل السحب منها:</label><div class="chips">' + SUBJ.filter(function (x) { return S.protect.indexOf(x) < 0; }).map(function (x) { return '<label><input type="checkbox" data-pref="' + E(x) + '"' + ((S.prefer || []).indexOf(x) >= 0 ? ' checked' : '') + '>' + E(x) + '</label>'; }).join('') + '</div></div>' +
+        '<div class="good">💡 الطالب ما يخرج من المواد المحمية (لغتي والرياضيات وغيرها). ويتوزع خروجه على باقي المواد، بحيث ما يتكرر غيابه عن نفس المادة قدر الإمكان.</div>' +
         '<div class="row ed"><button class="btn" data-act="next">التالي: الطلاب والمجموعات ←</button></div></div>';
     }
     if (ST.step === 2) {
       var G = groupsList(), T = teachers(), un = ST.stu.filter(function (s) { return !s.t; });
-      h += '<div class="card pane"><h2>👥 الطلاب والمجموعات</h2><p class="hint">الطلاب مأخوذين من قائمة يسير وإسناد المعلمين. كل مجموعة تدرس مع بعض في نفس الحصة. غيّر المجموعة من القائمة إذا حبيت.</p>' +
-        '<div class="row ed"><button class="btn o" data-act="regroup">🔄 توزيع تلقائي (نفس المعلم والصف)</button></div>' +
+      h += '<div class="card pane"><h2>👥 الطلاب والمجموعات</h2><p class="hint">الطلاب مأخوذين من قائمة يسير وإسناد المعلمين. كل مجموعة تدرس مع بعض في نفس الحصة. الأفضل تكون المجموعة من نفس الفصل، لأن جدولهم واحد فيسهل إيجاد وقت ما فيه مادة محمية.</p>' +
+        '<div class="row ed"><button class="btn o" data-act="regroup">🔄 توزيع تلقائي (نفس المعلم والفصل)</button></div>' +
         (un.length ? '<div class="warn">⚠️ ' + AR(un.length) + ' طالب بدون معلم مُسند — ما راح يدخلون الجدول: ' + un.map(function (s) { return E(s.name); }).join('، ') + '</div>' : '') +
         T.map(function (t) {
           var L = ST.stu.filter(function (s) { return s.t === t; }), i = tIdx(t);
@@ -244,18 +249,19 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
     if (ST.step === 3) {
       var CL = []; ST.stu.forEach(function (s) { if (s.t && CL.indexOf(s.cls) < 0) CL.push(s.cls); }); CL.sort();
       h += '<div class="card pane"><h2>🏫 جداول الفصول</h2><p class="hint">أدخل جدول كل فصل فيه طلاب من يسير (أو الصق الجدول من Excel أو نور: كل سطر يوم، والحصص مفصولة بـ Tab). الخانة الفاضية = ما فيه قيد.</p>' +
-        '<div class="lgd"><span><i style="background:#ECFDF3;border:1px solid #86EFAC"></i>لغتي / رياضيات (وقت مثالي للسحب)</span><span><i style="background:#FEF2F2;border:1px solid #FCA5A5"></i>مادة محمية (ما يُسحب منها)</span></div>' +
+        '<div class="ed" style="border:2px dashed #C9B8E6;border-radius:16px;padding:14px;margin:6px 0 14px;background:#FBF8FF"><b>📥 استيراد الجدول العام للمدرسة</b><div class="hint" style="margin:4px 0 8px">ارفع ملف PDF «جدول المعلمين» من برنامج الجدول الذكي مرة وحدة، والمنصة تطلع منه جدول كل فصل تلقائياً.</div><label class="btn o" style="display:inline-block">📄 اختيار ملف الجدول (PDF)<input type="file" accept="application/pdf,.pdf" data-imp hidden></label><div id="impres"></div></div>' +
+        '<div class="lgd"><span><i style="background:#ECFDF3;border:1px solid #86EFAC"></i>مادة يُفضّل السحب منها</span><span><i style="background:#FEF2F2;border:1px solid #FCA5A5"></i>مادة محمية (ما يُسحب منها)</span></div>' +
         CL.map(function (c) {
           var C = ST.set.classes[c] || {}, n = ST.stu.filter(function (s) { return s.cls === c && s.t; }), filled = 0;
           DAYS.forEach(function (_, d) { for (var p = 1; p <= ST.set.periods; p++) if (C[d] && C[d][p]) filled++; });
           return '<div class="cls-h"><b>🏫 ' + E(clsName(c)) + '</b><small>' + n.map(function (s) { return E(s.name.split(' ')[0]); }).join('، ') + ' · ' + (filled ? AR(filled) + ' خانة مُدخلة' : '<span style="color:#B45309">لم يُدخل جدوله</span>') + '</small>' + (CAN ? '<button class="btn o ed" style="padding:5px 10px;font-size:.8rem" data-paste="' + c + '">📋 لصق من Excel</button>' : '') + '</div>' +
             '<div class="ed" data-pbox="' + c + '" hidden><textarea class="paste" data-ptxt="' + c + '" placeholder="الصق هنا: ٥ أسطر (الأحد ← الخميس)، وفي كل سطر أسماء المواد بالترتيب"></textarea><button class="btn" style="margin:6px 0" data-pgo="' + c + '">تطبيق</button></div>' +
             '<div class="scroll"><table class="tb grid"><tr><th>اليوم</th>' + Array.from({ length: ST.set.periods }, function (_, i) { return '<th>' + AR(i + 1) + '</th>'; }).join('') + '</tr>' +
-            DAYS.map(function (dn, d) { return '<tr><td class="d">' + dn + '</td>' + Array.from({ length: ST.set.periods }, function (_, i) { var p = i + 1, v = (C[d] && C[d][p]) || '', cl = v === 'لغتي' || v === 'رياضيات' ? 'same' : ST.set.protect.indexOf(v) >= 0 ? 'prot' : ''; return '<td><select class="' + cl + '" data-cell="' + c + '|' + d + '|' + p + '"' + (CAN ? '' : ' disabled') + '><option value="">—</option>' + SUBJ.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + E(x) + '</option>'; }).join('') + (v && SUBJ.indexOf(v) < 0 ? '<option selected>' + E(v) + '</option>' : '') + '</select></td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
+            DAYS.map(function (dn, d) { return '<tr><td class="d">' + dn + '</td>' + Array.from({ length: ST.set.periods }, function (_, i) { var p = i + 1, v = (C[d] && C[d][p]) || '', cl = ST.set.protect.indexOf(v) >= 0 ? 'prot' : (ST.set.prefer || []).indexOf(v) >= 0 ? 'same' : ''; return '<td><select class="' + cl + '" data-cell="' + c + '|' + d + '|' + p + '"' + (CAN ? '' : ' disabled') + '><option value="">—</option>' + SUBJ.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + E(x) + '</option>'; }).join('') + (v && SUBJ.indexOf(v) < 0 ? '<option selected>' + E(v) + '</option>' : '') + '</select></td>'; }).join('') + '</tr>'; }).join('') + '</table></div>';
         }).join('') + '<div class="row ed" style="margin-top:12px"><button class="btn" data-act="next">التالي: أوقات المعلمين ←</button></div></div>';
     }
     if (ST.step === 4) {
-      h += '<div class="card pane"><h2>⏰ أوقات المعلمين</h2><p class="hint">اضغط على الحصة اللي المعلم مشغول فيها (حصص أخرى، إشراف، انتظار…) عشان ما ينحط فيها درس. الحصص الرمادية خارج وقت غرفة المصادر.</p>' +
+      h += '<div class="card pane"><h2>⏰ أوقات المعلمين</h2><p class="hint">اضغط على الحصة اللي المعلم مشغول فيها (حصص أخرى، إشراف، انتظار…) عشان ما ينحط فيها درس. الحصص الرمادية خارج وقت غرفة يسير.</p>' +
         teachers().map(function (t) {
           var B = ST.set.tBlock[t] || {}, i = tIdx(t);
           return '<div class="cls-h"><b style="color:' + COL[i] + '">👨‍🏫 ' + E(tName(t)) + '</b><small>' + AR(Object.keys(B).length) + ' حصة محجوبة</small></div><div class="scroll"><table class="tb tg"><tr><th>اليوم</th>' + Array.from({ length: ST.set.periods }, function (_, k) { return '<th>' + AR(k + 1) + '</th>'; }).join('') + '</tr>' +
@@ -268,25 +274,33 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
   function resultHTML() {
     var R = ST.res;
     if (!R) return '<div class="card pane print">' + (CAN ? '<div class="good">جهّز الخطوات ١–٤ ثم اضغط «⚡ ابنِ الجدول».</div><button class="btn big" data-act="build">⚡ ابنِ الجدول</button>' : '<div class="warn">لم يُولَّد جدول بعد.</div>') + '</div>';
-    var per = R.periods || ST.set.room, pct = R.pulls ? Math.round(R.match * 100 / R.pulls) : 0;
-    var h = '<div class="card pane print"><div class="ph"><span>المملكة العربية السعودية — وزارة التعليم<br>متوسطة مكة المكرمة — برنامج يسير التعليمي</span><span style="font-size:15px">جدول غرفة المصادر</span><span>' + E(hij()) + '</span></div>' +
-      '<h2 class="noprint">🗓️ جدول غرفة المصادر</h2>' +
-      '<div class="stat noprint"><div><small>الحصص الموزّعة</small><b style="color:' + (R.placed === R.total ? 'var(--ok)' : 'var(--w)') + '">' + AR(R.placed) + ' / ' + AR(R.total) + '</b></div><div><small>التعارضات</small><b style="color:var(--ok)">٠</b></div><div><small>يخرج من نفس المادة</small><b>' + AR(pct) + '٪</b></div><div><small>المجموعات</small><b>' + AR(groupsList().length) + '</b></div></div>' +
+    var per = R.periods || ST.set.room, core = 0; DAYS.forEach(function (dn) { Object.keys(R.grid[dn] || {}).forEach(function (p) { (R.grid[dn][p] || []).forEach(function (x) { x.st.forEach(function (q) { if (q.from === 'لغتي' || q.from === 'رياضيات') core++; }); }); }); });
+    var h = '<div class="card pane print"><div class="ph"><span>المملكة العربية السعودية — وزارة التعليم<br>متوسطة مكة المكرمة — برنامج يسير التعليمي</span><span style="font-size:15px">جدول غرفة يسير التعليمي</span><span>' + E(hij()) + '</span></div>' +
+      '<h2 class="noprint">🗓️ جدول غرفة يسير التعليمي</h2>' +
+      '<div class="stat noprint"><div><small>الحصص الموزّعة</small><b style="color:' + (R.placed === R.total ? 'var(--ok)' : 'var(--w)') + '">' + AR(R.placed) + ' / ' + AR(R.total) + '</b></div><div><small>التعارضات</small><b style="color:var(--ok)">٠</b></div><div><small>خروج من لغتي/الرياضيات</small><b style="color:' + (core ? 'var(--w)' : 'var(--ok)') + '">' + AR(core) + '</b></div><div><small>المجموعات</small><b>' + AR(groupsList().length) + '</b></div></div>' +
       (R.placed === R.total ? '<div class="good noprint">✅ كل المجموعات أخذت حصصها كاملة بدون أي تعارض' + (R.relaxed ? ' (بعض المجموعات عندها حصتين في نفس اليوم)' : '') + '.</div>' : '<div class="warn noprint">⚠️ ما انوزعت ' + AR(R.total - R.placed) + ' حصة:<br>' + R.miss.map(function (m) { return '• ' + E(tName(m.g.t)) + ' — مجموعة ' + LET[m.g.g] + ' (' + E(SES[m.k].n) + '): ' + E(m.why); }).join('<br>') + '</div>') +
       '<div class="lgd">' + teachers().map(function (t) { var i = tIdx(t); return '<span><i style="background:' + BG[i] + ';border:1px solid ' + COL[i] + '"></i>' + E(tName(t)) + '</span>'; }).join('') + '</div>' +
       '<div class="scroll"><table class="tb res"><tr><th>اليوم</th>' + per.map(function (p) { return '<th>الحصة ' + AR(p) + '</th>'; }).join('') + '</tr>' +
       DAYS.map(function (dn) { return '<tr><td class="d">' + dn + '</td>' + per.map(function (p) { var L = (R.grid[dn] || {})[p] || []; if (!L.length) return '<td class="s na">—</td>'; return '<td class="s">' + L.map(function (x) { var i = tIdx(x.t); return '<div style="background:' + BG[i] + ';border-radius:8px;padding:4px;margin:2px 0"><b style="color:' + COL[i] + '">' + E(SES[x.k].n) + ' · ' + E(tName(x.t).split(' ').slice(0, 2).join(' ')) + '</b><small>' + x.st.map(function (s) { return E(s.name.split(' ').slice(0, 2).join(' ')); }).join('، ') + '</small></div>'; }).join('') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>' +
+      '<h2 style="margin-top:16px">👨‍🏫 جدول كل معلم في يسير</h2>' + byTeacher(R, per) +
       '<h2 style="margin-top:16px">🏫 لمعلمي الفصول: متى يخرج طلابكم</h2>' + byClass(R) +
       '<div style="font-size:.78rem;color:var(--mut);margin-top:8px">وُلّد ' + E(R.by ? 'بواسطة ' + R.by + ' · ' : '') + E(hijOf(R.at)) + (R.approvedAt ? ' · ✅ اعتُمد جدولاً رسمياً ليسير' : '') + '</div>' +
       '<div class="row noprint" style="margin-top:12px"><button class="btn o" data-act="print">🖨️ طباعة</button>' + (CAN ? '<button class="btn o" data-act="build">🔄 جرّب توزيعاً آخر</button><button class="btn g" data-act="approve">✅ اعتماده جدولاً رسمياً ليسير</button>' : '') + '</div></div>';
     return h;
   }
   function hijOf(iso) { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function byTeacher(R, per) {
+    return teachers().map(function (t) {
+      var i = tIdx(t), n = 0;
+      var rows = DAYS.map(function (dn) { return '<tr><td class="d">' + dn + '</td>' + per.map(function (p) { var x = ((R.grid[dn] || {})[p] || []).filter(function (q) { return q.t === t; })[0]; if (!x) return '<td class="s na">—</td>'; n++; return '<td class="s" style="background:' + BG[i] + '"><b style="color:' + COL[i] + '">' + E(SES[x.k].n) + ' · مجموعة ' + LET[x.g] + '</b><small>' + x.st.map(function (q) { return E(q.name.split(' ').slice(0, 2).join(' ')); }).join('، ') + '</small></td>'; }).join('') + '</tr>'; }).join('');
+      return '<div class="cls-h"><b style="color:' + COL[i] + '">' + E(tName(t)) + '</b><small>' + AR(n) + ' حصة أسبوعياً</small></div><div class="scroll"><table class="tb res"><tr><th>اليوم</th>' + per.map(function (p) { return '<th>الحصة ' + AR(p) + '</th>'; }).join('') + '</tr>' + rows + '</table></div>';
+    }).join('');
+  }
   function byClass(R) {
     var M = {};
     DAYS.forEach(function (dn) { Object.keys(R.grid[dn] || {}).forEach(function (p) { (R.grid[dn][p] || []).forEach(function (x) { x.st.forEach(function (s) { (M[s.cls] = M[s.cls] || []).push({ d: dn, p: p, name: s.name, k: x.k, from: s.from }); }); }); }); });
     var ks = Object.keys(M).sort(); if (!ks.length) return '<div class="hint">—</div>';
-    return '<div class="scroll"><table class="tb"><tr><th>الفصل</th><th>الطالب</th><th>اليوم</th><th>الحصة</th><th>يدرس في غرفة المصادر</th><th>يخرج من حصة</th></tr>' + ks.map(function (c) { return M[c].map(function (x, i) { return '<tr>' + (i ? '' : '<td rowspan="' + M[c].length + '" class="d">' + E(clsName(c)) + '</td>') + '<td>' + E(x.name) + '</td><td>' + x.d + '</td><td>' + AR(x.p) + '</td><td>' + E(SES[x.k].n) + '</td><td>' + (x.from ? E(x.from) + (x.from === SES[x.k].cls ? ' ✓' : '') : '—') + '</td></tr>'; }).join(''); }).join('') + '</table></div>';
+    return '<div class="scroll"><table class="tb"><tr><th>الفصل</th><th>الطالب</th><th>اليوم</th><th>الحصة</th><th>يدرس في غرفة يسير</th><th>يخرج من حصة</th></tr>' + ks.map(function (c) { return M[c].map(function (x, i) { return '<tr>' + (i ? '' : '<td rowspan="' + M[c].length + '" class="d">' + E(clsName(c)) + '</td>') + '<td>' + E(x.name) + '</td><td>' + x.d + '</td><td>' + AR(x.p) + '</td><td>' + E(SES[x.k].n) + '</td><td>' + (x.from ? E(x.from) + (x.from === SES[x.k].cls ? ' ✓' : '') : '—') + '</td></tr>'; }).join(''); }).join('') + '</table></div>';
   }
 
   // ---------------------------------------------------------------- الأحداث
@@ -314,9 +328,34 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
     if (ds.k) { S[ds.k] = t.type === 'checkbox' ? t.checked : Math.max(+t.min || 0, Math.min(+t.max || 99, +t.value || 0)); if (ds.k === 'periods') S.room = S.room.filter(function (p) { return p <= S.periods; }); ST.dirty = true; render(); }
     if (ds.room) { var p = +ds.room; S.room = t.checked ? S.room.concat(p).sort(function (a, b) { return a - b; }) : S.room.filter(function (x) { return x !== p; }); ST.dirty = true; }
     if (ds.need) { S.need[ds.need] = Math.max(0, Math.min(5, +t.value || 0)); ST.dirty = true; }
-    if (ds.prot) { var v = ds.prot; S.protect = t.checked ? S.protect.concat(v) : S.protect.filter(function (x) { return x !== v; }); ST.dirty = true; }
+    if (ds.prot) { var v = ds.prot; S.protect = t.checked ? S.protect.concat(v) : S.protect.filter(function (x) { return x !== v; }); S.prefer = (S.prefer || []).filter(function (x) { return S.protect.indexOf(x) < 0; }); ST.dirty = true; render(); }
+    if (ds.pref) { var w = ds.pref; S.prefer = t.checked ? (S.prefer || []).concat(w) : (S.prefer || []).filter(function (x) { return x !== w; }); ST.dirty = true; }
     if (ds.grp) { S.groups[ds.grp] = +t.value; ST.dirty = true; }
-    if (ds.cell) { var q = ds.cell.split('|'), C = S.classes[q[0]] = S.classes[q[0]] || {}; C[q[1]] = C[q[1]] || {}; if (t.value) C[q[1]][q[2]] = t.value; else delete C[q[1]][q[2]]; t.className = t.value === 'لغتي' || t.value === 'رياضيات' ? 'same' : S.protect.indexOf(t.value) >= 0 ? 'prot' : ''; ST.dirty = true; }
+    if (ds.cell) { var q = ds.cell.split('|'), C = S.classes[q[0]] = S.classes[q[0]] || {}; C[q[1]] = C[q[1]] || {}; if (t.value) C[q[1]][q[2]] = t.value; else delete C[q[1]][q[2]]; t.className = S.protect.indexOf(t.value) >= 0 ? 'prot' : (S.prefer || []).indexOf(t.value) >= 0 ? 'same' : ''; ST.dirty = true; }
+  });
+  var IMP = null;
+  document.addEventListener('change', async function (e) {
+    if (!e.target.matches('[data-imp]') || !e.target.files[0]) return;
+    var box = $('#impres'); box.innerHTML = '<div class="hint" style="margin-top:8px">⏳ جارٍ قراءة الجدول…</div>';
+    try {
+      if (!window.TTImport) throw new Error('أداة القراءة غير محمّلة — حدّث الصفحة');
+      IMP = await TTImport.readSchoolPdf(e.target.files[0]);
+      var need = []; ST.stu.forEach(function (x) { if (x.t && need.indexOf(x.cls) < 0) need.push(x.cls); }); need.sort();
+      var got = need.filter(function (c) { return IMP.classes[c]; }), miss = need.filter(function (c) { return !IMP.classes[c]; });
+      if (!IMP.stats.length) throw new Error('ما قدرت أقرأ أي فصل من الملف. تأكد إنه «جدول المعلمين» من الجدول الذكي.');
+      box.innerHTML = '<div class="good" style="margin-top:10px">✅ قريت ' + AR(IMP.stats.length) + ' فصل (' + AR(IMP.cells) + ' حصة) بدون تعارض.</div>' +
+        '<div class="hint">فصول طلاب يسير: ' + got.map(function (c) { var n = IMP.stats.filter(function (x) { return x.cls === c; })[0].n; return '<b>' + E(clsName(c)) + '</b> (' + AR(n) + ' حصة)'; }).join('، ') + '</div>' +
+        (miss.length ? '<div class="warn">⚠️ ما لقيت في الملف: ' + miss.map(function (c) { return E(clsName(c)); }).join('، ') + ' — تأكد من فصل الطالب في بياناته، أو أدخل جدوله يدوياً تحت.</div>' : '') +
+        '<button class="btn g" data-impgo>✅ اعتماد الجداول المقروءة</button>';
+    } catch (er) { box.innerHTML = '<div class="warn" style="margin-top:8px">⚠️ ' + E(er.message) + '</div>'; }
+    e.target.value = '';
+  });
+  document.addEventListener('click', async function (e) {
+    if (!e.target.matches('[data-impgo]') || !IMP) return;
+    Object.keys(IMP.classes).forEach(function (c) { ST.set.classes[c] = IMP.classes[c]; });
+    var mx = 0; Object.keys(IMP.classes).forEach(function (c) { Object.keys(IMP.classes[c]).forEach(function (d) { Object.keys(IMP.classes[c][d]).forEach(function (p) { mx = Math.max(mx, +p); }); }); });
+    if (mx && mx !== ST.set.periods) ST.set.periods = mx;
+    ST.set.importedAt = new Date().toISOString(); ST.dirty = true; await save(true); IMP = null; render(); toast('✅ اعتُمدت جداول الفصول من الجدول العام');
   });
   function norm(x) {
     x = String(x || '').trim(); if (!x) return '';
@@ -334,7 +373,8 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
   async function approve(b) {
     var R = ST.res; if (!R) return;
     if (R.placed < R.total && !confirm('الجدول ناقص ' + AR(R.total - R.placed) + ' حصة. تعتمده كذا؟')) return;
-    if (!confirm('اعتماد هذا الجدول جدولاً رسمياً لغرفة المصادر (يسير)؟\nيستبدل الجدول الحالي في صفحات المعلمين والقيادات، وتُحفظ نسخة من الجدول القديم.')) return;
+    var late = (R.periods || []).filter(function (p) { return p > 5; }); if (late.length && !confirm('تنبيه: صفحات جدول يسير الحالية تعرض ٥ حصص بس، والجدول هذا فيه الحصة ' + late.map(AR).join(' و') + '.\nحصصها تنحفظ لكن ما تظهر في «جدولي» لين نوسّع العرض. تكمل؟')) return;
+    if (!confirm('اعتماد هذا الجدول جدولاً رسمياً لغرفة يسير التعليمي؟\nيستبدل الجدول الحالي في صفحات المعلمين والقيادات، وتُحفظ نسخة من الجدول القديم.')) return;
     b.disabled = true;
     try {
       var old = await MAAK.json('db', { method: 'GET', table: 'teacher_portfolios', query: 'teacher_key=eq.yaseer_timetable_main&select=data' }).catch(function () { return null; });
