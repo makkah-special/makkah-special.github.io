@@ -435,8 +435,8 @@ async function logEvent(req: Request, e: Record<string, unknown>) {
 }
 
 // ------------------------------------------------------------------ الحسابات
-type Staff = { name: string; roles: string[]; programs: string[]; portfolioKeys?: string[]; phone?: string; salt: string; hash: string; mustChange?: boolean; disabled?: boolean; changedAt?: number; ver?: number };
-type Accounts = { version: number; staff: Record<string, Staff>; parents: Record<string, { program: string; key: string }>; updatedAt?: string };
+type Staff = { name: string; roles: string[]; programs: string[]; portfolioKeys?: string[]; phone?: string; waAt?: string; salt: string; hash: string; mustChange?: boolean; disabled?: boolean; changedAt?: number; ver?: number };
+type Accounts = { version: number; staff: Record<string, Staff>; parents: Record<string, { program: string; key: string; waAt?: string }>; updatedAt?: string };
 let accCache: { at: number; data: Accounts | null } = { at: 0, data: null };
 async function loadAccounts(force = false): Promise<Accounts | null> {
   if (!force && accCache.data && Date.now() - accCache.at < 20000) return accCache.data;
@@ -891,9 +891,10 @@ async function handle(req: Request): Promise<Response> {
     case "accounts_list": {
       if (!tok || !has(tok, "admin", "supervisor_dumaj", "supervisor_yaseer")) return J(req, { error: "غير مصرح" }, 403);
       const acc = await loadAccounts(true); if (!acc) return J(req, { error: "لم يتم الإعداد" }, 404);
-      const staff = Object.entries(acc.staff).map(([u, s]) => ({ username: u, name: s.name, roles: s.roles, programs: s.programs, portfolioKeys: s.portfolioKeys || [], mustChange: !!s.mustChange, disabled: !!s.disabled, phone: tok.r.includes("admin") ? (s.phone || "") : undefined }));
+      const staff = Object.entries(acc.staff).map(([u, s]) => ({ username: u, name: s.name, roles: s.roles, programs: s.programs, portfolioKeys: s.portfolioKeys || [], mustChange: !!s.mustChange, disabled: !!s.disabled, phone: tok.r.includes("admin") ? (s.phone || "") : undefined, waAt: tok.r.includes("admin") ? (s.waAt || "") : undefined }));
       const counts: Record<string, number> = { dumaj: 0, yaseer: 0 }; Object.values(acc.parents).forEach((p) => counts[p.program] = (counts[p.program] || 0) + 1);
-      return J(req, { staff, parentCodes: counts });
+      const parentWa: Record<string, string> = {}; if (tok.r.includes("admin")) Object.values(acc.parents).forEach((p) => { if (p.waAt) parentWa[p.program + ":" + p.key] = p.waAt; });
+      return J(req, { staff, parentCodes: counts, parentWa });
     }
     // «نسيت بيانات الدخول؟» من صفحة الدخول: طلب يصل لمدير المنصة (بدون دخول، بحد للمحاولات)
     case "help_request": {
@@ -950,7 +951,7 @@ async function handle(req: Request): Promise<Response> {
         if (typeof x.phone === "string") { const ph = normPhone(x.phone); if (ph) rec.phone = ph; else delete rec.phone; }
         if (cur && (JSON.stringify(cur.roles) !== JSON.stringify(rec.roles) || JSON.stringify(cur.programs || []) !== JSON.stringify(rec.programs) || (!!cur.disabled) !== (!!rec.disabled))) rec.ver = (rec.ver || 0) + 1;
         let temp: string | undefined;
-        if (!cur || x.resetPassword) { temp = tempPassword(); rec.salt = rand(16); rec.hash = await pbkdf2(temp, rec.salt); rec.mustChange = true; rec.changedAt = now(); rec.ver = (rec.ver || 0) + 1; }
+        if (!cur || x.resetPassword) { temp = tempPassword(); rec.salt = rand(16); rec.hash = await pbkdf2(temp, rec.salt); rec.mustChange = true; delete rec.waAt; rec.changedAt = now(); rec.ver = (rec.ver || 0) + 1; }
         acc.staff[u] = rec; out.push({ username: u, name: rec.name, roles: rec.roles, tempPassword: temp, existed: !!cur });
       }
       await saveAccounts(acc);
@@ -1493,6 +1494,16 @@ async function handle(req: Request): Promise<Response> {
       if (!tok || tok.t !== "s") return J(req, { error: "غير مصرح" }, 401);
       const I: any = (await sGetJSON(CAPR_IDX)) || {};
       return J(req, { items: Object.entries(I).map(([k, v]: [string, any]) => ({ prog: k.split(":")[0], pin: k.split(":")[1], ...v, stage: v.stage === "sup" || v.stage === "principal" ? "final" : v.stage })) });
+    }
+    // علامة «✅ أُرسل واتساب» بعد فتح رسالة بيانات الدخول (تُمسح تلقائياً عند إصدار كلمة/رمز جديد)
+    case "wa_mark": {
+      if (!tok || tok.t !== "s" || !tok.r.includes("admin")) return J(req, { error: "للدعم الفني فقط" }, 403);
+      const acc = await loadAccounts(true); if (!acc) return J(req, { error: "لم يتم الإعداد" }, 404);
+      const at = b.clear ? "" : new Date().toISOString(); let hit = 0;
+      if (b.kind === "parent") { const pr = String(b.prog || ""), key = String(b.pin || ""); for (const v of Object.values(acc.parents)) if (v.program === pr && v.key === key) { if (at) v.waAt = at; else delete v.waAt; hit++; } }
+      else { const st = acc.staff[String(b.u || "")]; if (st) { if (at) st.waAt = at; else delete st.waAt; hit++; } }
+      if (!hit) return J(req, { error: "الحساب غير موجود" }, 404);
+      await saveAccounts(acc); return J(req, { ok: true, at });
     }
     case "phones_from_school": {
       if (!tok || tok.t !== "s" || !tok.r.includes("admin")) return J(req, { error: "للدعم الفني فقط" }, 403);
