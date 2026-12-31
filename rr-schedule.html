@@ -373,7 +373,7 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
   async function approve(b) {
     var R = ST.res; if (!R) return;
     if (R.placed < R.total && !confirm('الجدول ناقص ' + AR(R.total - R.placed) + ' حصة. تعتمده كذا؟')) return;
-    var late = (R.periods || []).filter(function (p) { return p > 5; }); if (late.length && !confirm('تنبيه: صفحات جدول يسير الحالية تعرض ٥ حصص بس، والجدول هذا فيه الحصة ' + late.map(AR).join(' و') + '.\nحصصها تنحفظ لكن ما تظهر في «جدولي» لين نوسّع العرض. تكمل؟')) return;
+    var late = (R.periods || []).filter(function (p) { return p > 6; }); if (late.length && !confirm('تنبيه: صفحات جدول يسير تعرض ٦ حصص بس، والجدول هذا فيه الحصة ' + late.map(AR).join(' و') + '.\nحصصها تنحفظ لكن ما تظهر في «جدولي» لين نوسّع العرض. تكمل؟')) return;
     if (!confirm('اعتماد هذا الجدول جدولاً رسمياً لغرفة يسير التعليمي؟\nيستبدل الجدول الحالي في صفحات المعلمين والقيادات، وتُحفظ نسخة من الجدول القديم.')) return;
     b.disabled = true;
     try {

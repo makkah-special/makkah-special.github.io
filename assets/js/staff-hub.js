@@ -169,7 +169,7 @@
 
   // ---------------- الجداول الدراسية ----------------
   async function tt(key) { try { var r = await MAAK.json('db', { method: 'GET', table: 'teacher_portfolios', query: 'teacher_key=eq.' + encodeURIComponent(key) + '&select=data' }); return (Array.isArray(r) && r[0] && r[0].data) || null; } catch (e) { return null; } }
-  var DJG = ['أول متوسط', 'ثاني متوسط', 'ثالث متوسط'], DJ_P = 7, Y_P = 5;
+  var DJG = ['أول متوسط', 'ثاني متوسط', 'ثالث متوسط'], DJ_P = 7, Y_P = 6;
   function cellHTML(c) {
     if (!c) return '<td style="color:#C9BDDD">—</td>';
     var L = Array.isArray(c.list) ? c.list : [c];
