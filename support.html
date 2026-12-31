@@ -256,14 +256,14 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
         var a = ACC.find(function (q) { return q.username === b.dataset.u; }); if (!a || !confirm('إصدار كلمة مرور مؤقتة جديدة لـ ' + a.name + ' وإرسالها واتساب؟\nكلمته الحالية ستتوقف.')) return;
         b.disabled = true; var r = await MAAK.json('staff_upsert', { staff: [{ username: a.username, name: a.name, roles: a.roles, programs: a.programs, portfolioKeys: a.portfolioKeys, resetPassword: true }] });
         var res = (r.results || [])[0] || {}; if (!res.tempPassword) throw new Error(res.error || 'تعذّر الإصدار');
-        wa(a.phone || x.phone, staffMsg(a.name, a.username, res.tempPassword));
+        if (wa(a.phone || x.phone, staffMsg(a.name, a.username, res.tempPassword))) markWa('staff', a.username);
         await MAAK.json('help_set', { id: id, status: 'done', how: 'كلمة مرور مؤقتة عبر واتساب' }); toast('✅ أُصدرت وأُرسلت'); return loadHelp();
       }
       if (b.dataset.hp) {
         var p = b.dataset.prog; if (!confirm('إصدار رمز جديد لولي أمر هذا الطالب وإرساله واتساب؟\nالرمز القديم سيتوقف.')) return;
         b.disabled = true; var rr = await MAAK.json('parent_codes', { program: p, keys: [b.dataset.pin] }), cd = (rr.codes || [])[0]; if (!cd) throw new Error('تعذّر الإصدار');
         var st = active(await cfg(p)).find(function (q) { return String(q.pin) === String(b.dataset.pin); }) || {};
-        wa((await parentPhone(p, b.dataset.pin, st)) || x.phone, parentMsg(cd.name, p, cd.code));
+        if (wa((await parentPhone(p, b.dataset.pin, st)) || x.phone, parentMsg(cd.name, p, cd.code))) markWa('parent', p, b.dataset.pin);
         await MAAK.json('help_set', { id: id, status: 'done', how: 'رمز جديد عبر واتساب' }); toast('✅ أُصدر وأُرسل'); return loadHelp();
       }
     } catch (er) { b.disabled = false; toast('❌ ' + er.message); }
@@ -302,6 +302,12 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     try { var d = await MAAK.json('get', { path: p + '/data/student-' + pin + '.json' }); var v = d && (d.phone || d.parentPhone || d.guardianPhone || (d.info && d.info.phone)); if (nPhone(v)) return v; } catch (e) {}
     return (st && st.phone) || '';
   }
+  // علامة «✅ أُرسل واتساب» (تُحفظ في الخادم وتُمسح عند إصدار كلمة/رمز جديد)
+  var PWA = {};
+  function hijS(iso) { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function markWa(kind, a, b) { var body = kind === 'parent' ? { kind: 'parent', prog: a, pin: String(b) } : { kind: 'staff', u: a }; return MAAK.json('wa_mark', body).then(function (r) { if (kind === 'parent') PWA[a + ':' + b] = r.at; else { var x = ACC.find(function (q) { return q.username === a; }); if (x) x.waAt = r.at; } paintWa(); }).catch(function () {}); }
+  function waTag(at, entered) { return at ? '<span class="chip ok" title="فُتحت رسالة واتساب بالبيانات">✅ أُرسل واتساب ' + E(hijS(at)) + (entered ? ' · دخل' : '') + '</span>' : ''; }
+  function paintWa() { document.querySelectorAll('[data-waf]').forEach(function (el) { var k = el.dataset.waf; if (k.indexOf('s:') === 0) { var x = ACC.find(function (q) { return q.username === k.slice(2); }) || {}; el.innerHTML = waTag(x.waAt, x.waAt && !x.mustChange); } else el.innerHTML = waTag(PWA[k.slice(2)]); }); }
   function parentMsg(student, prog, code) { return 'السلام عليكم ولي أمر الطالب ' + student + ' المحترم\nرمز دخول ولي الأمر لملف الطالب في منصة مَعَاك (' + (PROG[prog] || prog) + '):\n\n• الرمز: ' + code + '\n• رابط الدخول: ' + SITE + '\n\nاختر «ولي الأمر» ثم البرنامج واكتب الرمز. نرجو عدم مشاركة الرمز مع أحد.\nمتوسطة مكة المكرمة — قسم ذوي الإعاقة'; }
   // ---------- جلب الجوالات من بوابة المدرسة (يقرأها الخادم مباشرة، والأرقام تظهر هنا مخفية)
   var SPH = null;
@@ -332,10 +338,10 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   });
   async function loadAcc() {
     try {
-      var r = await MAAK.json('accounts_list'); ACC = r.staff || [];
+      var r = await MAAK.json('accounts_list'); ACC = r.staff || []; PWA = r.parentWa || {};
       $('#acc').innerHTML = '<table><tr><th>الاسم</th><th>اسم المستخدم</th><th>الصلاحيات</th><th>جوال واتساب</th><th>الحالة</th><th class="noprint"></th></tr>' +
         ACC.map(function (s) {
-          return '<tr><td>' + E(s.name) + '</td><td><span class="code">' + E(s.username) + '</span>' + (LOGIN_HINT[s.username] ? ' <small>(أو: ' + LOGIN_HINT[s.username] + ')</small>' : '') + '</td><td>' + s.roles.map(function (x) { return '<span class="chip">' + E(ROLE[x] || x) + '</span>'; }).join('') + '</td><td><span class="code" style="direction:ltr">' + E(showPhone(s.phone) || '—') + '</span> <button class="btn l noprint" data-ph="' + E(s.username) + '" title="تعديل الجوال" style="padding:3px 8px">📞</button></td><td>' +
+          return '<tr><td>' + E(s.name) + '</td><td><span class="code">' + E(s.username) + '</span>' + (LOGIN_HINT[s.username] ? ' <small>(أو: ' + LOGIN_HINT[s.username] + ')</small>' : '') + '</td><td>' + s.roles.map(function (x) { return '<span class="chip">' + E(ROLE[x] || x) + '</span>'; }).join('') + '</td><td><span class="code" style="direction:ltr">' + E(showPhone(s.phone) || '—') + '</span> <button class="btn l noprint" data-ph="' + E(s.username) + '" title="تعديل الجوال" style="padding:3px 8px">📞</button><div data-waf="s:' + E(s.username) + '">' + waTag(s.waAt, s.waAt && !s.mustChange) + '</div></td><td>' +
             (s.disabled ? '<span class="chip bad">موقوف</span>' : s.mustChange ? '<span class="chip w">لم يغيّر المؤقتة</span>' : '<span class="chip ok">فعّال</span>') + '</td><td class="noprint"><div class="row">' +
             (s.username === ME.u ? '' : '<button class="btn l" data-reset="' + E(s.username) + '">كلمة مرور مؤقتة جديدة</button><button class="btn ' + (s.disabled ? 'g' : 'r') + '" data-dis="' + E(s.username) + '" data-v="' + (s.disabled ? '0' : '1') + '">' + (s.disabled ? 'تفعيل' : 'إيقاف') + '</button>') + '</div></td></tr>';
         }).join('') + '</table>' + '<p style="color:var(--mut);font-size:.85rem;margin-top:8px">رموز أولياء الأمور الموجودة: الدمج ' + ((r.parentCodes || {}).dumaj || 0) + ' · يسير ' + ((r.parentCodes || {}).yaseer || 0) + '</p>';
@@ -347,7 +353,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     $('#temp').innerHTML = '<div class="note r" style="margin-top:12px"><b>كلمات المرور المؤقتة — تظهر الآن فقط.</b> اطبعها أو نزّلها قبل مغادرة الصفحة، وسلّم كل شخص كلمته بشكل خاص.</div>' +
       '<table><tr><th>الاسم</th><th>اسم المستخدم</th><th>كلمة المرور المؤقتة</th><th class="noprint"></th></tr>' + rows.map(function (x, i) { return '<tr><td>' + E(x.name) + '</td><td class="code">' + E(x.username) + '</td><td class="code">' + E(x.tempPassword) + '</td><td class="noprint"><button class="btn g" data-wat="' + i + '">📲 إرسال واتساب</button></td></tr>'; }).join('') + '</table>' +
       '<div class="row noprint" style="margin-top:8px"><button class="btn l" id="tcsv">⬇️ تنزيل ملف</button><button class="btn l" onclick="window.print()">🖨️ طباعة</button></div>';
-    $('#temp').onclick = function (e) { var b = e.target.closest('[data-wat]'); if (!b) return; var x = rows[+b.dataset.wat], a = ACC.find(function (q) { return q.username === x.username; }) || {}; if (wa(a.phone, staffMsg(x.name, x.username, x.tempPassword))) { b.textContent = '✅ فُتح واتساب'; } };
+    $('#temp').onclick = function (e) { var b = e.target.closest('[data-wat]'); if (!b) return; var x = rows[+b.dataset.wat], a = ACC.find(function (q) { return q.username === x.username; }) || {}; if (wa(a.phone, staffMsg(x.name, x.username, x.tempPassword))) { b.textContent = '✅ فُتح واتساب'; markWa('staff', x.username); } };
     $('#tcsv').onclick = function () { csv('كلمات-المرور-المؤقتة.csv', [['الاسم', 'اسم المستخدم', 'كلمة المرور المؤقتة']].concat(rows.map(function (x) { return [x.name, x.username, x.tempPassword]; }))); };
     document.querySelectorAll('.pane').forEach(function (p) { p.classList.toggle('print', p.id === 'p-acc'); });
   }
@@ -392,13 +398,14 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   async function loadStudents() {
     var p = $('#pp').value, c = await cfg(p), list = active(c);
     $('#pcount').textContent = 'عدد الطلاب الحاليين: ' + list.length;
-    $('#stuList').innerHTML = '<table><tr><th>الطالب</th><th>الصف</th><th class="noprint"></th></tr>' + list.map(function (s) { return '<tr><td>' + E(s.name) + '</td><td>' + E(s.grade || '') + '</td><td class="noprint"><button class="btn l" data-one="' + E(s.pin) + '">رمز جديد لهذا الطالب</button></td></tr>'; }).join('') + '</table>';
+    $('#stuList').innerHTML = '<table><tr><th>الطالب</th><th>الصف</th><th class="noprint"></th></tr>' + list.map(function (s) { return '<tr><td>' + E(s.name) + '<div data-waf="p:' + E(p) + ':' + E(s.pin) + '">' + waTag(PWA[p + ':' + s.pin]) + '</div></td><td>' + E(s.grade || '') + '</td><td class="noprint"><button class="btn l" data-one="' + E(s.pin) + '">رمز جديد لهذا الطالب</button></td></tr>'; }).join('') + '</table>';
   }
   $('#pp').onchange = loadStudents;
   async function gen(keys) {
     var p = $('#pp').value;
     try {
       var r = await MAAK.json('parent_codes', { program: p, keys: keys || [] });
+      (r.codes || []).forEach(function (x) { delete PWA[p + ':' + x.key]; }); paintWa();
       var out = $('#codesOut'); out.style.display = 'block';
       out.innerHTML = '<h2 class="noprint">الرموز الجديدة — ' + PROG[p] + '</h2><div class="note r noprint"><b>تظهر الآن فقط.</b> اطبع البطاقات أو نزّل الملف قبل مغادرة الصفحة.</div>' +
         '<div class="row noprint" style="margin-bottom:10px"><button class="btn" onclick="window.print()">🖨️ طباعة بطاقات أولياء الأمور</button><button class="btn l" id="ccsv">⬇️ تنزيل ملف</button></div>' +
@@ -406,7 +413,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
       document.querySelectorAll('.pane').forEach(function (pn) { pn.classList.toggle('print', pn.id === 'p-par'); });
       var cl = active(await cfg(p));
       out.onclick = function (e) { var b = e.target.closest('[data-wac]'); if (!b) return; var x = r.codes.find(function (q) { return String(q.key) === b.dataset.wac; }), st = cl.find(function (q) { return String(q.pin) === b.dataset.wac; }) || {};
-        var bw = window.open('', '_blank'); parentPhone(p, b.dataset.wac, st).then(function (ph) { var q = nPhone(ph); if (!q) { if (bw) bw.close(); if (wa('', parentMsg(x.name, p, x.code))) b.textContent = '✅ فُتح واتساب'; return; } if (bw) bw.location = 'https://wa.me/' + q + '?text=' + encodeURIComponent(parentMsg(x.name, p, x.code)); else wa(q, parentMsg(x.name, p, x.code)); b.textContent = '✅ فُتح واتساب'; }); };
+        var bw = window.open('', '_blank'); parentPhone(p, b.dataset.wac, st).then(function (ph) { var q = nPhone(ph); if (!q) { if (bw) bw.close(); if (wa('', parentMsg(x.name, p, x.code))) { b.textContent = '✅ فُتح واتساب'; markWa('parent', p, b.dataset.wac); } return; } if (bw) bw.location = 'https://wa.me/' + q + '?text=' + encodeURIComponent(parentMsg(x.name, p, x.code)); else wa(q, parentMsg(x.name, p, x.code)); b.textContent = '✅ فُتح واتساب'; markWa('parent', p, b.dataset.wac); }); };
       $('#ccsv').onclick = function () { csv('رموز-' + PROG[p] + '.csv', [['الطالب', 'الصف', 'الرمز']].concat(r.codes.map(function (x) { return [x.name, x.grade || '', x.code]; }))); };
       out.scrollIntoView({ behavior: 'smooth' }); toast('✅ تم توليد ' + r.codes.length + ' رمز');
     } catch (e) { toast('❌ ' + e.message); }
