@@ -2833,9 +2833,19 @@ async function saveTimetableBtn() {
 }
 
 function printTimetable() {
-  document.querySelector('.sched-print-header').style.display = 'flex';
-  window.print();
-  setTimeout(() => { document.querySelector('.sched-print-header').style.display = 'none'; }, 1200);
+  // طباعة الجدول في صفحة مستقلة: A4 أفقي، ويُصغَّر تلقائياً ليكون صفحة وحدة
+  var cont = document.getElementById('schedule-container');
+  var card = cont && cont.querySelector('.timetable-card'), hdr = cont && cont.querySelector('.sched-print-header');
+  if (!card) return window.print();
+  function noPrint(css) { var out = '', i = 0; while (true) { var k = css.indexOf('@media print', i); if (k < 0) { out += css.slice(i); break; } out += css.slice(i, k); var b = css.indexOf('{', k), d = 1, j = b + 1; while (j < css.length && d) { if (css[j] === '{') d++; else if (css[j] === '}') d--; j++; } i = j; } return out; }
+  var css = Array.prototype.map.call(cont.querySelectorAll('style'), function (s) { return noPrint(s.textContent); }).join('\n');
+  var fonts = Array.prototype.map.call(document.querySelectorAll('link[rel="stylesheet"][href*="fonts"]'), function (l) { return l.outerHTML; }).join('');
+  var w = window.open('', '_blank'); if (!w) return window.print();
+  w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>جدول يسير التعليمي</title>' + fonts +
+    '<style>' + css + '</style><style>@page{size:A4 landscape;margin:7mm}html,body{margin:0;padding:0;background:#fff;font-family:Tajawal,Cairo,Tahoma,sans-serif}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}' +
+    '#fit{width:1040px;margin:0 auto}.sched-print-header{display:flex!important;margin-bottom:6px!important}.timetable-card{overflow:visible!important;box-shadow:none!important;border-radius:0!important}.sched-table{width:100%!important;table-layout:fixed!important}.sched-td-cell,.sched-th-period{min-width:0!important}.no-print{display:none!important}</style></head><body><div id="fit">' +
+    (hdr ? hdr.outerHTML : '') + card.outerHTML + '</div><script>(function(){function go(){var f=document.getElementById("fit"),H=725,h=f.scrollHeight;if(h>H){f.style.zoom=(H/h).toFixed(3);}setTimeout(function(){window.print();},250);}if(document.fonts&&document.fonts.ready){document.fonts.ready.then(function(){setTimeout(go,150);});}else setTimeout(go,500);})();<\/script></body></html>');
+  w.document.close();
 }
 
 async function resetTimetable() {
