@@ -47,8 +47,15 @@ table{border-collapse:separate;border-spacing:0;width:100%}
 .grid td select.same{background:#ECFDF3;border-color:#86EFAC}.grid td select.prot{background:#FEF2F2;border-color:#FCA5A5}
 .tg td.c{cursor:pointer;text-align:center;font-weight:800;user-select:none;min-width:64px;border:1px solid #F1ECF8}
 .tg td.c.off{background:#FEE2E2;color:#991B1B}.tg td.c.na{background:#F3F4F6;color:#9CA3AF;cursor:default}
-.res td.s{border:1px solid #EEE7F8;min-width:120px;height:66px;text-align:center;font-size:.8rem;line-height:1.5}
-.res td.s b{display:block;font-size:.85rem}.res td.s small{color:#4B3F63}.res td.s.na{background:#F9FAFB;color:#C4C0CC}
+.res{border-collapse:separate;border-spacing:0;table-layout:fixed}
+.res th{background:linear-gradient(135deg,#2B1B4E,#5B3E96)!important;color:#fff!important;border:0!important;padding:10px 4px!important}
+.res tr:first-child th:first-child{border-radius:0 16px 0 0;width:74px}.res tr:first-child th:last-child{border-radius:16px 0 0 0}
+.res td.d{background:#3F2E63!important;color:#fff!important;text-align:center;vertical-align:middle}
+.res td.s{border:0;border-bottom:1px solid #F1ECF8;border-inline-start:1px solid #F1ECF8;min-width:110px;height:84px;padding:5px;vertical-align:top;text-align:right;font-size:.8rem}
+.res td.s.na{background:transparent;font-size:0}.res td.s.na::after{content:'';display:block;height:100%;min-height:72px;border-radius:14px;background:repeating-linear-gradient(135deg,#FAF8FD 0 8px,#F4F0FA 8px 16px)}
+.rc{border-radius:14px;padding:7px;display:flex;flex-direction:column;gap:4px;margin-bottom:4px}.rc:last-child{margin-bottom:0}
+.rh{display:flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800}.rav{width:21px;height:21px;border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.68rem;font-weight:900;flex:none}
+.rch{background:rgba(255,255,255,.88);border-radius:8px;padding:3px 7px;font-size:.74rem;font-weight:700;color:#2E2148;display:flex;justify-content:space-between;gap:4px}.rch i{font-style:normal;color:#8E80A8;font-size:.66rem}
 .stat{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:10px 0}
 .stat div{background:#FBF8FF;border:1px solid var(--line);border-radius:14px;padding:10px 12px}.stat small{display:block;color:var(--mut);font-weight:700;font-size:.78rem}.stat b{font-size:1.4rem}
 .warn{background:#FFF7E6;border:1px solid #FCD9A6;color:#8A4B00;border-radius:12px;padding:10px 12px;font-size:.86rem;line-height:1.7;margin:8px 0}
@@ -77,7 +84,7 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
   var SUBJ = ['لغتي', 'رياضيات', 'العلوم', 'الإنجليزي', 'الدراسات الإسلامية', 'القرآن الكريم', 'الاجتماعيات', 'المهارات الرقمية', 'التربية الفنية', 'التربية البدنية', 'المهارات الحياتية', 'التفكير الناقد', 'نشاط'];
   var SES = { arabic: { n: 'لغتي', cls: 'لغتي', tt: 'لغة عربية' }, math: { n: 'رياضيات', cls: 'رياضيات', tt: 'رياضيات' } };
   var TKEY = { 'saad.z': 'saad', 'h.kubaishi': 'husain', 'r.malki': 'rami' };
-  var COL = ['#5B3E96', '#0F766E', '#B45309', '#9D174D', '#1D4ED8', '#4D7C0F'], BG = ['#F1EBFA', '#E6F6F3', '#FEF3C7', '#FCE7F3', '#E0E7FF', '#ECFCCB'];
+  var COL = ['#5B3E96', '#0F766E', '#B45309', '#3B5B92', '#1D4ED8', '#4D7C0F'], BG = ['#F1EBFA', '#E6F6F3', '#FEF3C7', '#E8EEF8', '#E0E7FF', '#ECFCCB'];
   var LET = ['أ', 'ب', 'ج', 'د', 'هـ', 'و'];
   var ST = { step: 1, stu: [], names: {}, set: null, res: null, dirty: false };
   var AR = function (v) { return String(v).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
@@ -281,7 +288,7 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
       (R.placed === R.total ? '<div class="good noprint">✅ كل المجموعات أخذت حصصها كاملة بدون أي تعارض' + (R.relaxed ? ' (بعض المجموعات عندها حصتين في نفس اليوم)' : '') + '.</div>' : '<div class="warn noprint">⚠️ ما انوزعت ' + AR(R.total - R.placed) + ' حصة:<br>' + R.miss.map(function (m) { return '• ' + E(tName(m.g.t)) + ' — مجموعة ' + LET[m.g.g] + ' (' + E(SES[m.k].n) + '): ' + E(m.why); }).join('<br>') + '</div>') +
       '<div class="lgd">' + teachers().map(function (t) { var i = tIdx(t); return '<span><i style="background:' + BG[i] + ';border:1px solid ' + COL[i] + '"></i>' + E(tName(t)) + '</span>'; }).join('') + '</div>' +
       '<div class="scroll"><table class="tb res"><tr><th>اليوم</th>' + per.map(function (p) { return '<th>الحصة ' + AR(p) + '</th>'; }).join('') + '</tr>' +
-      DAYS.map(function (dn) { return '<tr><td class="d">' + dn + '</td>' + per.map(function (p) { var L = (R.grid[dn] || {})[p] || []; if (!L.length) return '<td class="s na">—</td>'; return '<td class="s">' + L.map(function (x) { var i = tIdx(x.t); return '<div style="background:' + BG[i] + ';border-radius:8px;padding:4px;margin:2px 0"><b style="color:' + COL[i] + '">' + E(SES[x.k].n) + ' · ' + E(tName(x.t).split(' ').slice(0, 2).join(' ')) + '</b><small>' + x.st.map(function (s) { return E(s.name.split(' ').slice(0, 2).join(' ')); }).join('، ') + '</small></div>'; }).join('') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>' +
+      DAYS.map(function (dn) { return '<tr><td class="d">' + dn + '</td>' + per.map(function (p) { var L = (R.grid[dn] || {})[p] || []; if (!L.length) return '<td class="s na">—</td>'; return '<td class="s">' + L.map(function (x) { return rcell(x, true); }).join('') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table></div>' +
       '<h2 style="margin-top:16px">👨‍🏫 جدول كل معلم في يسير</h2>' + byTeacher(R, per) +
       '<h2 style="margin-top:16px">🏫 لمعلمي الفصول: متى يخرج طلابكم</h2>' + byClass(R) +
       '<div style="font-size:.78rem;color:var(--mut);margin-top:8px">وُلّد ' + E(R.by ? 'بواسطة ' + R.by + ' · ' : '') + E(hijOf(R.at)) + (R.approvedAt ? ' · ✅ اعتُمد جدولاً رسمياً ليسير' : '') + '</div>' +
@@ -289,10 +296,11 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
     return h;
   }
   function hijOf(iso) { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(iso)); } catch (e) { return ''; } }
+  function rcell(x, showT) { var i = tIdx(x.t), nm = tName(x.t); return '<div class="rc" style="background:' + BG[i] + '"><div class="rh" style="color:' + COL[i] + '"><span class="rav" style="background:' + COL[i] + '">' + E(nm.trim()[0] || '؟') + '</span>' + (x.k === 'math' ? '🔢 ' : '📖 ') + E(SES[x.k].n) + (showT ? ' · ' + E(nm.split(' ')[0]) : ' · مجموعة ' + LET[x.g]) + '</div>' + x.st.map(function (q) { var w = q.name.trim().split(' '); var c = q.cls.split('/'); return '<div class="rch"><span>' + E(w.length > 1 ? w[0] + ' ' + w[w.length - 1] : q.name) + '</span><i>' + AR(c[0]) + '/' + AR(c[1]) + '</i></div>'; }).join('') + '</div>'; }
   function byTeacher(R, per) {
     return teachers().map(function (t) {
       var i = tIdx(t), n = 0;
-      var rows = DAYS.map(function (dn) { return '<tr><td class="d">' + dn + '</td>' + per.map(function (p) { var x = ((R.grid[dn] || {})[p] || []).filter(function (q) { return q.t === t; })[0]; if (!x) return '<td class="s na">—</td>'; n++; return '<td class="s" style="background:' + BG[i] + '"><b style="color:' + COL[i] + '">' + E(SES[x.k].n) + ' · مجموعة ' + LET[x.g] + '</b><small>' + x.st.map(function (q) { return E(q.name.split(' ').slice(0, 2).join(' ')); }).join('، ') + '</small></td>'; }).join('') + '</tr>'; }).join('');
+      var rows = DAYS.map(function (dn) { return '<tr><td class="d">' + dn + '</td>' + per.map(function (p) { var x = ((R.grid[dn] || {})[p] || []).filter(function (q) { return q.t === t; })[0]; if (!x) return '<td class="s na">—</td>'; n++; return '<td class="s">' + rcell(x, false) + '</td>'; }).join('') + '</tr>'; }).join('');
       return '<div class="cls-h"><b style="color:' + COL[i] + '">' + E(tName(t)) + '</b><small>' + AR(n) + ' حصة أسبوعياً</small></div><div class="scroll"><table class="tb res"><tr><th>اليوم</th>' + per.map(function (p) { return '<th>الحصة ' + AR(p) + '</th>'; }).join('') + '</tr>' + rows + '</table></div>';
     }).join('');
   }

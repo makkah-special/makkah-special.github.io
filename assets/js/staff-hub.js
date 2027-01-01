@@ -170,13 +170,24 @@
   // ---------------- الجداول الدراسية ----------------
   async function tt(key) { try { var r = await MAAK.json('db', { method: 'GET', table: 'teacher_portfolios', query: 'teacher_key=eq.' + encodeURIComponent(key) + '&select=data' }); return (Array.isArray(r) && r[0] && r[0].data) || null; } catch (e) { return null; } }
   var DJG = ['أول متوسط', 'ثاني متوسط', 'ثالث متوسط'], DJ_P = 7, Y_P = 6;
+  // تصميم الجداول: خانة ملوّنة بلون المعلم + دائرة أول حرف + شرائح الأسماء
+  var TTC = { saad: ['#5B3E96', '#F1EBFA'], husain: ['#0F766E', '#E3F5F1'], rami: ['#B45309', '#FDF1DC'] }, TTP = [['#1D4ED8', '#E5ECFD'], ['#3B5B92', '#E8EEF8'], ['#4D7C0F', '#EEF7DD'], ['#0E7490', '#E0F4F8'], ['#7C2D12', '#FBEDE5'], ['#6D28D9', '#F0EAFE']];
+  function ttCol(k) { if (!k) return ['#6E5F82', '#F3F0F8']; if (!TTC[k]) TTC[k] = TTP[(Object.keys(TTC).length - 3) % TTP.length]; return TTC[k]; }
+  var TT_CSS = '.ttb2{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;min-width:760px;background:#fff}.ttb2 th{background:linear-gradient(135deg,#2B1B4E,#5B3E96);color:#fff;padding:10px 4px;font-size:12.5px;font-weight:800;text-align:center}.ttb2 tr:first-child th:first-child{border-radius:0 16px 0 0;width:74px}.ttb2 tr:first-child th:last-child{border-radius:16px 0 0 0}.ttb2 td{padding:5px;vertical-align:top;border-bottom:1px solid #F1ECF8;border-inline-start:1px solid #F1ECF8;height:80px}.ttb2 td.dd{background:#3F2E63;color:#fff;font-weight:900;text-align:center;vertical-align:middle;font-size:13px}.ttc{border-radius:14px;padding:7px;display:flex;flex-direction:column;gap:4px;margin-bottom:4px}.ttc:last-child{margin-bottom:0}.tth{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:800}.ttav{width:21px;height:21px;border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:900;flex:none}.ttch{background:rgba(255,255,255,.88);border-radius:8px;padding:3px 7px;font-size:11.5px;font-weight:700;color:#2E2148}.tte{height:100%;min-height:68px;border-radius:14px;background:repeating-linear-gradient(135deg,#FAF8FD 0 8px,#F4F0FA 8px 16px)}';
   function cellHTML(c) {
-    if (!c) return '<td style="color:#C9BDDD">—</td>';
+    if (!c) return '<td><div class="tte"></div></td>';
     var L = Array.isArray(c.list) ? c.list : [c];
-    var h = L.map(function (x) { if (!x) return ''; var t = TT_NAMES[x.teacher] || x.teacher || ''; if (x.students && x.students.length) return '<b>' + E(t) + '</b><small>' + x.students.map(function (s) { return E(s.name) + ' (' + E(s.subject || '') + ')'; }).join('، ') + '</small>'; if (!x.type || x.type === 'empty') return ''; var lb = x.type === 'lesson' ? (x.subject || 'حصة') : x.type === 'break_sup' ? '☕ إشراف فسحة' : x.type === 'end_sup' ? '🏫 نهاية الدوام' : (x.subject || ''); return '<b>' + E(lb) + '</b>' + (t ? '<small>' + E(t) + '</small>' : ''); }).join('<hr style="border:0;border-top:1px dashed #E6DDF3;margin:3px 0">');
-    return '<td>' + (h || '<span style="color:#C9BDDD">—</span>') + '</td>';
+    var h = L.map(function (x) {
+      if (!x) return ''; var t = TT_NAMES[x.teacher] || x.teacher || '', col = ttCol(x.teacher), av = '<span class="ttav" style="background:' + col[0] + '">' + E((t || '؟').replace(/^أ\.\s*/, '').trim()[0] || '؟') + '</span>';
+      if (x.students && x.students.length) { var subs = []; x.students.forEach(function (s) { var k = s.subject === 'رياضيات' ? '🔢 رياضيات' : '📖 لغتي'; if (subs.indexOf(k) < 0) subs.push(k); }); return '<div class="ttc" style="background:' + col[1] + '"><div class="tth" style="color:' + col[0] + '">' + av + E(t.split(' ')[0]) + ' · ' + subs.join(' · ') + '</div>' + x.students.map(function (s) { var w = String(s.name || '').trim().split(' '); return '<div class="ttch">' + E(w.length > 1 ? w[0] + ' ' + w[w.length - 1] : s.name) + '</div>'; }).join('') + '</div>'; }
+      if (!x.type || x.type === 'empty') return '';
+      var lb = x.type === 'lesson' ? (x.subject || 'حصة') : x.type === 'break_sup' ? '☕ إشراف فسحة' : x.type === 'end_sup' ? '🏫 نهاية الدوام' : (x.subject || '');
+      if (x.type !== 'lesson') return '<div class="ttc" style="background:' + (x.type === 'end_sup' ? '#E6F3FB' : '#FEF6DA') + '"><div class="ttch" style="text-align:center">' + E(lb) + '</div>' + (t ? '<div class="tth" style="justify-content:center;color:#6E5F82">' + E(t) + '</div>' : '') + '</div>';
+      return '<div class="ttc" style="background:' + col[1] + '"><div class="tth" style="color:' + col[0] + '">' + av + E(t || '—') + '</div><div class="ttch">' + E(lb) + '</div></div>';
+    }).join('');
+    return '<td>' + (h || '<div class="tte"></div>') + '</td>';
   }
-  function grid(g, n) { return '<div style="overflow-x:auto"><table class="tb ttb"><tr><th>اليوم</th>' + Array.from({ length: n }, function (_, i) { return '<th>الحصة ' + AR(i + 1) + '</th>'; }).join('') + '</tr>' + DAYS.map(function (d) { return '<tr><td><b>' + d + '</b></td>' + Array.from({ length: n }, function (_, i) { return cellHTML(g && g[d] && g[d][i + 1]); }).join('') + '</tr>'; }).join('') + '</table></div>'; }
+  function grid(g, n) { return '<style>' + TT_CSS + '</style><div style="overflow-x:auto"><table class="ttb2"><tr><th>اليوم</th>' + Array.from({ length: n }, function (_, i) { return '<th>الحصة ' + AR(i + 1) + '</th>'; }).join('') + '</tr>' + DAYS.map(function (d) { return '<tr><td class="dd">' + d + '</td>' + Array.from({ length: n }, function (_, i) { return cellHTML(g && g[d] && g[d][i + 1]); }).join('') + '</tr>'; }).join('') + '</table></div>'; }
   async function vTT(v) {
     var f = A.H.ttF || 'yaseer';
     v.innerHTML = '<div class="cd"><h3>📅 الجداول الدراسية <button class="bt" data-ttprint="1">🖨️ طباعة</button></h3><div class="ch">' + [['yaseer', '🎯 يسير التعليمي'], ['dumaj', '🧩 الدمج الفكري']].map(function (c) { return '<button class="' + (f === c[0] ? 'on' : '') + '" data-ttf="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div><div style="margin:-2px 0 10px"><a class="bt o" href="rr-schedule.html" style="text-decoration:none;display:inline-block">🗓️ مولّد جدول غرفة يسير التعليمي</a></div><div id="tt-b" class="em">⏳ جارٍ تحميل الجدول...</div><div style="font-size:12px;color:#7A6B93;margin-top:6px">يعتمد مشرف كل برنامج الجدول من لوحته، ويظهر هنا للاطلاع والطباعة.</div></div>';
@@ -185,7 +196,7 @@
     else { var gs = await Promise.all(DJG.map(function (x) { return tt('dumaj_timetable_' + x); })); h = DJG.map(function (x, i) { return '<h4 style="margin:12px 0 6px">🏫 ' + x + '</h4>' + (gs[i] ? grid(gs[i], DJ_P) : '<div class="em">لم يُعتمد جدول هذا الصف بعد</div>'); }).join(''); }
     if (b) { b.className = ''; b.innerHTML = h; }
   }
-  function printTT() { var b = document.getElementById('tt-b'); if (!b) return; printWin('الجدول الدراسي — ' + PN[A.H.ttF || 'yaseer'], '<h2>الجدول الدراسي — برنامج ' + E(PN[A.H.ttF || 'yaseer']) + '</h2>' + b.innerHTML.replace(/class="tb ttb"/g, '')); }
+  function printTT() { var b = document.getElementById('tt-b'); if (!b) return; printWin('الجدول الدراسي — ' + PN[A.H.ttF || 'yaseer'], '<style>@page{size:A4 landscape;margin:8mm}*{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}.ttb2{min-width:0!important}.ttb2 td{height:auto}table.ttb2,.ttb2 td,.ttb2 th{border-collapse:separate}</style><h2>الجدول الدراسي — برنامج ' + E(PN[A.H.ttF || 'yaseer']) + '</h2>' + b.innerHTML); }
 
   // ---------------- المعلمون والإسناد ----------------
   async function vTeachers(v) {

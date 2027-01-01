@@ -2557,6 +2557,23 @@ async function renderSchedule() {
       .cell-empty-icon { color: #d4dbe8; font-size: 1rem; text-align: center; padding-top: 18px; }
       .cell-inner-saad   { background: linear-gradient(135deg, #e8f0fa, #dde8f5); border: 1px solid #b8cfe8; border-radius: 9px; padding: 6px 8px; }
       .cell-inner-husain { background: linear-gradient(135deg, #e6f5ee, #daf0e6); border: 1px solid #b0dfc4; border-radius: 9px; padding: 6px 8px; }
+
+      .tt2{border:0!important;box-shadow:0 10px 30px rgba(63,46,99,.08)!important;border-radius:20px!important;background:#fff;padding:10px}
+      .tt2-t{border-collapse:separate!important;border-spacing:0!important;width:100%;table-layout:fixed;min-width:820px}
+      .tt2-t thead th{background:linear-gradient(135deg,#2B1B4E,#5B3E96);color:#fff;padding:11px 4px;font-weight:800;text-align:center}
+      .tt2-t thead th:first-child{border-radius:0 16px 0 0}.tt2-t thead th:last-child{border-radius:16px 0 0 0}
+      .tt2-hd{width:78px}.tt2-hp b{display:block;font-size:.82rem}.tt2-hp small{display:block;opacity:.75;font-size:.68rem;font-weight:500;margin-top:2px}
+      .tt2-day{background:#3F2E63;color:#fff;font-weight:900;font-size:.88rem;text-align:center;vertical-align:middle;border-bottom:1px solid rgba(255,255,255,.12)}
+      .tt2-td{padding:5px!important;vertical-align:top;border-inline-start:1px solid #F1ECF8;border-bottom:1px solid #F1ECF8;height:92px;cursor:pointer;transition:background .15s}
+      .tt2-td:hover{background:#FBF8FF}
+      .tt2-c{border-radius:14px;padding:8px;display:flex;flex-direction:column;gap:4px;margin-bottom:5px}
+      .tt2-c:last-child{margin-bottom:0}
+      .tt2-h{display:flex;align-items:center;gap:6px;font-size:.72rem;font-weight:800}
+      .tt2-av{width:22px;height:22px;border-radius:50%;color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:900;flex:none}
+      .tt2-chip{background:rgba(255,255,255,.88);border-radius:8px;padding:3px 7px;font-size:.74rem;font-weight:700;display:flex;justify-content:space-between;gap:4px;color:#2E2148}
+      .tt2-chip span{flex:1;min-width:0;line-height:1.35}
+      .tt2-chip i{font-style:normal;color:#8E80A8;font-size:.66rem;flex:none}
+      .tt2-e{height:100%;min-height:78px;border-radius:14px;background:repeating-linear-gradient(135deg,#FAF8FD 0 8px,#F4F0FA 8px 16px)}
     </style>
 
     <!-- رأس الطباعة -->
@@ -2612,49 +2629,38 @@ async function renderSchedule() {
       </div>
 
       <!-- Table -->
-      <div class="timetable-card" style="overflow-x:auto;">
-        <table class="sched-table">
+      <div class="timetable-card tt2" style="overflow-x:auto;">
+        <table class="sched-table tt2-t">
           <thead>
             <tr>
-              <th class="sched-th-day">اليوم</th>
+              <th class="tt2-hd">اليوم</th>
               ${PERIODS.map(p => `
-                <th class="sched-th-period">
-                  <div class="p-num">الحصة ${p.label}</div>
-                  <div class="p-time">${isSummer ? p.timeS : p.timeW}</div>
-                </th>`).join('')}
+                <th class="tt2-hp"><b>الحصة ${p.label}</b><small dir="ltr">${isSummer ? p.timeS : p.timeW}</small></th>`).join('')}
             </tr>
           </thead>
           <tbody>
             ${DAYS.map((day, di) => `
-              <tr class="${di % 2 === 0 ? 'sched-row-even' : 'sched-row-odd'}">
-                <td class="sched-td-day">${day}</td>
+              <tr>
+                <td class="tt2-day">${day}</td>
                 ${PERIODS.map(p => {
                   const ents = ttList(timetableData[day]?.[p.num]).filter(e => e.students?.length);
-                  const rowBg = di % 2 === 0 ? '#fff' : '#FBFAFE';
                   return `
-                    <td class="sched-td-cell ${di%2===0?'sched-row-even':'sched-row-odd'}"
-                        onclick="openCellEditor('${day}',${p.num})"
-                        onmouseleave="this.style.background='${rowBg}'">
-                      <div class="sched-cell">
-                        ${ents.length ? ents.map(e => { const t = TEACHERS_TBL.find(x => x.key === e.teacher) || TEACHERS_TBL[0]; return `
-                          <div style="background:${t.light};border:1px solid ${t.color}33;border-radius:8px;padding:5px 6px;margin-bottom:4px;">
-                            <div class="cell-teacher-label" style="color:${t.accent};">أ. ${t.name.split(' ')[0]}</div>
-                            ${e.students.map(s => {
-                              const parts = s.name.trim().split(' ');
-                              const shortName = parts.length >= 2 ? parts[0] + ' ' + parts[parts.length - 1] : s.name;
-                              const stuEntry = Object.values(STUDENTS).find(x => x.name === s.name);
-                              const grade = stuEntry?.grade || '';
-                              return `
-                                <div style="margin-bottom:5px;">
-                                  <div style="display:flex;align-items:center;gap:4px;">
-                                    <span class="cell-stu-name" style="color:${t.color};">${shortName}</span>
-                                    <span class="subj-pill ${s.subject === 'رياضيات' ? 'subj-math' : 'subj-ar'}">${s.subject === 'رياضيات' ? '🔢' : '📚'}</span>
-                                  </div>
-                                  ${grade ? `<div style="font-size:0.6rem;font-weight:600;color:${t.accent};opacity:0.85;margin-top:1px;">${grade}</div>` : ''}
-                                </div>`;
-                            }).join('')}
-                          </div>`; }).join('') : `<div class="cell-empty-icon">·</div>`}
-                      </div>
+                    <td class="tt2-td" onclick="openCellEditor('${day}',${p.num})">
+                      ${ents.length ? ents.map(e => { const t = TEACHERS_TBL.find(x => x.key === e.teacher) || TEACHERS_TBL[0];
+                        const subs = [...new Set(e.students.map(s => s.subject === 'رياضيات' ? 'رياضيات' : 'لغتي'))];
+                        return `
+                        <div class="tt2-c" style="background:${t.light};">
+                          <div class="tt2-h" style="color:${t.color};"><span class="tt2-av" style="background:${t.color};">${t.name.trim()[0]}</span>${subs.map(x => (x === 'رياضيات' ? '🔢 ' : '📖 ') + x).join(' · ')}</div>
+                          ${e.students.map(s => {
+                            const parts = s.name.trim().split(' ');
+                            const shortName = parts.length >= 2 ? parts[0] + ' ' + parts[parts.length - 1] : s.name;
+                            const stuEntry = Object.values(STUDENTS).find(x => x.name === s.name);
+                            const g = String(stuEntry?.grade || '').replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
+                            const gr = /ثالث/.test(g) ? '٣' : /ثاني/.test(g) ? '٢' : /أول|اول/.test(g) ? '١' : '';
+                            const cm = /\/\s*(\d+)/.exec(g); const code = gr && cm ? gr + '/' + cm[1].replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]) : '';
+                            return `<div class="tt2-chip"><span>${shortName}</span>${subs.length > 1 ? `<i>${s.subject === 'رياضيات' ? '🔢' : '📖'}</i>` : ''}${code ? `<i>${code}</i>` : ''}</div>`;
+                          }).join('')}
+                        </div>`; }).join('') : `<div class="tt2-e"></div>`}
                     </td>`;
                 }).join('')}
               </tr>`).join('')}

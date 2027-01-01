@@ -417,14 +417,17 @@ header.portal-header{
 }
 
 /* جدول المعلم الأسبوعي */
-.my-sched-table{ width:100%; border-collapse:collapse; font-size:.8rem; min-width:640px; }
-.my-sched-table th{ background:var(--lav-100); color:var(--lav-700); padding:9px 8px; text-align:center; font-weight:800; font-size:.76rem; border:1px solid var(--border); }
-.my-sched-table td{ padding:8px; border:1px solid var(--border); text-align:center; vertical-align:middle; }
-.my-sched-period-col{ background:var(--surface2); font-weight:800; color:var(--lav-700); font-size:.74rem; white-space:nowrap; }
-.my-sched-cell-fill{ background:var(--lav-100); border-radius:8px; padding:6px; }
-.my-sched-subj{ font-weight:800; color:var(--lav-800); font-size:.78rem; }
-.my-sched-grade{ font-size:.7rem; color:var(--muted); margin-top:2px; }
-.my-sched-cell-empty{ color:#c9c2da; font-size:.78rem; }
+.my-sched-table{ width:100%; border-collapse:separate; border-spacing:0; font-size:.8rem; min-width:640px; table-layout:fixed; background:#fff; }
+.my-sched-table th{ background:linear-gradient(135deg,#2B1B4E,#5B3E96); color:#fff; padding:10px 4px; text-align:center; font-weight:800; font-size:.76rem; }
+.my-sched-table thead th:first-child{ border-radius:0 16px 0 0; width:74px; } .my-sched-table thead th:last-child{ border-radius:16px 0 0 0; }
+.my-sched-table td{ padding:5px; border-bottom:1px solid #F1ECF8; border-inline-start:1px solid #F1ECF8; vertical-align:top; height:78px; text-align:right; }
+.my-sched-period-col{ background:#3F2E63!important; color:#fff!important; font-weight:900; font-size:.8rem; text-align:center!important; vertical-align:middle!important; white-space:nowrap; }
+.my-sched-cell-fill{ background:#F1EBFA; border-radius:14px; padding:8px; display:flex; flex-direction:column; gap:4px; height:100%; }
+.my-sched-h{ display:flex; align-items:center; gap:6px; font-size:.72rem; font-weight:800; color:#5B3E96; }
+.my-sched-av{ width:22px; height:22px; border-radius:50%; background:#5B3E96; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:.68rem; font-weight:900; flex:none; }
+.my-sched-subj{ background:rgba(255,255,255,.9); border-radius:8px; padding:3px 7px; font-weight:800; color:#2E2148; font-size:.74rem; }
+.my-sched-grade{ font-size:.68rem; color:#7A6B93; margin-top:1px; padding:0 2px; }
+.my-sched-cell-empty{ font-size:0!important; background:repeating-linear-gradient(135deg,#FAF8FD 0 8px,#F4F0FA 8px 16px); background-clip:content-box; border-radius:14px; }
 
 /* توزيع المنهج */
 .curr-table{ width:100%; border-collapse:collapse; font-size:.83rem; }
@@ -2113,7 +2116,7 @@ function renderDumajMySchedule(grids, myKey, container) {
       if (found) {
         hasAny = true;
         const typeLabel = found.type === 'lesson' ? (found.subject || 'حصة') : (DUMAJ_CELL_LABELS[found.type] || found.subject || '');
-        html += `<td><div class="my-sched-cell-fill"><div class="my-sched-subj">${escHtml(typeLabel)}</div>${found.type==='lesson' ? `<div class="my-sched-grade">${escHtml(foundGrade)}</div>` : ''}</div></td>`;
+        html += `<td><div class="my-sched-cell-fill"><div class="my-sched-h"><span class="my-sched-av">${escHtml((currentTeacher.name || ' ').trim()[0])}</span>${escHtml(typeLabel)}</div>${found.type==='lesson' ? `<div class="my-sched-subj">${escHtml(foundGrade)}</div>` : ''}</div></td>`;
       } else {
         html += `<td class="my-sched-cell-empty">—</td>`;
       }
@@ -2140,7 +2143,9 @@ function renderYaseerMySchedule(grid, myKey, container) {
       const cell = c0 && Array.isArray(c0.list) ? (c0.list.find(e => e.teacher === myKey) || null) : c0;
       if (cell && cell.teacher === myKey && cell.students && cell.students.length) {
         hasAny = true;
-        const items = cell.students.map(s => `<div class="my-sched-subj">${escHtml(s.name)}</div><div class="my-sched-grade">${escHtml(s.subject)}</div>`).join('<hr style="border:none;border-top:1px dashed var(--border);margin:4px 0;">');
+        const subs = [...new Set(cell.students.map(s => s.subject === 'رياضيات' ? 'رياضيات' : 'لغتي'))];
+        const items = `<div class="my-sched-h"><span class="my-sched-av">${escHtml((currentTeacher.name || ' ').trim()[0])}</span>${subs.map(x => (x === 'رياضيات' ? '🔢 ' : '📖 ') + x).join(' · ')}</div>` +
+          cell.students.map(s => { const w = String(s.name || '').trim().split(' '); return `<div class="my-sched-subj">${escHtml(w.length > 1 ? w[0] + ' ' + w[w.length - 1] : s.name)}${subs.length > 1 ? ' <span style="color:#8E80A8;font-size:.66rem">' + (s.subject === 'رياضيات' ? '🔢' : '📖') + '</span>' : ''}</div>`; }).join('');
         html += `<td><div class="my-sched-cell-fill">${items}</div></td>`;
       } else {
         html += `<td class="my-sched-cell-empty">—</td>`;
@@ -2168,14 +2173,18 @@ function printMySchedule() {
   *{box-sizing:border-box;}
   body{font-family:'Cairo',sans-serif;padding:24px;direction:rtl;}
   h1{font-family:'Tajawal',sans-serif;color:#2E2148;}
-  .my-sched-table{ width:100%; border-collapse:collapse; font-size:.85rem; }
-  .my-sched-table th{ background:#EAE1F7; color:#6B4C9A; padding:9px 8px; text-align:center; font-weight:800; border:1px solid #DCD2EE; }
-  .my-sched-table td{ padding:8px; border:1px solid #DCD2EE; text-align:center; }
-  .my-sched-period-col{ background:#FBFAFE; font-weight:800; color:#6B4C9A; }
-  .my-sched-cell-fill{ background:#EAE1F7; border-radius:8px; padding:6px; }
-  .my-sched-subj{ font-weight:800; color:#3F2E63; }
-  .my-sched-grade{ font-size:.78rem; color:#6E5F82; margin-top:2px; }
-  .my-sched-cell-empty{ color:#c9c2da; }
+  @page{size:A4 landscape;margin:8mm} *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+.my-sched-table{ width:100%; border-collapse:separate; border-spacing:0; font-size:.8rem;  table-layout:fixed; background:#fff; }
+.my-sched-table th{ background:linear-gradient(135deg,#2B1B4E,#5B3E96); color:#fff; padding:10px 4px; text-align:center; font-weight:800; font-size:.76rem; }
+.my-sched-table thead th:first-child{ border-radius:0 16px 0 0; width:74px; } .my-sched-table thead th:last-child{ border-radius:16px 0 0 0; }
+.my-sched-table td{ padding:5px; border-bottom:1px solid #F1ECF8; border-inline-start:1px solid #F1ECF8; vertical-align:top; height:78px; text-align:right; }
+.my-sched-period-col{ background:#3F2E63!important; color:#fff!important; font-weight:900; font-size:.8rem; text-align:center!important; vertical-align:middle!important; white-space:nowrap; }
+.my-sched-cell-fill{ background:#F1EBFA; border-radius:14px; padding:8px; display:flex; flex-direction:column; gap:4px; height:100%; }
+.my-sched-h{ display:flex; align-items:center; gap:6px; font-size:.72rem; font-weight:800; color:#5B3E96; }
+.my-sched-av{ width:22px; height:22px; border-radius:50%; background:#5B3E96; color:#fff; display:inline-flex; align-items:center; justify-content:center; font-size:.68rem; font-weight:900; flex:none; }
+.my-sched-subj{ background:rgba(255,255,255,.9); border-radius:8px; padding:3px 7px; font-weight:800; color:#2E2148; font-size:.74rem; }
+.my-sched-grade{ font-size:.68rem; color:#7A6B93; margin-top:1px; padding:0 2px; }
+.my-sched-cell-empty{ font-size:0!important; background:repeating-linear-gradient(135deg,#FAF8FD 0 8px,#F4F0FA 8px 16px); background-clip:content-box; border-radius:14px; }
   .empty-state{ text-align:center; padding:30px; color:#9ca3af; }
 </style></head><body>
   <h1>📅 جدولي الأسبوعي — ${escHtml(currentTeacher.name)}</h1>
