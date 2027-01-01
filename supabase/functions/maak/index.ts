@@ -199,7 +199,7 @@ async function notifItems(tok: Tok): Promise<any[]> {
       if (tok.r.includes("deputy") || tok.r.includes("principal")) { const L = Object.entries(RI).filter(([, v]: [string, any]) => v.status === "pending"); if (L.length) add("rep:pend:" + L.length + ":" + (L.map(([, v]: [string, any]) => v.at).sort().pop() || ""), "📄", "تقارير دورية بانتظار اعتمادك (" + L.length + ")", "تظهر لولي الأمر بعد اعتمادها", L.map(([, v]: [string, any]) => v.at).sort().pop() || new Date().toISOString(), { go: tok.r.includes("deputy") ? "deputy.html#reps" : "principal-dashboard.html" }); }
       if (tok.r.includes("teacher")) for (const [k, v] of Object.entries(RI) as [string, any][]) { const [p, pin] = k.split(":"); if ((v.status === "approved" || v.status === "returned") && (asgR[p] || {})[pin] === tok.u && v.decidedAt && Date.now() - Date.parse(v.decidedAt) < 10 * 86400e3) add("rep:" + k + ":" + v.decidedAt, v.status === "approved" ? "✅" : "↩️", (v.status === "approved" ? "اعتُمد التقرير الدوري — " : "أُعيد التقرير الدوري للتعديل — ") + String(v.name || ""), v.note ? String(v.note).slice(0, 100) : (v.decidedBy ? "بواسطة " + v.decidedBy : ""), v.decidedAt); }
       const TM: any[] = (await sGetJSON(TEAM)) || [];
-      for (const m of TM) { const a = (m.attendees || []).find((x: any) => x.u === tok.u); if (a && !a.sig && !a.signedAt) add("tm:" + m.id, "📝", "محضر اجتماع فريق التربية الخاصة بانتظار توقيعك", String(m.date || "") + " — " + String(m.title || ""), m.at || new Date().toISOString(), { go: "team.html" }); }
+      for (const m of TM) { const a = (m.attendees || []).find((x: any) => x.u === tok.u); if (a && !a.sig && !a.signedAt) add("tm:" + m.id, "📝", "محضر اجتماع فريق عمل ذوي الإعاقة بانتظار توقيعك", String(m.date || "") + " — " + String(m.title || ""), m.at || new Date().toISOString(), { go: "team.html" }); }
       const CI: any = (await sGetJSON(CAPR_IDX)) || {}; const asgC = await assignments(); let prN = 0, prAt = "", ackN = 0, ackAt = "";
       const frC = await finalRole(), capFin = frC === "principal" ? tok.r.includes("principal") : tok.r.includes("deputy"), capAck = frC === "deputy" && tok.r.includes("principal");
       for (const [k, v] of Object.entries(CI) as [string, any][]) {
@@ -1394,7 +1394,7 @@ async function handle(req: Request): Promise<Response> {
         const sig = await mySig(tok); if (!sig) return J(req, { error: "احفظ توقيعك أولاً من «✍️ توقيعي»", needSig: true }, 412);
         at.sig = sig; at.signedAt = new Date().toISOString(); await sPutJSON(TEAM, L); return J(req, { ok: true, item: m });
       }
-      if (!canEdit) return J(req, { error: "إعداد المحاضر لأعضاء فريق التربية الخاصة" }, 403);
+      if (!canEdit) return J(req, { error: "إعداد المحاضر لأعضاء فريق عمل ذوي الإعاقة" }, 403);
       if (a === "tm_del") { const i = L.findIndex((x) => x.id === b.id); if (i >= 0 && (L[i].by === tok.u || tok.r.includes("admin") || tok.r.includes("principal"))) L.splice(i, 1); else return J(req, { error: "غير مصرح" }, 403); await sPutJSON(TEAM, L); return J(req, { ok: true }); }
       const it: any = b.item || {}, clean: any = {};
       for (const k of ["title", "date", "type", "place", "agenda", "notes"]) if (it[k] != null) clean[k] = String(it[k]).slice(0, 4000);
