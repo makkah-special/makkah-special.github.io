@@ -15,7 +15,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
 <script src="assets/js/student-edits.js" defer></script>
 <script src="assets/js/booking.js" defer></script>
 <script>(function(){try{var s=MAAK.session(),p=(s&&s.user&&s.user.programs)||[];if(s&&s.kind==='teacher'&&p.length===1&&p[0]==='speech')location.replace('speech.html');}catch(e){}})();</script>
-<script src="assets/js/maak-extras.js?v=20261231" defer></script>
+<script src="assets/js/maak-extras.js?v=20270101" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -462,8 +462,8 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/maak-inner.css">
-<script src="assets/js/maak-inner.js" defer></script>
+<link rel="stylesheet" href="assets/css/maak-inner.css?v=20270101">
+<script src="assets/js/maak-inner.js?v=20270101" defer></script>
 </head>
 <body>
 
@@ -533,7 +533,7 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
         </div>
       </div>
     </div>
-    <button class="logout-btn" onclick="doLogout()">🚪 تسجيل الخروج</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="logout-btn" id="acct-btn" onclick="openMainTab('account',null);document.getElementById('main-tab-account').scrollIntoView({behavior:'smooth',block:'start'})">🔐 حسابي</button><button class="logout-btn" onclick="doLogout()">🚪 تسجيل الخروج</button></div>
   </div>
 
   <div class="portal-body">
@@ -549,15 +549,12 @@ textarea.text-input{ resize:vertical; min-height:80px; font-weight:600; font-siz
       <button class="tab-btn" id="att-tab-btn" style="display:none;" onclick="openMainTab('att',this);mountAttendance()">🗓️ التحضير</button>
       <button class="tab-btn" id="dcur-tab-btn" style="display:none;" onclick="openMainTab('dcur',this)">📚 المنهج الدراسي</button>
       <button class="tab-btn" onclick="openPortfolioFull()">📁 ملف الإنجاز ↗</button>
-      <button class="tab-btn" onclick="location.href='evidence-gen.html'">🗂️ مولّد الشواهد ↗</button>
-      <button class="tab-btn" onclick="location.href='calendar.html'">📆 التقويم الدراسي ↗</button>
       <button class="tab-btn" id="assign-tab-btn" style="display:none;" onclick="openMainTab('assign',this)">📋 إسناد الطلاب</button>
       <button class="tab-btn" id="rr-tab-btn" style="display:none;" onclick="location.href='rr-schedule.html'">🗓️ جدول غرفة يسير ↗</button>
       <button class="tab-btn" id="admin-tab-btn" style="display:none;" onclick="openMainTab('admin',this);mountProgramAdmin()">⚙️ إدارة البرنامج</button>
       <button class="tab-btn" id="kpi-tab-btn" style="display:none;" onclick="location.href='dashboard.html'">📊 المؤشرات وملف الزيارة ↗</button>
       <button class="tab-btn" onclick="openMainTab('booking',this)">🗓️ مواعيد أولياء الأمور</button>
       <button class="tab-btn" onclick="location.href='team.html'">📝 محاضر الفريق ↗</button>
-      <button class="tab-btn" onclick="openMainTab('account',this)">🔐 حسابي</button>
     </div>
 
     <!-- ===== حسابي: تغيير كلمة المرور ===== -->
@@ -1235,7 +1232,7 @@ function renderDumajStudents(grid, list) {
 // ===================================================
 function openMainTab(name, btn) {
   document.querySelectorAll('#main-tabs .tab-btn').forEach(b => b.classList.remove('active'));
-  btn.classList.add('active');
+  if (btn) btn.classList.add('active');
   document.getElementById('main-tab-students').classList.toggle('active', name === 'students');
   document.getElementById('main-tab-schedule').classList.toggle('active', name === 'schedule');
   document.getElementById('main-tab-curriculum').classList.toggle('active', name === 'curriculum');
@@ -2866,7 +2863,7 @@ function dgPrintResult() {
 <script src="assets/js/my-sign.js"></script>
 <script src="assets/js/plan-appr.js"></script>
 <script src="assets/js/periodic.js?v=20261231"></script>
-<script src="assets/js/my-tasks.js?v=20261231"></script>
+<script src="assets/js/my-tasks.js?v=20270101"></script>
 <script>document.addEventListener('eiep:saved', function () { try { if (window.MKAppr && currentDetail) MKAppr.render('appr-host', currentDetail.program, currentDetail.pin); } catch (e) {} });</script>
 <script src="assets/js/arabic-tts.js"></script>
 </body>

@@ -7,7 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#160B29">
-<title>محاضر فريق التربية الخاصة | منصة مَعَاك</title>
+<title>محاضر فريق عمل ذوي الإعاقة | منصة مَعَاك</title>
 <link rel="icon" type="image/png" href="mark.png">
 <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
 <script src="assets/js/maak-secure.js?v=20261229"></script>
@@ -29,9 +29,9 @@
 </style>
 </head>
 <body>
-<div class="bar"><img src="mark.png" alt=""><div><b>📝 محاضر فريق عمل التربية الخاصة</b><small>منصة مَعَاك · متوسطة مكة المكرمة</small></div><span class="sp"></span><button onclick="MKSign.open()">✍️ توقيعي</button><a href="javascript:history.back()">↩ رجوع</a></div>
+<div class="bar"><img src="mark.png" alt=""><div><b>📝 محاضر فريق عمل ذوي الإعاقة</b><small>منصة مَعَاك · متوسطة مكة المكرمة</small></div><span class="sp"></span><button onclick="MKSign.open()">✍️ توقيعي</button><a href="javascript:history.back()">↩ رجوع</a></div>
 <div class="wrap">
-  <div class="note">حسب الدليل التنظيمي يجتمع فريق عمل التربية الخاصة <b>مرة واحدة على الأقل شهرياً</b>، ويمكن عقد اجتماع طارئ عند الحاجة، <b>مع توثيق المحاضر</b>. يُعدّ المحضر أحد أعضاء الفريق، ويوقّع كل عضو حاضر إلكترونياً بتوقيعه المحفوظ. تعديل نص المحضر بعد التوقيع يُلغي التواقيع ليوقّع الأعضاء على النص الجديد.</div>
+  <div class="note">حسب الدليل التنظيمي يجتمع فريق عمل ذوي الإعاقة <b>مرة واحدة على الأقل شهرياً</b>، ويمكن عقد اجتماع طارئ عند الحاجة، <b>مع توثيق المحاضر</b>. يُعدّ المحضر أحد أعضاء الفريق، ويوقّع كل عضو حاضر إلكترونياً بتوقيعه المحفوظ. تعديل نص المحضر بعد التوقيع يُلغي التواقيع ليوقّع الأعضاء على النص الجديد.</div>
   <div id="form"></div>
   <div class="cd"><h3><span>📚 المحاضر</span><span id="cnt" style="font-size:13px;color:#7A6B93"></span></h3><div id="list">⏳</div></div>
 </div>
@@ -40,13 +40,13 @@
 <script>
 (function () {
   var S = { items: [], can: {}, me: '', staff: [], edit: null };
-  var ROLES = ['رئيس الفريق', 'عضو', 'الموجه الطلابي', 'الموجه الصحي', 'معلم التربية الخاصة (مقرر)', 'معلم'];
+  var ROLES = ['رئيس الفريق', 'عضو', 'الموجه الطلابي', 'الموجه الصحي', 'معلم ذوي الإعاقة (مقرر)', 'معلم'];
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(s) { return document.querySelector(s); }
   function toast(t) { var e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(function () { e.classList.remove('on'); }, 2600); }
   window.showToast = toast;
   function hj(d) { if (!d) return ''; try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(d.length === 10 ? d + 'T12:00:00' : d)); } catch (e) { return d; } }
-  function defRole(s) { var r = s.roles || []; return r.indexOf('deputy') >= 0 ? 'وكيل الشؤون التعليمية' : r.indexOf('counselor') >= 0 ? 'الموجه الطلابي' : r.indexOf('principal') >= 0 ? 'مدير المدرسة' : r.some(function (x) { return /^supervisor_/.test(x); }) ? 'مشرف البرنامج' : 'معلم التربية الخاصة'; }
+  function defRole(s) { var r = s.roles || []; return r.indexOf('deputy') >= 0 ? 'وكيل الشؤون التعليمية' : r.indexOf('counselor') >= 0 ? 'الموجه الطلابي' : r.indexOf('principal') >= 0 ? 'مدير المدرسة' : r.some(function (x) { return /^supervisor_/.test(x); }) ? 'مشرف البرنامج' : 'معلم ذوي الإعاقة'; }
   async function load() {
     try { var r = await MAAK.json('tm_list'); S.items = r.items || []; S.can = r.can || {}; S.me = r.me; } catch (e) { $('#list').innerHTML = '<div class="note">' + E(e.message) + '</div>'; return; }
     try { S.staff = ((await MAAK.json('staff_dir')).staff || []).filter(function (s) { return (s.roles || []).length; }); } catch (e) {}
@@ -57,7 +57,7 @@
     var m = S.edit || { date: new Date().toISOString().slice(0, 10), type: 'شهري', attendees: [], decisions: [{}] };
     var picked = {}; (m.attendees || []).forEach(function (a) { picked[a.u] = a.role; });
     $('#form').innerHTML = '<div class="cd"><h3>' + (m.id ? '✏️ تعديل محضر' : '➕ محضر اجتماع جديد') + '</h3><div class="fm" id="fm">' +
-      '<label class="w">عنوان الاجتماع<input name="title" value="' + E(m.title || '') + '" placeholder="مثال: الاجتماع الشهري لفريق التربية الخاصة — رجب"></label>' +
+      '<label class="w">عنوان الاجتماع<input name="title" value="' + E(m.title || '') + '" placeholder="مثال: الاجتماع الشهري لفريق عمل ذوي الإعاقة — رجب"></label>' +
       '<label>التاريخ<input type="date" name="date" value="' + E(m.date || '') + '"></label><label>نوع الاجتماع<select name="type">' + ['شهري', 'طارئ'].map(function (x) { return '<option' + (m.type === x ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select></label>' +
       '<label class="w">المكان<input name="place" value="' + E(m.place || '') + '" placeholder="غرفة المصادر / حضوري / عن بعد"></label>' +
       '<label class="w">الحضور (اختر الأعضاء وحدد صفة كل عضو)<div class="att">' + S.staff.map(function (s) { var on = picked[s.u] != null; return '<label><input type="checkbox" data-au="' + E(s.u) + '"' + (on ? ' checked' : '') + '> <span style="font-weight:800;font-size:12.5px">' + E(s.name) + '</span><input type="text" data-ar="' + E(s.u) + '" value="' + E(on ? picked[s.u] : defRole(s)) + '" list="roles"></label>'; }).join('') + '</div><datalist id="roles">' + ROLES.map(function (r) { return '<option value="' + r + '">'; }).join('') + '</datalist></label>' +
@@ -72,7 +72,7 @@
     $('#cnt').textContent = S.items.length ? S.items.length + ' محضر' : '';
     $('#list').innerHTML = S.items.length ? S.items.map(function (m) {
       var at = m.attendees || [], n = at.filter(function (a) { return a.sig; }).length, mine = at.filter(function (a) { return a.u === S.me; })[0];
-      return '<div class="it"><div class="hd"><b>📝 ' + E(m.title || 'اجتماع فريق التربية الخاصة') + '</b><span class="pl ' + (m.type === 'طارئ' ? 'wt' : 'ok') + '">' + E(m.type || 'شهري') + '</span><small>' + E(hj(m.date)) + ' · أعدّه ' + E(m.byName || '') + '</small>' +
+      return '<div class="it"><div class="hd"><b>📝 ' + E(m.title || 'اجتماع فريق عمل ذوي الإعاقة') + '</b><span class="pl ' + (m.type === 'طارئ' ? 'wt' : 'ok') + '">' + E(m.type || 'شهري') + '</span><small>' + E(hj(m.date)) + ' · أعدّه ' + E(m.byName || '') + '</small>' +
         '<span class="ms">' + (mine && !mine.sig ? '<button class="bt g" data-sign="' + m.id + '">✍️ توقيعي على المحضر</button>' : '') + '<button class="bt o" data-print="' + m.id + '">🖨️ طباعة</button>' + (S.can.edit ? '<button class="bt o" data-edit="' + m.id + '">✏️</button><button class="bt w" data-del="' + m.id + '">🗑️</button>' : '') + '</span></div>' +
         '<div class="sg">' + at.map(function (a) { return '<span>' + (a.sig ? '<img src="' + E(a.sig) + '" alt="">' : '⏳') + E(a.name) + ' <small>(' + E(a.role) + ')</small></span>'; }).join('') + '</div>' +
         '<small style="display:block;margin-top:6px">التواقيع: ' + n + ' من ' + at.length + ' · القرارات: ' + (m.decisions || []).length + '</small></div>';
@@ -88,8 +88,8 @@
   function printM(m) {
     var w = window.open('', '_blank'); if (!w) return; var base = location.href.replace(/[^/]*$/, '');
     w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>محضر اجتماع</title><style>@page{size:A4;margin:12mm}body{font-family:Tajawal,Tahoma,sans-serif;direction:rtl;margin:0;padding:8px 12px;font-size:13.5px;color:#111}table{width:100%;border-collapse:collapse;margin:8px 0}td,th{border:1px solid #777;padding:6px 8px;vertical-align:top}th{background:#EDE6F8}.hd td{border:0;font-weight:700;font-size:12.5px}h2{text-align:center;color:#3F2E63;margin:8px 0}.box{border:1px solid #999;border-radius:6px;padding:8px 10px;margin:6px 0;white-space:pre-wrap;min-height:40px}.tools{background:#4C2F7A;color:#fff;padding:8px;display:flex;justify-content:space-between;margin:-8px -12px 8px}.tools button{font-family:inherit;border:0;border-radius:8px;padding:5px 12px;font-weight:800}@media print{.tools{display:none}}</style></head><body><div class="tools"><span>محضر اجتماع</span><button onclick="print()">🖨️ طباعة</button></div>' +
-      '<table class="hd"><tr><td style="text-align:right;width:36%">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>متوسطة مكة المكرمة</td><td style="text-align:center"><img src="' + base + 'assets/plans/img/moe.jpg" style="height:72px"></td><td style="text-align:left;width:36%">فريق عمل التربية الخاصة<br>' + E(hj(m.date)) + '</td></tr></table>' +
-      '<h2>محضر اجتماع فريق عمل التربية الخاصة' + (m.type === 'طارئ' ? ' (طارئ)' : '') + '</h2><table><tr><th style="width:18%">العنوان</th><td>' + E(m.title || '') + '</td><th style="width:14%">التاريخ</th><td style="width:22%">' + E(hj(m.date)) + '</td></tr><tr><th>المكان</th><td colspan="3">' + E(m.place || '') + '</td></tr></table>' +
+      '<table class="hd"><tr><td style="text-align:right;width:36%">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>متوسطة مكة المكرمة</td><td style="text-align:center"><img src="' + base + 'assets/plans/img/moe.jpg" style="height:72px"></td><td style="text-align:left;width:36%">فريق عمل ذوي الإعاقة<br>' + E(hj(m.date)) + '</td></tr></table>' +
+      '<h2>محضر اجتماع فريق عمل ذوي الإعاقة' + (m.type === 'طارئ' ? ' (طارئ)' : '') + '</h2><table><tr><th style="width:18%">العنوان</th><td>' + E(m.title || '') + '</td><th style="width:14%">التاريخ</th><td style="width:22%">' + E(hj(m.date)) + '</td></tr><tr><th>المكان</th><td colspan="3">' + E(m.place || '') + '</td></tr></table>' +
       '<b>جدول الأعمال وما نوقش:</b><div class="box">' + E(m.agenda || '') + '</div>' +
       '<b>القرارات والتوصيات:</b><table><tr><th style="width:6%">م</th><th>القرار / التوصية</th><th style="width:24%">المسؤول عن التنفيذ</th><th style="width:16%">موعد التنفيذ</th></tr>' + ((m.decisions || []).map(function (d, i) { return '<tr><td>' + (i + 1) + '</td><td>' + E(d.text) + '</td><td>' + E(d.who) + '</td><td>' + E(hj(d.due)) + '</td></tr>'; }).join('') || '<tr><td colspan="4">—</td></tr>') + '</table>' +
       (m.notes ? '<b>ملاحظات:</b><div class="box" style="min-height:0">' + E(m.notes) + '</div>' : '') +

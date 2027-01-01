@@ -236,7 +236,7 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
         (Object.keys(sp.dom).sort(function (x, y) { return sp.dom[y] - sp.dom[x]; }).slice(0, 3).map(function (k) { return E(k) + ' (' + AR(sp.dom[k]) + ')'; }).join('، ') || '—') + '</td></tr></tbody></table>';
     }
     h += '<div class="note">• «خطط معتمدة» = الاعتماد النهائي للخطة. • الأرقام تُحسب آلياً من بيانات المنصة وقت إعداد التقرير.</div>';
-    h += '<div class="sig"><div>رئيس قسم ذوي الإعاقة</div><div>مشرف ذوي الإعاقة</div><div>مدير المدرسة</div></div>';
+    h += '<div class="sig"><div>رئيس قسم ذوي الإعاقة</div><div>وكيل الشؤون التعليمية</div><div>مدير المدرسة</div></div>';
     h += '<div class="ft">أُعدّ آلياً من منصة مَعَاك' + (who ? ' · بواسطة: ' + E(who) : '') + '</div>';
     document.getElementById('paper').innerHTML = h;
   }

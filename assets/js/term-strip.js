@@ -38,7 +38,7 @@
     return out;
   }
   var CSS = '.mk-ts{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;background:linear-gradient(135deg,#F4F0FA,#EEF6F8);border:1px solid #E4DCF0;border-radius:14px;padding:9px 14px;margin:0 0 14px;font-family:inherit;font-size:13px;color:#3F2E63;line-height:1.6}' +
-    '.mk-ts span{white-space:nowrap}.mk-ts .m{font-weight:800;font-size:13.5px}.mk-ts .w{background:#FFF4D6;color:#8A5A00;border-radius:99px;padding:1px 10px;font-weight:700}' +
+    'a.mk-ts{text-decoration:none;cursor:pointer;transition:box-shadow .15s}a.mk-ts:hover{box-shadow:0 4px 14px rgba(63,46,99,.12)}.mk-ts .go{margin-inline-start:auto;font-weight:800;color:#5B3E96;font-size:12.5px}.mk-ts span{white-space:nowrap}.mk-ts .m{font-weight:800;font-size:13.5px}.mk-ts .w{background:#FFF4D6;color:#8A5A00;border-radius:99px;padding:1px 10px;font-weight:700}' +
     '@media(max-width:600px){.mk-ts{font-size:12px;padding:8px 11px;gap:4px 10px}.mk-ts span{white-space:normal}}@media print{.mk-ts{display:none}}';
   function html(st) { return st.items.map(function (x) { return '<span class="' + (x.main ? 'm' : x.warn ? 'w' : '') + '">' + x.ic + ' ' + x.t + '</span>'; }).join(''); }
   function mount() {
@@ -46,8 +46,8 @@
     var a = document.getElementById('main-tabs') || document.getElementById('lh-v');
     if (!a || !a.parentNode || !a.offsetParent) return false;
     if (!document.getElementById('mk-ts-css')) { var s = document.createElement('style'); s.id = 'mk-ts-css'; s.textContent = CSS; document.head.appendChild(s); }
-    var el = document.createElement('div'); el.className = 'mk-ts'; el.setAttribute('role', 'status');
-    try { el.innerHTML = html(status()); } catch (e) { return true; }
+    var el = document.createElement('a'); el.className = 'mk-ts'; el.href = 'calendar.html'; el.title = 'فتح التقويم الدراسي';
+    try { el.innerHTML = html(status()) + '<span class="go">📆 التقويم الدراسي ←</span>'; } catch (e) { return true; }
     a.parentNode.insertBefore(el, a); return true;
   }
   window.TermStrip = { status: status, mount: mount };

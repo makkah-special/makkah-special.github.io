@@ -36,7 +36,7 @@
     var f = repOf(r, k), id = stuKey(r) + ':' + k;
     var view = f ? '<a class="bt o" target="_blank" href="' + E(window.MK_REPORTS ? MK_REPORTS.publicUrl(r.prog, k, r.s.pin, f.ext || 'pdf') : '#') + '">👁️</a> ' : '';
     var up = canUp ? '<label class="bt' + (f ? ' o' : '') + '" style="cursor:pointer">📤 ' + (f ? 'استبدال' : 'رفع') + '<input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" data-up="' + id + '" style="display:none"></label>' : '';
-    return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + (f ? chip('✅ ' + E(f.date || 'مرفوع'), 'ok') : chip('— لم يُرفع', 'no')) + view + up + '</div>' + (f && f.by ? '<div style="font-size:11px;color:#7A6B93;margin-top:2px">' + E(f.by) + '</div>' : '');
+    return '<div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">' + (f ? chip('✅ ' + E(/^\d{4}-\d{2}-\d{2}/.test(f.date || '') ? new Date(f.date.slice(0, 10) + 'T12:00:00').toLocaleDateString('ar-SA-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }) : (f.date || 'مرفوع')), 'ok') : chip('— لم يُرفع', 'no')) + view + up + '</div>' + (f && f.by ? '<div style="font-size:11px;color:#7A6B93;margin-top:2px">' + E(f.by) + '</div>' : '');
   }
   function vReports(v, canUp) {
     var f = A.H.repF || 'all', L = rowsOf().filter(function (r) { return f === 'all' || (f === 'none' ? !repOf(r, 'psych') : r.prog === f); });
@@ -248,6 +248,14 @@
 
   // ---------------- اعتماد التقارير الدورية (الوكيل) ----------------
   var RPN = { report1: 'التقرير الدوري ١', report2: 'التقرير الدوري ٢', report3: 'التقرير الدوري ٣' };
+  // «🖋️ الاعتمادات»: التقارير الدورية + سجل الاعتمادات في قسم واحد
+  function vAppr(v) {
+    A = A || (window.LeaderHub && LeaderHub.api);
+    var t = A.H.apprT || 'reps';
+    v.innerHTML = '<div class="ch" style="margin-bottom:12px">' + [['reps', '📄 اعتماد التقارير الدورية'], ['alog', '🗂️ سجل الاعتمادات']].map(function (c) { return '<button class="' + (t === c[0] ? 'on' : '') + '" data-apt="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div><div id="apr-b"></div>';
+    return (t === 'alog' ? vALog : vReps)(document.getElementById('apr-b'));
+  }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-apt]'); if (!b) return; A = A || (window.LeaderHub && LeaderHub.api); if (!A) return; A.H.apprT = b.dataset.apt; A.go('appr'); });
   async function vReps(v) {
     A = A || LeaderHub.api; css();
     v.innerHTML = '<div class="cd em">⏳ جارٍ تحميل التقارير الدورية...</div>';
@@ -354,18 +362,18 @@
       common.nav = [
         { group: 'الرئيسية', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }] },
         { group: 'التوجيه والإرشاد', items: [{ id: 'rep', icon: '🧠', label: 'التقارير النفسية والطبية' }, { id: 'cases', icon: '📝', label: 'سجل الإرشاد ودراسة الحالة' }, { id: 'refs', icon: '🔁', label: 'الإحالات' }] },
-        { group: 'الاطلاع', items: [{ id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'team', icon: '📝', label: 'محاضر فريق التربية الخاصة', href: 'team.html' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
+        { group: 'الاطلاع', items: [{ id: 'plans', icon: '📘', label: 'الخطط التربوية' }, { id: 'team', icon: '📝', label: 'محاضر فريق عمل ذوي الإعاقة', href: 'team.html' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
         { group: 'التقارير', items: [{ id: 'creport', icon: '📊', label: 'تقرير أعمال التوجيه' }, { id: 'evg', icon: '🖼️', label: 'مولّد الشواهد', href: 'evidence-gen.html' }, { id: 'cal', icon: '📆', label: 'التقويم الدراسي', href: 'calendar.html' }, { id: 'alog', icon: '🗂️', label: 'سجل الاعتمادات' }] }];
       common.views = { overview: vOverC, rep: function (v) { vReports(v, true); }, cases: vCases, refs: vRefs, att: function (v) { vAtt(v, { counsel: true }); }, creport: vCReport, alog: vALog };
       common.stuExtra = function (r, el) { el.innerHTML = '<h4>🧠 التوجيه والإرشاد</h4><div class="row"><b>التقرير النفسي:</b> ' + repCell(r, 'psych', true) + '<span style="margin-inline-start:auto"></span><b>الطبي:</b> ' + repCell(r, 'medical', true) + '</div><div class="ms"><button class="bt" data-cs="' + stuKey(r) + '">📝 سجل الإرشاد</button><button class="bt o" data-csref="' + stuKey(r) + '">🔁 إحالة</button></div>'; };
     } else {
       common.nav = [
         { group: 'الرئيسية', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }] },
-        { group: 'الشؤون التعليمية', items: [{ id: 'plans', icon: '📘', label: 'الخطط التربوية والاعتماد', badge: 'mine' }, { id: 'reps', icon: '📄', label: 'اعتماد التقارير الدورية' }, { id: 'currx', icon: '📅', label: 'متابعة تنفيذ توزيع المنهج' }, { id: 'tt', icon: '🗓️', label: 'الجداول الدراسية' }, { id: 'tch', icon: '👨‍🏫', label: 'المعلمون والإسناد' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
-        { group: 'فريق التربية الخاصة', items: [{ id: 'team', icon: '📝', label: 'محاضر الاجتماعات', href: 'team.html' }, { id: 'alog', icon: '🗂️', label: 'سجل الاعتمادات' }] },
+        { group: 'الشؤون التعليمية', items: [{ id: 'plans', icon: '📘', label: 'الخطط التربوية والاعتماد', badge: 'mine' }, { id: 'appr', icon: '🖋️', label: 'الاعتمادات' }, { id: 'currx', icon: '📅', label: 'متابعة تنفيذ توزيع المنهج' }, { id: 'tt', icon: '🗓️', label: 'الجداول الدراسية' }, { id: 'tch', icon: '👨‍🏫', label: 'المعلمون والإسناد' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }] },
+        { group: 'فريق عمل ذوي الإعاقة', items: [{ id: 'team', icon: '📝', label: 'محاضر الاجتماعات', href: 'team.html' }] },
         { group: 'الاطلاع', items: [{ id: 'kpi', icon: '📈', label: 'المؤشرات وملف الزيارة', href: 'dashboard.html' }, { id: 'cur', icon: '📚', label: 'المناهج', href: 'curriculum-viewer.html' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }] },
         { group: 'التقارير', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }, { id: 'evg', icon: '🖼️', label: 'مولّد الشواهد', href: 'evidence-gen.html' }, { id: 'cal', icon: '📆', label: 'التقويم الدراسي', href: 'calendar.html' }] }];
-      common.views = { overview: vOverD, att: function (v) { vAtt(v, {}); }, tt: vTT, tch: vTeachers, reps: vReps, currx: vCurrX, alog: vALog };
+      common.views = { overview: vOverD, att: function (v) { vAtt(v, {}); }, tt: vTT, tch: vTeachers, reps: vReps, currx: vCurrX, alog: vALog, appr: vAppr };
       common.stuExtra = function (r, el) { el.innerHTML = '<h4>🧠 التقارير</h4><div class="row"><b>التقرير النفسي:</b> ' + repCell(r, 'psych', false) + '<span style="margin-inline-start:auto"></span><b>الطبي:</b> ' + repCell(r, 'medical', false) + '</div>'; };
     }
     A = LeaderHub.api;
@@ -373,5 +381,5 @@
     var hv = location.hash.slice(1); if (hv && common.views[hv]) { var iv = setInterval(function () { if (A.H.loaded) { clearInterval(iv); A.go(hv); } }, 300); }
     if (role === 'counselor') loadIdx().then(function () { if (A.H.loaded) A.go(A.H.view); });
   }
-  window.StaffHub = { start: start, views: { alog: vALog, reps: vReps, currx: vCurrX } };
+  window.StaffHub = { start: start, views: { alog: vALog, reps: vReps, currx: vCurrX, appr: vAppr } };
 })();

@@ -14,7 +14,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
 <script src="assets/js/maak-secure.js?v=20261229"></script>
 <script src="assets/js/student-edits.js" defer></script>
 <script src="assets/js/booking.js" defer></script>
-<script src="assets/js/maak-extras.js?v=20261231" defer></script>
+<script src="assets/js/maak-extras.js?v=20270101" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -1031,8 +1031,8 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/maak-inner.css">
-<script src="assets/js/maak-inner.js" defer></script>
+<link rel="stylesheet" href="assets/css/maak-inner.css?v=20270101">
+<script src="assets/js/maak-inner.js?v=20270101" defer></script>
 </head>
 <body>
 
@@ -1108,7 +1108,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
     <div class="e-file-intro">
       <div>
         <h3>📁 ملف الطالب الإلكتروني</h3>
-        <p>مساحة موحّدة لولي الأمر للاطلاع على بيانات الطالب، الخطط، التقارير، المتابعة، الأنشطة، المواعيد، النماذج، والتنبيهات.</p>
+        <p>مساحة موحّدة لولي الأمر للاطلاع على بيانات الطالب، الخطط، التقارير، المتابعة، الأنشطة، المواعيد، والنماذج والإقرار.</p>
       </div>
       <div class="privacy-badge">🔐 خاص بولي الأمر</div>
     </div>
@@ -1121,11 +1121,8 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
       <button class="tab-btn" onclick="openTab('card',this)">🪪 بطاقة الخروج</button>
       <button class="tab-btn" onclick="openTab('progress',this)">📏 المتابعة</button>
       <button class="tab-btn" onclick="openTab('meetings',this)">📅 المواعيد</button>
-      <button class="tab-btn" onclick="openTab('forms',this)">🧾 النماذج</button>
-      <button class="tab-btn" onclick="openTab('messages',this)">🔔 التنبيهات</button>
-      <button class="tab-btn" onclick="openTab('iqrar',this)">✍️ الإقرار</button>
+      <button class="tab-btn" onclick="openTab('forms',this)">🧾 النماذج والإقرار</button>
       <button class="tab-btn" onclick="openTab('reinforce',this)">🏆 التعزيز</button>
-      <button class="tab-btn" onclick="location.href='calendar.html'">📆 التقويم ↗</button>
     </div>
 
     <!-- INFO -->
@@ -1141,6 +1138,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
         <div class="sw2-bar"><button class="btn-pdf btn-pdf-primary" id="sw-print-btn" onclick="swPrint()">🖨️ طباعة</button></div>
         <div id="sw-body"></div>
       </div>
+      <div style="margin-top:14px" class="notice-box">🔐 تذكير خصوصية: محتوى ملف الطالب الإلكتروني مخصص لولي الأمر فقط، ويمنع مشاركة رمز الدخول أو ملفات الطالب مع أي طرف غير مخوّل.</div>
     </div>
 
 
@@ -1191,6 +1189,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
 
     <!-- MEETINGS -->
     <div class="tab-pane" id="tab-meetings">
+      <a href="calendar.html" style="display:flex;align-items:center;gap:10px;background:linear-gradient(135deg,#F4F0FA,#EEF6F8);border:1px solid #E4DCF0;border-radius:14px;padding:12px 16px;margin-bottom:14px;text-decoration:none;color:#3F2E63;font-weight:800">📆 التقويم الدراسي <span style="font-weight:500;color:#6E5F82;font-size:.85rem">الإجازات والاختبارات وأسابيع الفصل</span><span style="margin-inline-start:auto">←</span></a>
       <div id="mk-booking"></div>
       <div class="s-card">
         <div class="s-card-head">📅 مواعيد الاجتماعات واللقاءات</div>
@@ -1204,20 +1203,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
         <div class="s-card-head">🧾 النماذج والموافقات</div>
         <div id="forms-content"></div>
       </div>
-    </div>
-
-    <!-- MESSAGES -->
-    <div class="tab-pane" id="tab-messages">
-      <div class="s-card">
-        <div class="s-card-head">🔔 الرسائل والتنبيهات لولي الأمر</div>
-        <div id="messages-content"></div>
-      </div>
-      <div class="notice-box">🔐 تذكير خصوصية: محتوى ملف الطالب الإلكتروني مخصص لولي الأمر فقط، ويمنع مشاركة رمز الدخول أو ملفات الطالب مع أي طرف غير مخوّل.</div>
-    </div>
-
-    <!-- IQRAR -->
-    <div class="tab-pane" id="tab-iqrar">
-      <div class="s-card">
+      <div class="s-card" id="iqrar-card" style="margin-top:14px">
         <div class="s-card-head">✍️ إقرار اطلاع ولي الأمر على الخطة الفردية</div>
         <div style="padding:24px;" id="iqrar-content"></div>
       </div>
@@ -1616,7 +1602,7 @@ function openTab(id, btn) {
   if (id === 'forms') renderFormsTab();
   if (id === 'messages') renderMessagesTab();
   // Init canvas when iqrar tab is opened
-  if (id === 'iqrar') setTimeout(initCanvas, 100);
+  if (id === 'forms' || id === 'iqrar') setTimeout(initCanvas, 100);
 }
 
 // Legend
@@ -3005,7 +2991,7 @@ if ("serviceWorker" in navigator) {
     var b2=document.getElementById('sw-print-btn');if(b2)b2.style.display='';
     function ul(a,c){return a.length?a.map(function(v){return '<div class="sw2-row"><span class="sw2-dot '+c+'"></span><span class="sw2-ro">'+esc(v)+'</span></div>';}).join(''):'<div class="sw2-ro" style="color:#9a8fb0">—</div>';}
     el.innerHTML=state.subs.map(function(x){var d=state.data[x.key];return '<div class="sw2-sub"><div class="sw2-h"><span>'+x.icon+' '+esc(x.name)+'</span></div><div class="sw2-cols"><div><div class="sw2-t g">💪 جوانب القوة</div>'+ul(d.strengths,'g')+'</div><div><div class="sw2-t r">🎯 جوانب تحتاج دعماً</div>'+ul(d.needs,'r')+'</div></div></div>';}).join('')+
-      (state.savedAt?'<div style="font-size:.78rem;color:#6E5F82">آخر تحديث: '+esc(String(state.savedAt).slice(0,10))+(state.teacher?' — بواسطة '+esc(state.teacher):'')+'</div>':'');}
+      (state.savedAt?'<div style="font-size:.78rem;color:#6E5F82">آخر تحديث: '+esc(new Date(state.savedAt).toLocaleDateString('ar-SA-u-ca-islamic-umalqura',{day:'numeric',month:'long',year:'numeric'}))+(state.teacher?' — بواسطة '+esc(state.teacher):'')+'</div>':'');}
   // ===== قالب الطباعة الموحّد (نفس هوية الموقع) =====
   function shell(title,sub,st,inner,draft){
     var today=new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura');

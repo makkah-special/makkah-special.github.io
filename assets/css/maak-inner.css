@@ -47,3 +47,4 @@ html body .mk-ucard .teacher-avatar,html body .mk-ucard .student-photo{backgroun
 }
 html body header.mk-head::after{display:none!important}
 html body header.mk-head .header-left{display:flex!important;align-items:center;gap:14px}html body header.mk-head .header-icon{flex:none}
+@media(max-width:600px){html body #acct-btn.mk-hbtn{font-size:0!important;gap:0;padding:0 11px!important}html body #acct-btn.mk-hbtn svg{width:19px;height:19px}}

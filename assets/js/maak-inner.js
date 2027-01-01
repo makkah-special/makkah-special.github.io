@@ -15,7 +15,9 @@
     var home = null;
     Array.prototype.forEach.call(hd.querySelectorAll('a[href="index.html"]'), function (a) { if (!home) home = a; });
     if (home) { home.removeAttribute('style'); home.className = 'mk-hbtn'; home.innerHTML = '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>الرئيسية'; acts.appendChild(home); }
-    var out = document.querySelector('.portal-banner .logout-btn');
+    var acc = document.getElementById('acct-btn');
+    if (acc && acc.closest('.portal-banner')) { var hold = acc.parentNode; acc.className = 'mk-hbtn'; acc.title = 'حسابي'; acc.setAttribute('aria-label', 'حسابي'); acc.innerHTML = '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg>حسابي'; acts.appendChild(acc); }
+    var out = document.querySelector('.portal-banner .logout-btn:not(#acct-btn)');
     if (out) { out.className = 'mk-hbtn out'; out.innerHTML = '<svg viewBox="0 0 24 24"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3"/><path d="M10 17l-5-5 5-5M5 12h11"/></svg>تسجيل الخروج'; acts.appendChild(out); }
     hd.appendChild(acts);
     document.querySelectorAll('.portal-banner').forEach(function (b) {

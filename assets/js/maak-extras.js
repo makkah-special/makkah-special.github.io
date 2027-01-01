@@ -7,20 +7,28 @@
   function uid() { var s = ses(); return s ? (s.kind === 'student' ? 'p:' + s.prog + ':' + s.p : 's:' + (s.u || '')) : ''; }
   function E(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function AR(v) { return String(v).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); }
+  // تواريخ الإشعارات بالهجري (مثل 2026-12-28 أو 2027-01-20 09:00)
+  function hSub(t) {
+    var H = function (d, o) { try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', o).format(new Date(d + 'T12:00:00')); } catch (e) { return d; } };
+    return AR(String(t || '').replace(/(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})/g, function (m, d, hh, mm) { var h = +hh; return H(d, { weekday: 'long', day: 'numeric', month: 'long' }) + ' — ' + ((h % 12) || 12) + ':' + mm + (h < 12 ? ' ص' : ' م'); })
+      .replace(/(\d{4}-\d{2}-\d{2})/g, function (m, d) { return H(d, { day: 'numeric', month: 'long' }) + ' هـ'; }));
+  }
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
   function css(id, t) { if (document.getElementById(id)) return; var s = document.createElement('style'); s.id = id; s.textContent = t; document.head.appendChild(s); }
   function ready(fn) { if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fn); else fn(); }
   function ago(iso) {
     var t = Date.parse(iso); if (!t) return ''; var m = Math.round((Date.now() - t) / 60000);
     if (m < 0) { try { return new Intl.DateTimeFormat('ar-SA-u-nu-arab', { weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(new Date(t)); } catch (e) { return ''; } }
-    if (m < 2) return 'الآن'; if (m < 60) return 'قبل ' + AR(m) + ' دقيقة'; var h = Math.round(m / 60); if (h < 24) return 'قبل ' + AR(h) + ' ساعة';
-    var d = Math.round(h / 24); return d === 1 ? 'أمس' : 'قبل ' + AR(d) + ' أيام';
+    function n(v, one, two, few, many) { return v === 1 ? one : v === 2 ? two : AR(v) + (v <= 10 ? ' ' + few : ' ' + many); }
+    if (m < 2) return 'الآن'; if (m < 60) return 'قبل ' + n(m, 'دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'); var h = Math.round(m / 60); if (h < 24) return 'قبل ' + n(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
+    var d = Math.round(h / 24); return d === 1 ? 'أمس' : 'قبل ' + n(d, 'يوم', 'يومين', 'أيام', 'يوماً');
   }
   var FONT = "Tajawal,Cairo,'Segoe UI',Tahoma,sans-serif";
 
   css('mkx-css', '' +
     '.mkx-bell{position:relative;width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.1);color:#fff;display:inline-grid;place-items:center;cursor:pointer;font-size:18px;flex:none;padding:0}' +
     '.mkx-bell.lt{background:#fff;border-color:#E6DEF2;color:#3F2E63}' +
+    '@media(max-width:900px){#lh .mkx-tpw .mkx-bell.lt{display:none}}' + // على الجوال يكفي جرس الشريط العلوي
     '.mkx-bell .n{position:absolute;top:-6px;left:-6px;min-width:19px;height:19px;border-radius:99px;background:#C0392B;color:#fff;font:900 11px/19px ' + FONT + ';padding:0 5px;border:2px solid #fff;text-align:center}' +
     '.mkx-bell.fab{position:fixed;left:14px;bottom:14px;z-index:2147482990;width:50px;height:50px;border-radius:16px;background:linear-gradient(135deg,#3F2E63,#8B6ABF);box-shadow:0 10px 26px rgba(28,16,51,.35)}' +
     '.mkx-dd{position:fixed;z-index:2147483100;width:min(360px,calc(100vw - 20px));max-height:min(70vh,520px);overflow:auto;background:#fff;border:1px solid #E6DEF2;border-radius:16px;box-shadow:0 18px 50px rgba(28,16,51,.3);font-family:' + FONT + ';direction:rtl;text-align:right;color:#1E1430}' +
@@ -151,7 +159,7 @@
     var r = readSet(), dd = document.createElement('div'); dd.className = 'mkx-dd'; dd._b = bell;
     var rows = NOTIF.items.map(function (x, i) {
       var u = r.indexOf(x.id) < 0, click = (x.tab || x.edits || x.go) ? ' click' : '';
-      return '<div class="it' + (u ? ' u' : '') + click + '" data-i="' + i + '"><div class="ic">' + E(x.icon || '🔔') + '</div><div style="min-width:0"><b>' + E(x.title) + '</b><small>' + E(x.sub || '') + (x.at && Date.parse(x.at) > 0 ? ' · ' + E(ago(x.at)) : '') + '</small>' + (x.link ? '<a href="' + E(x.link) + '" target="_blank" rel="noopener">🔗 الانضمام للاجتماع</a>' : '') + '</div></div>';
+      return '<div class="it' + (u ? ' u' : '') + click + '" data-i="' + i + '"><div class="ic">' + E(x.icon || '🔔') + '</div><div style="min-width:0"><b>' + E(x.title) + '</b><small>' + E(hSub(x.sub || '')) + (x.at && Date.parse(x.at) > 0 ? ' · ' + E(ago(x.at)) : '') + '</small>' + (x.link ? '<a href="' + E(x.link) + '" target="_blank" rel="noopener">🔗 الانضمام للاجتماع</a>' : '') + '</div></div>';
     }).join('');
     dd.innerHTML = '<div class="h"><b>🔔 التنبيهات</b>' + (NOTIF.items.length ? '<button data-a="all">تعليم الكل كمقروء</button>' : '') + '</div>' +
       (NOTIF.loaded ? (rows || '<div class="em">✨ لا توجد تنبيهات جديدة</div>') : '<div class="em">جارٍ التحميل…</div>') +
@@ -211,14 +219,15 @@
       { el: function () { return document.querySelector('.mkx-wk'); }, t: '📅 ملخص الأسبوع', p: 'أول ما تدخل تشوف هنا وش أنجز ابنك هذا الأسبوع: أوراق العمل، والخطة.' },
       { el: function () { return byText('.tab-btn', 'الخطة الفردية'); }, t: '📋 الخطة الفردية', p: 'أهداف ابنك في كل مادة، والهدف الحالي، وموعد كل هدف.' },
       { el: function () { return byText('.tab-btn', 'أوراق العمل'); }, t: '📝 أوراق العمل', p: 'ورقة كل أسبوع يحلّها ابنك من الجوال، وتوصل نتيجتها للمعلم مباشرة.' },
-      { el: function () { return byText('.tab-btn', 'الإقرار'); }, t: '✍️ الإقرار', p: 'اطّلع على الخطة ووقّع بإصبعك بدون ورق.' },
+      { el: function () { return byText('.tab-btn', 'النماذج'); }, t: '🧾 النماذج والإقرار', p: 'هنا النماذج والموافقات، وإقرار الاطلاع على الخطة توقّعه بإصبعك بدون ورق.' },
       { el: bell, t: '🔔 التنبيهات', p: 'أي شهادة شكر أو نتيجة ورقة جديدة توصلك هنا.' }
     ];
     if (s.kind === 'teacher' && PAGE === 'teachers-portal.html') return [
       { el: function () { return byText('#main-tabs .tab-btn', 'طلابي'); }, t: '👥 طلابي', p: 'طلابك المسندون لك. اضغط على أي طالب لفتح ملفه وخطته وتقاريره.' },
       { el: function () { var b = document.getElementById('att-tab-btn'); return vis(b) ? b : null; }, t: '🗓️ التحضير', p: 'من هنا تحضّر طلابك كل يوم بضغطة، ويوصل للإدارة مباشرة.' },
-      { el: function () { return byText('#main-tabs .tab-btn', 'ملف الإنجاز'); }, t: '📁 ملف الإنجاز', p: 'ملف إنجازك الإلكتروني: دوراتك وإنجازاتك وشواهدك.' },
-      { el: function () { return byText('#main-tabs .tab-btn', 'حسابي'); }, t: '🔐 حسابي', p: 'غيّر كلمة المرور متى ما بغيت.' },
+      { el: function () { return byText('#main-tabs .tab-btn', 'ملف الإنجاز'); }, t: '📁 ملف الإنجاز', p: 'ملف إنجازك الإلكتروني، ومنه تفتح «مولّد الشواهد» لتجهيز شواهدك.' },
+      { el: function () { return document.querySelector('.mk-ts'); }, t: '📆 وين وصلنا', p: 'اضغط على الشريط يفتح لك التقويم الدراسي كامل.' },
+      { el: function () { return document.getElementById('acct-btn'); }, t: '🔐 حسابي', p: 'غيّر كلمة المرور أو توقيعك متى ما بغيت.' },
       { el: bell, t: '🔔 التنبيهات', p: 'دعوات الاجتماعات وطلبات تعديل الخطط توصلك هنا.' }
     ];
     if (s.kind === 'lead' && /^(principal-dashboard|supervisor|section-head)\.html$/.test(PAGE)) return [

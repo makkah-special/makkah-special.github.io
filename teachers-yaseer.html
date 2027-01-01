@@ -16,7 +16,7 @@
   <meta http-equiv="Expires" content="0">
 <meta charset="UTF-8">
 <script src="assets/js/maak-secure.js?v=20261229"></script>
-<script src="assets/js/maak-extras.js?v=20261231" defer></script>
+<script src="assets/js/maak-extras.js?v=20270101" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -217,8 +217,8 @@ body.embed-mode .portal{ padding-top:10px !important; }
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/maak-inner.css">
-<script src="assets/js/maak-inner.js" defer></script>
+<link rel="stylesheet" href="assets/css/maak-inner.css?v=20270101">
+<script src="assets/js/maak-inner.js?v=20270101" defer></script>
 </head>
 <body>
 <!-- الشريط العلوي الرسمي -->
@@ -312,6 +312,7 @@ body.embed-mode .portal{ padding-top:10px !important; }
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <button id="btn-undo" onclick="undo()" disabled title="تراجع (Ctrl+Z)" style="background:#f3f4f6;color:#6b7280;border:1.5px solid #d1d5db;border-radius:8px;padding:7px 13px;font-family:Tajawal,sans-serif;font-weight:700;font-size:0.79rem;cursor:pointer;">↩️ تراجع</button>
           <button id="btn-redo" onclick="redo()" disabled title="إعادة (Ctrl+Y)" style="background:#f3f4f6;color:#6b7280;border:1.5px solid #d1d5db;border-radius:8px;padding:7px 13px;font-family:Tajawal,sans-serif;font-weight:700;font-size:0.79rem;cursor:pointer;">↪️ إعادة</button>
+           <button class="btn-print" style="background:linear-gradient(135deg,#8B6ABF,#5B3E96)" onclick="window.open('evidence-gen.html','_blank')">🗂️ مولّد الشواهد</button>
            <button class="btn-print" onclick="printProfile()">🖨️ طباعة الملف الكامل</button>
         </div>
       </div>

@@ -46,11 +46,12 @@
   function subjName(prog, k) { if (prog === 'dumaj' && window.DUMAJ && DUMAJ.SUBJ && DUMAJ.SUBJ[k]) return DUMAJ.SUBJ[k].name; return Y_SUBJ[k] || k; }
   function hij(iso, long) { if (!iso) return ''; try { return new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'long' }).format(new Date(iso.length === 10 ? iso + 'T12:00:00' : iso)); } catch (e) { return ''; } }
   function hijDT(txt) {
-    return String(txt || '').replace(/(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})/g, function (m, d, hh, mm) {
+    return AR(String(txt || '').replace(/(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})/g, function (m, d, hh, mm) {
       var h = +hh, ap = h < 12 ? 'ص' : 'م', h12 = h % 12 || 12; return hij(d, true) + ' — ' + AR(h12 + ':' + mm) + ' ' + ap;
-    });
+    }).replace(/(\d{4}-\d{2}-\d{2})/g, function (m, d) { return hij(d, false) + ' هـ'; }));
   }
-  function ago(iso) { var t = Date.parse(iso || ''); if (!t) return ''; var d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? 'اليوم' : d === 1 ? 'منذ أمس' : 'منذ ' + AR(d) + (d <= 10 ? ' أيام' : ' يوماً'); }
+  function ago(iso) { var t = Date.parse(iso || ''); if (!t) return ''; var d = Math.floor((Date.now() - t) / 864e5); return d <= 0 ? 'اليوم' : d === 1 ? 'منذ أمس' : 'منذ ' + dn(d); }
+  function dn(n) { return n === 1 ? 'يوم' : n === 2 ? 'يومين' : AR(n) + (n <= 10 ? ' أيام' : ' يوماً'); }
   function isoToday() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
   function daysTo(a, b) { return Math.round((new Date(b + 'T12:00:00') - new Date(a + 'T12:00:00')) / 864e5); }
   function inHub() { return !!document.getElementById('lh'); }
@@ -70,7 +71,7 @@
     var miss = D.due.filter(function (x) { return (x.has || []).indexOf(key) < 0; });
     if (!miss.length) return [];
     var ex = daysTo(today, t.exams[0]);
-    return [{ key: key, miss: miss, all: D.due.length, sub: ex > 0 ? 'الاختبارات بعد ' + AR(ex) + (ex <= 10 ? ' أيام' : ' يوماً') : 'الفصل ينتهي بعد ' + AR(left) + (left <= 10 ? ' أيام' : ' يوماً') }];
+    return [{ key: key, miss: miss, all: D.due.length, sub: ex > 0 ? 'الاختبارات بعد ' + dn(ex) : 'الفصل ينتهي بعد ' + dn(left) }];
   }
   function todoList(D) {
     var C = window.SCHOOL_CAL, today = isoToday();

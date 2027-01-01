@@ -13,6 +13,8 @@
   function $(s) { return document.querySelector(s); }
   async function getJ(p) { try { return await MAAK.json('get', { path: p }); } catch (e) { return null; } }
   async function tt(key) { try { var r = await MAAK.json('db', { method: 'GET', table: 'teacher_portfolios', query: 'teacher_key=eq.' + encodeURIComponent(key) + '&select=data' }); return (Array.isArray(r) && r[0] && r[0].data) || null; } catch (e) { return null; } }
+  function subjN(cur) { return (cur && cur.activeSubjects || []).filter(function (k) { var s = (cur.subjects || {})[k] || {}; return ['weeks', 'weeks1', 'weeks2'].some(function (w) { return (s[w] || []).some(function (x) { return x && String(x.topic || '').trim(); }); }); }).length; }
+  function subjTxt(cur) { var n = subjN(cur); return n === 1 ? 'مادة واحدة' : n === 2 ? 'مادتان' : n + ' مواد'; }
   function filled(cur) { var n = 0; (cur && cur.activeSubjects || []).forEach(function (k) { var s = (cur.subjects || {})[k] || {}; ['weeks', 'weeks1', 'weeks2'].forEach(function (w) { (s[w] || []).forEach(function (x) { if (x && String(x.topic || '').trim()) n++; }); }); }); return n; }
   function subjKey(name) { var D = window.DUMAJ, n = String(name || ''); if (!n) return ''; var ks = D.ORDER.filter(function (k) { var a = D.SUBJ[k].name; return a === n || a.indexOf(n) >= 0 || n.indexOf(a) >= 0 || a.split(' ')[0] === n.split(' ')[0]; }); return ks[0] || ''; }
 
@@ -50,7 +52,7 @@
     var box = $('#curOut'), empty = ST.rows.filter(function (r) { return !r.n; });
     box.innerHTML = '<table><tr><th>المعلم</th><th>البرنامج</th><th>التوزيع الحالي</th><th>ما سيُعدّ</th><th class="noprint"></th></tr>' + ST.rows.map(function (r) {
       var cnt = r.prog === 'yaseer' ? r.p.levels.length * 2 : r.p.plan.length;
-      return '<tr><td><b>' + E(r.name) + '</b></td><td>' + (r.prog === 'yaseer' ? 'يسير' : 'الدمج') + '</td><td>' + (r.n ? '<span class="chip ok">✅ مُدخل (' + r.n + ' أسبوع)</span>' + (r.cur && r.cur.meta && r.cur.meta.prepared ? ' <span class="chip">مُعدّ من المنصة</span>' : '') : '<span class="chip w">— لا يوجد</span>') + '</td><td style="font-size:.85rem">' + cnt + ' جدول — ' + E(r.p.why) + '</td><td class="noprint"><button class="btn ' + (r.n ? 'l' : 'g') + '" data-cg="' + r.u + '">' + (r.n ? '↻ إعادة الإعداد' : '✨ إعداد') + '</button></td></tr>';
+      return '<tr><td><b>' + E(r.name) + '</b></td><td>' + (r.prog === 'yaseer' ? 'يسير' : 'الدمج') + '</td><td>' + (r.n ? '<span class="chip ok">✅ مُدخل (' + subjTxt(r.cur) + ')</span>' + (r.cur && r.cur.meta && r.cur.meta.prepared ? ' <span class="chip">مُعدّ من المنصة</span>' : '') : '<span class="chip w">— لا يوجد</span>') + '</td><td style="font-size:.85rem">' + cnt + ' جدول — ' + E(r.p.why) + '</td><td class="noprint"><button class="btn ' + (r.n ? 'l' : 'g') + '" data-cg="' + r.u + '">' + (r.n ? '↻ إعادة الإعداد' : '✨ إعداد') + '</button></td></tr>';
     }).join('') + '</table>' +
       '<div class="row noprint" style="margin-top:12px">' + (empty.length ? '<button class="btn g" id="cgAll">✨ إعداد التوزيع لـ ' + empty.length + ' معلم ليس لديهم توزيع</button>' : '<span class="chip ok">✅ كل المعلمين لديهم توزيع منهج</span>') + '<a class="btn l" href="curriculum-viewer.html" target="_blank">📘 عرض التوزيعات</a></div><div id="cgMsg" style="margin-top:8px;color:var(--mut)"></div>';
   }
@@ -66,6 +68,6 @@
     var b = e.target.closest && e.target.closest('button'); if (!b) return;
     if (b.dataset.t === 'cur' && !ST.loaded) return load();
     if (b.id === 'cgAll') { var L = ST.rows.filter(function (r) { return !r.n; }); if (confirm('إعداد توزيع المنهج لـ ' + L.length + ' معلم؟ لن يُمس توزيع أي معلم أدخله بنفسه.')) save(L); return; }
-    if (b.dataset.cg) { var r = ST.rows.filter(function (x) { return x.u === b.dataset.cg; })[0]; if (!r) return; if (r.n && !confirm('عند ' + r.name + ' توزيع مُدخل (' + r.n + ' أسبوع). إعادة الإعداد تستبدله بتوزيع المنصة — متأكد؟')) return; save([r]); }
+    if (b.dataset.cg) { var r = ST.rows.filter(function (x) { return x.u === b.dataset.cg; })[0]; if (!r) return; if (r.n && !confirm('عند ' + r.name + ' توزيع مُدخل (' + subjTxt(r.cur) + '). إعادة الإعداد تستبدله بتوزيع المنصة — متأكد؟')) return; save([r]); }
   });
 })();
