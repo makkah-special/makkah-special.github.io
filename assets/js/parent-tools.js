@@ -248,7 +248,7 @@
   }
   function addListenButtons() {
     document.querySelectorAll('#student-portal .tab-pane').forEach(function (pane) {
-      if (pane.id === 'tab-iqrar' || pane.querySelector('.pt-listen')) return;
+      if (pane.querySelector('.pt-listen')) return;
       var b = document.createElement('button');
       b.type = 'button'; b.className = 'pt-listen'; b.textContent = '🔊 استمع لهذا القسم';
       b.setAttribute('aria-label', 'قراءة هذا القسم بصوت عالٍ');

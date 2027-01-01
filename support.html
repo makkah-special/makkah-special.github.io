@@ -91,6 +91,10 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
         <select id="pp" class="s" style="min-width:180px"><option value="dumaj">الدمج الفكري</option><option value="yaseer">يسير التعليمي</option></select>
         <button class="btn w" id="genAll">توليد رموز لكل طلاب البرنامج</button>
       </div>
+      <div class="row noprint" style="margin-top:8px">
+        <button class="btn l" id="lsBlank">🖨️ ورقة دخول ولي الأمر (فارغة)</button>
+        <button class="btn l" id="lsNames">🖨️ أوراق الدخول بأسماء الطلاب</button>
+      </div>
       <div id="pcount" style="margin-top:8px;color:var(--mut)"></div>
       <div id="stuList" style="margin-top:12px"></div>
     </div>
@@ -408,16 +412,55 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
       (r.codes || []).forEach(function (x) { delete PWA[p + ':' + x.key]; }); paintWa();
       var out = $('#codesOut'); out.style.display = 'block';
       out.innerHTML = '<h2 class="noprint">الرموز الجديدة — ' + PROG[p] + '</h2><div class="note r noprint"><b>تظهر الآن فقط.</b> اطبع البطاقات أو نزّل الملف قبل مغادرة الصفحة.</div>' +
-        '<div class="row noprint" style="margin-bottom:10px"><button class="btn" onclick="window.print()">🖨️ طباعة بطاقات أولياء الأمور</button><button class="btn l" id="ccsv">⬇️ تنزيل ملف</button></div>' +
+        '<div class="row noprint" style="margin-bottom:10px"><button class="btn" onclick="window.print()">🖨️ طباعة بطاقات أولياء الأمور</button><button class="btn l" id="ccsv">⬇️ تنزيل ملف</button><button class="btn l" id="lsCodes">🖨️ أوراق الدخول مع الرموز</button></div>' +
         '<div class="cards">' + r.codes.map(function (x) { return '<div class="pc"><div style="display:flex;justify-content:space-between;align-items:center"><b>منصة مَعَاك</b><span>' + PROG[p] + '</span></div><div style="margin-top:4px">الطالب: <b>' + E(x.name) + '</b> ' + E(x.grade || '') + '</div><div>رمز الدخول:</div><div class="code">' + x.code + '</div><div style="color:#555">الدخول من: makkah-special.github.io ← تسجيل الدخول ← ولي الأمر ← ' + PROG[p] + '</div><div style="color:#912018;font-size:11px">رمز خاص — لا تشاركه مع أحد</div><button class="btn g noprint" data-wac="' + E(x.key) + '" style="margin-top:6px;width:100%">📲 إرسال لولي الأمر واتساب</button></div>'; }).join('') + '</div>';
       document.querySelectorAll('.pane').forEach(function (pn) { pn.classList.toggle('print', pn.id === 'p-par'); });
       var cl = active(await cfg(p));
       out.onclick = function (e) { var b = e.target.closest('[data-wac]'); if (!b) return; var x = r.codes.find(function (q) { return String(q.key) === b.dataset.wac; }), st = cl.find(function (q) { return String(q.pin) === b.dataset.wac; }) || {};
         var bw = window.open('', '_blank'); parentPhone(p, b.dataset.wac, st).then(function (ph) { var q = nPhone(ph); if (!q) { if (bw) bw.close(); if (wa('', parentMsg(x.name, p, x.code))) { b.textContent = '✅ فُتح واتساب'; markWa('parent', p, b.dataset.wac); } return; } if (bw) bw.location = 'https://wa.me/' + q + '?text=' + encodeURIComponent(parentMsg(x.name, p, x.code)); else wa(q, parentMsg(x.name, p, x.code)); b.textContent = '✅ فُتح واتساب'; markWa('parent', p, b.dataset.wac); }); };
+      $('#lsCodes').onclick = function () { loginSheets(p, r.codes); };
       $('#ccsv').onclick = function () { csv('رموز-' + PROG[p] + '.csv', [['الطالب', 'الصف', 'الرمز']].concat(r.codes.map(function (x) { return [x.name, x.grade || '', x.code]; }))); };
       out.scrollIntoView({ behavior: 'smooth' }); toast('✅ تم توليد ' + r.codes.length + ' رمز');
     } catch (e) { toast('❌ ' + e.message); }
   }
+  // ورقة دخول ولي الأمر: ورقتان في كل A4، رمز QR يفتح الدخول على البرنامج مباشرة
+  function loginSheets(p, rows) {
+    var U = function (f) { return new URL(f, location.href).href; };
+    var AR = function (x) { return String(x).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; }); };
+    if (!rows || !rows.length) rows = [{}, {}];
+    var one = function (x) {
+      var code = x.code ? String(x.code).split('') : ['', '', '', '', '', ''];
+      return '<div class="sh"><div class="h"><img class="mk" src="' + U('mark.png') + '"><div class="ht"><b>منصة مَعَاك</b><small>قسم ذوي الإعاقة — متوسطة مكة المكرمة بجدة</small></div><span class="tag">برنامج ' + PROG[p] + '</span></div>' +
+        '<div class="bd"><div class="main"><p class="hi">ولي الأمر الكريم، تقدر تتابع ولدك من جوالك: خطته، تقاريره، أوراق عمله الأسبوعية، ومواعيد اللقاءات.</p>' +
+        '<ol><li><i>١</i><div><b>صوّر الرمز</b> بكاميرا جوالك، تفتح لك صفحة الدخول.</div></li><li><i>٢</i><div><b>اكتب رمز الدخول</b> المكتوب تحت.</div></li><li><i>٣</i><div><b>تفتح صفحة ولدك</b> مباشرة. أضفها للشاشة الرئيسية عشان ترجع لها بسرعة.</div></li></ol>' +
+        '<div class="code"><div class="cl"><b>🔐 رمز الدخول' + (x.code ? '' : ' (يكتبه المعلم)') + '</b><div class="stu">اسم الطالب: <span>' + E(x.name || '') + '</span>' + (x.grade ? '<em>' + E(x.grade) + '</em>' : '') + '</div></div><div class="boxes" dir="ltr">' + code.map(function (d) { return '<div>' + E(d) + '</div>'; }).join('') + '</div></div></div>' +
+        '<div class="qr"><img src="' + U('assets/img/qr-' + p + '.png') + '"><span>صوّرني بكاميرا الجوال</span></div></div>' +
+        '<div class="f">🤝 الرمز خاص بولدك، لا تشاركه مع أحد. لأي استفسار تواصل مع معلم البرنامج.</div></div>';
+    };
+    var pages = []; for (var i = 0; i < rows.length; i += 2) pages.push('<div class="pg">' + one(rows[i]) + (rows[i + 1] ? one(rows[i + 1]) : '') + '</div>');
+    var css = '@font-face{font-family:C;src:url(' + U('assets/fonts/cairo-arabic-400-normal.woff2') + ');font-weight:400}@font-face{font-family:C;src:url(' + U('assets/fonts/cairo-arabic-700-normal.woff2') + ');font-weight:700}@font-face{font-family:C;src:url(' + U('assets/fonts/cairo-arabic-900-normal.woff2') + ');font-weight:900}' +
+      '@page{size:A4 portrait;margin:0}*{box-sizing:border-box;margin:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}body{font-family:C;background:#ddd}' +
+      '.pg{width:210mm;height:297mm;background:#fff;margin:0 auto 10px;display:flex;flex-direction:column;justify-content:space-around;padding:6mm 9mm;page-break-after:always}.pg:last-child{page-break-after:auto}' +
+      '.sh{height:136mm;border:1.5px dashed #bbb;border-radius:5mm;overflow:hidden;display:flex;flex-direction:column}' +
+      '.h{background:linear-gradient(135deg,#2B1D47,#5B3E96);color:#fff;padding:3.5mm 6mm;display:flex;align-items:center;gap:4mm}.mk{height:13mm;background:#fff;border-radius:3mm;padding:1mm}.ht{flex:1}.ht b{display:block;font-size:17pt;font-weight:900;line-height:1.3}.ht small{font-size:9.5pt;opacity:.9}' +
+      '.tag{background:#E8EEF8;color:#3B5B92;border-radius:10mm;padding:1mm 4mm;font-weight:700;font-size:10pt}' +
+      '.bd{flex:1;display:flex;gap:6mm;padding:4mm 6mm;align-items:center}.main{flex:1}.hi{font-size:10.5pt;color:#3F2E63;line-height:1.7;margin-bottom:2.5mm}' +
+      'ol{list-style:none;padding:0}li{display:flex;gap:2.5mm;align-items:center;margin-bottom:2mm;font-size:10.5pt;color:#2B1D47;line-height:1.5}li i{font-style:normal;background:#5B3E96;color:#fff;min-width:7mm;height:7mm;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:10pt}li b{font-weight:900}' +
+      '.code{margin-top:2.5mm;border:1.5px dashed #C9A227;border-radius:3.5mm;padding:2.5mm 4mm;background:#FFFBEF;display:flex;align-items:center;gap:4mm}.cl{flex:1}.cl b{color:#7A5C00;font-size:10.5pt}.stu{font-size:10pt;color:#444;margin-top:1.5mm}.stu span{display:inline-block;min-width:40mm;border-bottom:1px dotted #999;font-weight:700;color:#2B1D47}.stu em{display:block;font-style:normal;font-size:9pt;color:#777;margin-top:.5mm}' +
+      '.boxes{display:flex;gap:1.6mm;direction:ltr}.boxes div{width:9mm;height:11mm;border:1.5px solid #C9A227;border-radius:2mm;background:#fff;display:grid;place-items:center;font-size:15pt;font-weight:900;color:#2B1D47;font-family:Arial,sans-serif}' +
+      '.qr{border:2.5px solid #5B3E96;border-radius:4mm;padding:2.5mm;text-align:center;flex:none}.qr img{width:40mm;display:block}.qr span{font-size:9pt;font-weight:700;color:#5B3E96}' +
+      '.f{background:#F4F0FA;padding:2.5mm 6mm;font-size:9.5pt;color:#3F2E63}@media print{body{background:#fff}.pg{margin:0}}';
+    var w = window.open('', '_blank'); if (!w) { toast('اسمح بالنوافذ المنبثقة للطباعة'); return; }
+    w.document.write('<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>ورقة دخول ولي الأمر — ' + PROG[p] + '</title><style>' + css + '</style></head><body>' + pages.join('') + '</body></html>');
+    w.document.close();
+    var go = function () { if (w.__pr) return; w.__pr = 1; try { w.focus(); w.print(); } catch (e) {} };
+    var imgs = [].slice.call(w.document.images).map(function (im) { return im.complete ? 0 : new Promise(function (r) { im.onload = im.onerror = r; }); });
+    Promise.all(imgs.concat([w.document.fonts && w.document.fonts.ready ? w.document.fonts.ready : 0])).then(function () { setTimeout(go, 400); });
+    setTimeout(function () { if (!w.__pr) go(); }, 8000);
+  }
+  window.__loginSheets = loginSheets;
+  $('#lsBlank').onclick = function () { loginSheets($('#pp').value, [{}, {}]); };
+  $('#lsNames').onclick = async function () { var p = $('#pp').value, l = active(await cfg(p)); if (!l.length) return toast('ما فيه طلاب في هذا البرنامج'); loginSheets(p, l.map(function (s) { return { name: s.name, grade: s.grade }; })); };
   $('#genAll').onclick = function () { if (confirm('توليد رموز جديدة لكل طلاب ' + PROG[$('#pp').value] + '؟ الرموز القديمة لهذا البرنامج ستتوقف.')) gen(); };
   $('#stuList').addEventListener('click', function (e) { var b = e.target.closest('[data-one]'); if (b && confirm('رمز جديد لهذا الطالب؟ القديم سيتوقف.')) gen([b.dataset.one]); });
 

@@ -1608,7 +1608,7 @@ function openTab(id, btn) {
   if (id === 'forms') renderFormsTab();
   if (id === 'messages') renderMessagesTab();
   // Init canvas when iqrar tab is opened
-  if (id === 'forms' || id === 'iqrar') setTimeout(initCanvas, 100);
+  if (id === 'forms') setTimeout(initCanvas, 100);
 }
 
 // Legend
@@ -2708,7 +2708,6 @@ function renderMessagesTab() {
   const defaults = [
     { icon:'🔔', title:'مرحباً بولي الأمر', desc:'هذه الصفحة مخصصة لتنبيهات ملف الطالب الإلكتروني مثل رفع خطة جديدة أو تقرير أو موعد اجتماع.', date:'إشعار عام' }
   ];
-  renderSimpleCards('messages-content', currentStudent.messages, '🔔', 'لا توجد رسائل جديدة', 'ستظهر هنا التنبيهات المهمة الخاصة بالطالب.', defaults);
 }
 
 // ===== نتيجة اختبار تحديد مستوى الأداء الحالي (يعبّئها المعلم) =====
@@ -3035,7 +3034,7 @@ if ("serviceWorker" in navigator) {
 </script>
 <script src="assets/js/diagnostic-data.js"></script>
 <script src="assets/js/common-ui.js" defer></script>
-<script src="assets/js/parent-tools.js" defer></script>
+<script src="assets/js/parent-tools.js?v=20270101" defer></script>
 <script src="assets/js/report-types.js"></script>
 <script src="assets/js/consents.js"></script>
 <script src="assets/js/arabic-tts.js"></script>
