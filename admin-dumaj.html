@@ -11,8 +11,8 @@ AuthGate.onlyEmbedded('teachers-portal.html');
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 <link rel="manifest" href="manifest.json"><meta charset="UTF-8">
-<script src="assets/js/maak-secure.js?v=20261229"></script>
-<script src="assets/js/maak-extras.js?v=20270101" defer></script>
+<script src="assets/js/maak-secure.js?v=20270102"></script>
+<script src="assets/js/maak-extras.js?v=20270102" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate, max-age=0">
 <meta http-equiv="Pragma" content="no-cache">
@@ -24,8 +24,7 @@ AuthGate.onlyEmbedded('teachers-portal.html');
 <title>لوحة مشرف الدمج الفكري | مدرسة مكة المكرمة المتوسطة</title>
 <meta name="robots" content="noindex, nofollow">
 <script src="assets/js/chart.umd.min.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<link href="assets/css/fonts.css?v=20270102" rel="stylesheet">
 <style>
   :root {
     --primary: #3F2E63;
@@ -900,9 +899,9 @@ AuthGate.onlyEmbedded('teachers-portal.html');
 }
 @media (max-width: 380px) { .admin-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 </style>
-<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/maak-inner.css?v=20270101">
-<script src="assets/js/maak-inner.js?v=20270101" defer></script>
+<link href="assets/css/fonts.css?v=20270102" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/maak-inner.css?v=20270102">
+<script src="assets/js/maak-inner.js?v=20270102" defer></script>
 </head>
 <body>
 
@@ -1279,7 +1278,7 @@ AuthGate.onlyEmbedded('teachers-portal.html');
 <div class="success-toast" id="success-toast">✅ تم الحفظ بنجاح</div>
 
 <footer style="background:var(--primary);color:rgba(255,255,255,0.6);text-align:center;padding:18px;font-size:0.78rem;border-top:3px solid var(--accent);margin-top:40px;">
-  © 1448هـ مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة<br>
+  © <span data-mk-year>1448</span>هـ مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة<br>
   <strong style="color:var(--accent-light);">فكرة وإعداد وتنفيذ: أ. سعد سالم الزهراني</strong>
 </footer>
 
@@ -1309,7 +1308,6 @@ async function sbSaveSignature(pin, name, grade, signData) {
         program: 'dumaj'
       })
     });
-    console.log('✅ التوقيع حُفظ في Supabase');
   } catch(e) {
     console.error('خطأ في حفظ التوقيع:', e);
   }
@@ -1491,8 +1489,8 @@ function loadStudent(pin) {
 
   // التقارير الثابتة لكل طالب
   const fixedReports = [
-    { title: "التقرير النفسي الموحد", icon: "🧠", bg: "#EAE1F7", tag: "نفسي", tagClass: "tag-purple", date: "العام الدراسي 1448", fileKey: `psych-${studentPin}` },
-    { title: "التقرير الطبي",          icon: "🏥", bg: "#dbeafe", tag: "طبي",  tagClass: "tag-blue",   date: "العام الدراسي 1448", fileKey: `medical-${studentPin}` },
+    { title: "التقرير النفسي الموحد", icon: "🧠", bg: "#EAE1F7", tag: "نفسي", tagClass: "tag-purple", date: "العام الدراسي " + MK_YEAR + "", fileKey: `psych-${studentPin}` },
+    { title: "التقرير الطبي",          icon: "🏥", bg: "#dbeafe", tag: "طبي",  tagClass: "tag-blue",   date: "العام الدراسي " + MK_YEAR + "", fileKey: `medical-${studentPin}` },
   ];
 
   const reportsWithFiles = s.reports.map((r, i) => ({
@@ -1549,8 +1547,8 @@ function loadStudent(pin) {
     <tr><th>الصف الدراسي</th><td>${s.grade}</td></tr>
     <tr><th>البرنامج</th><td><span class="tag tag-green">📘 برنامج الدمج الفكري</span></td></tr>
     <tr><th>جوال ولي الأمر</th><td><a href="tel:${s.phone}" style="color:var(--green); font-weight:700;">${s.phone}</a></td></tr>
-    <tr><th>العام الدراسي</th><td>1448هـ</td></tr>
-    <tr><th>العام الدراسي</th><td>1448هـ</td></tr>
+    <tr><th>العام الدراسي</th><td>${MK_YEAR}هـ</td></tr>
+    <tr><th>العام الدراسي</th><td>${MK_YEAR}هـ</td></tr>
     ${s.birthdate ? `<tr><th>تاريخ الميلاد</th><td>${s.birthdate}</td></tr>` : ''}
     ${s.nationality ? `<tr><th>الجنسية</th><td>${s.nationality}</td></tr>` : ''}
     ${s.age ? `<tr><th>العمر</th><td>${s.age}</td></tr>` : ''}
@@ -1577,7 +1575,7 @@ function loadStudent(pin) {
       <h3>📄 نص الإقرار</h3>
       <p>
         أنا ولي أمر الطالب / <strong>${s.name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التربوية الفردية المُعدَّة لابني
-        للفصلين الدراسيين الأول والثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
+        للفصلين الدراسيين الأول والثاني من العام الدراسي ${MK_YEAR}هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
         وأتعهد بالتعاون مع فريق برنامج الدمج الفكري لتحقيق أفضل النتائج لابني.
       </p>
     </div>
@@ -1773,7 +1771,7 @@ function saveIqrarPDF() {
       <meta charset="UTF-8">
       <title>إقرار ولي الأمر — ${sPDF.name}</title>
       <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+        @import url('${new URL('assets/css/fonts.css?v=20270102', location.href).href}');
         * { margin:0; padding:0; box-sizing:border-box; }
         body { font-family:'Cairo',sans-serif; background:#fff; color:#221335; padding:40px; direction:rtl; }
         .header { text-align:center; margin-bottom:30px; border-bottom:3px solid #3F2E63; padding-bottom:20px; }
@@ -1802,7 +1800,7 @@ function saveIqrarPDF() {
 
       <div class="iqrar-text">
         أنا ولي أمر الطالب / <strong>${sPDF.name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التربوية الفردية المُعدَّة لابني
-        للفصلين الدراسيين الأول والثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
+        للفصلين الدراسيين الأول والثاني من العام الدراسي ${MK_YEAR}هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
         وأتعهد بالتعاون مع فريق برنامج الدمج الفكري لتحقيق أفضل النتائج لابني.
       </div>
 
@@ -1821,7 +1819,7 @@ function saveIqrarPDF() {
       </div>
 
       <div class="footer">
-        © 1448هـ — مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد: أ. سعد الزهراني
+        © ${MK_YEAR}هـ — مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد: أ. سعد الزهراني
       </div>
       <script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script>
     
@@ -2681,7 +2679,7 @@ function printStudentCard(pin) {
   win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head>
     <meta charset="UTF-8"><title>بطاقة ${s.name}</title>
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap');
+      @import url('${new URL('assets/css/fonts.css?v=20270102', location.href).href}');
       *{margin:0;padding:0;box-sizing:border-box;}
       body{font-family:'Cairo',sans-serif;background:#fff;color:#221335;padding:30px;direction:rtl;}
       .header{text-align:center;margin-bottom:20px;border-bottom:3px solid #6B4C9A;padding-bottom:14px;}
@@ -2697,7 +2695,7 @@ function printStudentCard(pin) {
     <div class="header">
       <div style="background:#6B4C9A;color:#fff;display:inline-block;padding:3px 14px;border-radius:20px;font-size:0.76rem;font-weight:700;margin-bottom:6px;">برنامج الدمج الفكري</div>
       <h1>بطاقة الطالب</h1>
-      <p style="font-size:0.8rem;color:#6E5F82;margin-top:3px;">مدرسة مكة المكرمة المتوسطة | قسم ذوي الإعاقة | العام الدراسي 1448هـ</p>
+      <p style="font-size:0.8rem;color:#6E5F82;margin-top:3px;">مدرسة مكة المكرمة المتوسطة | قسم ذوي الإعاقة | العام الدراسي ${MK_YEAR}هـ</p>
     </div>
     <div class="section">📋 المعلومات الشخصية</div>
     <table>
@@ -2720,7 +2718,7 @@ function printStudentCard(pin) {
       <tr><th>المكان التربوي</th><td colspan="3">${s.program_place||'—'}</td></tr>
       <tr><th>تاريخ البدء</th><td>${s.program_start||'—'}</td><th>تاريخ الإنهاء</th><td>${s.program_end||'—'}</td></tr>
     </table>
-    <div class="footer">© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>
+    <div class="footer">© ${MK_YEAR}هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>
     <scri` + `pt>window.onload=()=>window.print();</scri` + `pt>
   
 
@@ -3150,7 +3148,7 @@ function printIEP() {
   const win = window.open('','_blank');
   win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
     <title>الخطة التربوية — ${s.name}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&family=Tajawal:wght@800;900&display=swap" rel="stylesheet">
+    <link href="${new URL('assets/css/fonts.css?v=20270102', location.href).href}" rel="stylesheet">
     <style>*{margin:0;padding:0;box-sizing:border-box}body{font-family:'Cairo',sans-serif;background:#fff;color:#221335;padding:28px;direction:rtl;font-size:13px}
     .hdr{background:linear-gradient(135deg,#2E2148,#6B4C9A);color:#fff;padding:18px 24px;border-radius:12px;margin-bottom:20px;}
     h1{font-family:'Tajawal',sans-serif;font-size:1.2rem;font-weight:900}.sub{font-size:0.78rem;opacity:0.8;margin-top:3px}
@@ -4046,7 +4044,7 @@ function exportAnalysisPDF(pin) {
       <meta charset="UTF-8">
       <title>تحليل النتائج — ${s.name}</title>
       <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap');
+        @import url('${new URL('assets/css/fonts.css?v=20270102', location.href).href}');
         *{margin:0;padding:0;box-sizing:border-box;}
         body{font-family:'Cairo',sans-serif;padding:28px 32px;direction:rtl;color:#221335;background:#fff;}
         .header{text-align:center;margin-bottom:20px;padding-bottom:14px;border-bottom:3px solid #6B4C9A;}
@@ -4078,7 +4076,7 @@ function exportAnalysisPDF(pin) {
       <div class="header">
         <div class="badge">برنامج الدمج الفكري</div>
         <h1>تحليل نتائج الأهداف التربوية</h1>
-        <p class="sub">${s.name} — ${s.grade} — العام الدراسي 1448هـ</p>
+        <p class="sub">${s.name} — ${s.grade} — العام الدراسي ${MK_YEAR}هـ</p>
       </div>
 
       <div class="stats-grid">
@@ -4144,7 +4142,7 @@ function exportAnalysisPDF(pin) {
         </tfoot>
       </table>
 
-      <div class="footer">© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>
+      <div class="footer">© ${MK_YEAR}هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>
       <script>
         // طباعة تلقائية بعد تحميل الصور
         window.onload = () => setTimeout(() => window.print(), 400);
@@ -4192,7 +4190,7 @@ function savePlanAsPDF(pin) {
   win.document.write(`<!DOCTYPE html><html lang="ar" dir="rtl"><head>
     <meta charset="UTF-8"><title>الخطة التربوية — ${s.name}</title>
     <style>
-      @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800&display=swap');
+      @import url('${new URL('assets/css/fonts.css?v=20270102', location.href).href}');
       *{margin:0;padding:0;box-sizing:border-box;}
       body{font-family:'Cairo',sans-serif;padding:30px;direction:rtl;color:#221335;}
       .header{text-align:center;margin-bottom:24px;border-bottom:3px solid #6B4C9A;padding-bottom:16px;}
@@ -4208,7 +4206,7 @@ function savePlanAsPDF(pin) {
     <div class="header">
       <div style="background:#6B4C9A;color:#fff;display:inline-block;padding:4px 16px;border-radius:20px;font-size:0.78rem;font-weight:700;margin-bottom:8px;">برنامج الدمج الفكري</div>
       <h1>الخطة التعليمية الفردية (IEP)</h1>
-      <p style="font-size:0.82rem;color:#6E5F82;margin-top:4px;">مدرسة مكة المكرمة المتوسطة | قسم ذوي الإعاقة | العام الدراسي 1448هـ</p>
+      <p style="font-size:0.82rem;color:#6E5F82;margin-top:4px;">مدرسة مكة المكرمة المتوسطة | قسم ذوي الإعاقة | العام الدراسي ${MK_YEAR}هـ</p>
     </div>
     <div class="fields">
       <div class="field"><div class="fl">اسم الطالب</div><div class="fv">${s.name}</div></div>
@@ -4216,7 +4214,7 @@ function savePlanAsPDF(pin) {
       <div class="field"><div class="fl">التشخيص</div><div class="fv">${s.diagnosis||'—'}</div></div>
     </div>
     ${subHTML || '<p style="text-align:center;color:#9ca3af;padding:30px;">لا توجد أهداف مُدخلة بعد</p>'}
-    <div class="footer">© 1448هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>
+    <div class="footer">© ${MK_YEAR}هـ — مدرسة مكة المكرمة المتوسطة — إعداد: أ. سعد الزهراني</div>
     <script>window.onload=()=>window.print();<\/script>
   
 
@@ -4414,7 +4412,7 @@ async function renderDumajSchedule() {
     <div class="dumaj-print-hdr" style="align-items:center;justify-content:space-between;margin-bottom:14px;padding:10px 18px;background:linear-gradient(135deg,#2E2148,#6B4C9A);border-radius:8px;">
       <div>
         <div style="font-weight:900;font-size:13pt;color:#fff;">جدول الحصص الأسبوعي — برنامج الدمج الفكري</div>
-        <div style="font-size:8.5pt;color:rgba(255,255,255,0.75);margin-top:3px;">العام الدراسي 1448هـ — مدرسة مكة المكرمة المتوسطة — فصل: ${dumajCurrentGrade}</div>
+        <div style="font-size:8.5pt;color:rgba(255,255,255,0.75);margin-top:3px;">العام الدراسي ${MK_YEAR}هـ — مدرسة مكة المكرمة المتوسطة — فصل: ${dumajCurrentGrade}</div>
       </div>
       <div style="color:rgba(255,255,255,0.8);font-size:8.5pt;font-weight:700;">قسم ذوي الإعاقة — دمج فكري</div>
     </div>
@@ -4425,7 +4423,7 @@ async function renderDumajSchedule() {
       <div class="dumaj-topbar no-print">
         <div>
           <div style="color:#fff;font-size:1.05rem;font-weight:800;">📅 جدول الحصص — برنامج الدمج الفكري</div>
-          <div style="color:rgba(255,255,255,0.55);font-size:0.72rem;margin-top:3px;">اضغط على أي خلية لتعديلها · العام الدراسي 1448هـ</div>
+          <div style="color:rgba(255,255,255,0.55);font-size:0.72rem;margin-top:3px;">اضغط على أي خلية لتعديلها · العام الدراسي ${MK_YEAR}هـ</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:relative;z-index:1;">
           <!-- Grade Tabs -->
@@ -5195,7 +5193,7 @@ function downloadPDF(idx) {
       <meta charset="UTF-8">
       <title>إقرار — ${s.student_name}</title>
       <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+        @import url('${new URL('assets/css/fonts.css?v=20270102', location.href).href}');
         * { margin:0; padding:0; box-sizing:border-box; }
         body { font-family:'Cairo',sans-serif; background:#fff; color:#221335; padding:40px; direction:rtl; }
         .header { text-align:center; margin-bottom:28px; border-bottom:3px solid #3F2E63; padding-bottom:18px; }
@@ -5224,7 +5222,7 @@ function downloadPDF(idx) {
       </div>
       <div class="iqrar-text">
         أنا ولي أمر الطالب / <strong>${s.student_name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التربوية الفردية المُعدَّة لابني
-        للفصلين الدراسيين الأول والثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
+        للفصلين الدراسيين الأول والثاني من العام الدراسي ${MK_YEAR}هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
         وأتعهد بالتعاون مع فريق قسم ذوي الإعاقة لتحقيق أفضل النتائج لابني.
       </div>
       <div class="fields">
@@ -5242,7 +5240,7 @@ function downloadPDF(idx) {
             : '<span style="color:#9ca3af;font-size:0.8rem;">لا يوجد توقيع</span>'}
         </div>
       </div>
-      <div class="footer">© 1448هـ — مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد: أ. سعد الزهراني</div>
+      <div class="footer">© ${MK_YEAR}هـ — مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد: أ. سعد الزهراني</div>
       <script>window.onload=()=>window.print();<\/script>
     
 
@@ -5689,7 +5687,7 @@ async function deleteMeetingFromAdmin(id) {
 <script src="assets/js/report-types.js"></script>
 <script src="assets/js/school-calendar.js"></script>
 <script src="assets/js/dumaj-curriculum.js"></script>
-<script src="assets/js/dumaj-teacher.js"></script>
+<script src="assets/js/dumaj-teacher.js?v=20270102"></script>
 <script>
 // لوحة برنامج الدمج الفكري: التقييم والخطط والإتقان لكل فصل وطالب
 function renderDumajRoles() {

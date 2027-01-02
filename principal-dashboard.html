@@ -11,8 +11,8 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 <meta charset="UTF-8">
-<script src="assets/js/maak-secure.js?v=20261229"></script>
-<script src="assets/js/maak-extras.js?v=20270101" defer></script>
+<script src="assets/js/maak-secure.js?v=20270102"></script>
+<script src="assets/js/maak-extras.js?v=20270102" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -20,8 +20,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
 <meta name="theme-color" content="#160B29">
 <title>لوحة المدير | مدرسة مكة المكرمة المتوسطة</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<link href="assets/css/fonts.css?v=20270102" rel="stylesheet">
 <style>
 :root {
   --primary:      #3F2E63;
@@ -284,9 +283,9 @@ footer strong{color:var(--accent-light);}
 #lh main.mn{margin:0;max-width:none;width:auto}
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
-<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/maak-inner.css?v=20270101">
-<script src="assets/js/maak-inner.js?v=20270101" defer></script>
+<link href="assets/css/fonts.css?v=20270102" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/maak-inner.css?v=20270102">
+<script src="assets/js/maak-inner.js?v=20270102" defer></script>
 <style id="att-print">
 @media print{
   @page{size:A4 landscape;margin:8mm}
@@ -541,7 +540,7 @@ footer strong{color:var(--accent-light);}
     <div style="margin-top:24px;padding:16px 20px;background:var(--card);border:1px solid var(--border);border-radius:12px;font-size:0.78rem;color:var(--muted);line-height:2.2;">
       🏫 مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة<br>
       📚 برنامج يسير + برنامج الدمج الفكري<br>
-      🗓️ العام الدراسي 1448هـ<br>
+      🗓️ العام الدراسي <span data-mk-year>1448</span>هـ<br>
       <strong style="color:var(--primary);">فكرة وإعداد وتنفيذ: أ. سعد سالم الزهراني</strong>
     </div>
   </div>
@@ -566,7 +565,7 @@ footer strong{color:var(--accent-light);}
 <div id="toast"></div>
 
 <footer>
-  © 1448هـ مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة<br>
+  © <span data-mk-year>1448</span>هـ مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة<br>
   <strong>فكرة وإعداد وتنفيذ: أ. سعد سالم الزهراني</strong>
 </footer>
 
@@ -1071,7 +1070,7 @@ function closeIepView() {
 <script src="assets/js/school-calendar.js"></script>
 <script src="assets/js/term-strip.js"></script>
 <script src="assets/js/dumaj-curriculum.js"></script>
-<script src="assets/js/dumaj-teacher.js"></script>
+<script src="assets/js/dumaj-teacher.js?v=20270102"></script>
 <script>
 // لوحة برنامج الدمج الفكري (للاطلاع): التقييم والخطط والإتقان لكل فصل وطالب
 async function openDumajDash() {
@@ -1085,14 +1084,14 @@ async function openDumajDash() {
 <script src="assets/js/common-ui.js" defer></script>
 <script src="assets/js/ann-admin.js"></script>
 <script src="assets/js/qrcode.min.js"></script>
-<script src="assets/js/iep-builder.js"></script>
-<script src="assets/js/consents.js"></script>
+<script src="assets/js/iep-builder.js?v=20270102"></script>
+<script src="assets/js/consents.js?v=20270102"></script>
 <script src="assets/js/my-sign.js"></script>
 <script src="assets/js/plan-appr.js"></script>
 <script src="assets/js/report-types.js"></script>
-<script src="assets/js/my-tasks.js?v=20270101"></script>
-<script src="assets/js/leader-hub.js?v=20261230"></script>
-<script src="assets/js/staff-hub.js?v=20270101"></script>
+<script src="assets/js/my-tasks.js?v=20270102"></script>
+<script src="assets/js/leader-hub.js?v=20270102"></script>
+<script src="assets/js/staff-hub.js?v=20270102"></script>
 <script>
 LeaderHub.auto({ role: 'principal', icon: '🏫', when: '#content', after: '.topbar',
   hide: ['header', '#content'], paneSel: '.tab-pane', panePrefix: 'tab-',
@@ -1100,7 +1099,7 @@ LeaderHub.auto({ role: 'principal', icon: '🏫', when: '#content', after: '.top
   userName: function () { try { return localStorage.getItem('principal_name') || 'إبراهيم علي آل صمع'; } catch (e) { return 'إبراهيم علي آل صمع'; } },
   logout: function () { AuthGate.logout(); },
   nav: [
-    { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط والاعتماد', badge: 'mine' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }, { id: 'speech', icon: '🗣️', label: 'اضطرابات النطق واللغة', href: 'speech.html' }, { id: 'kpi', icon: '📊', label: 'المؤشرات وملف الزيارة', href: 'dashboard.html' }] },
+    { group: 'المتابعة', items: [{ id: 'overview', icon: '🏠', label: 'نظرة عامة' }, { id: 'students', icon: '🎓', label: 'الطلاب' }, { id: 'plans', icon: '📘', label: 'الخطط والاعتماد', badge: 'mine' }, { id: 'djdash', icon: '🧩', label: 'لوحة الدمج الفكري' }, { id: 'speech', icon: '🗣️', label: 'النطق واللغة', href: 'speech.html' }, { id: 'kpi', icon: '📊', label: 'المؤشرات وملف الزيارة', href: 'dashboard.html' }] },
     { group: 'الإدارة المدرسية', items: [{ id: 'l-tt', icon: '📅', label: 'الجداول', legacy: 'timetable' }, { id: 'l-port', icon: '🧾', label: 'الإقرارات', legacy: 'portfolio' }] },
     { group: 'فريق عمل ذوي الإعاقة', items: [{ id: 'appr', icon: '🖋️', label: 'الاعتمادات' }, { id: 'team', icon: '📝', label: 'محاضر الاجتماعات', href: 'team.html' }] },
     { group: 'التقارير والإعدادات', items: [{ id: 'report', icon: '📊', label: 'تقرير البرنامجين' }, { id: 'cal', icon: '📆', label: 'التقويم الدراسي', href: 'calendar.html' }, { id: 'evg', icon: '🖼️', label: 'مولّد الشواهد', href: 'evidence-gen.html' }, { id: 'l-set', icon: '⚙️', label: 'الإشعارات والإعدادات', legacy: 'settings' }] }

@@ -89,7 +89,7 @@
     if (order.indexOf(CUR.k) < 0) CUR.k = order[0];
     if (grades.indexOf(CUR.g) < 0) CUR.g = grades[0];
     L = DJ.lessons(CUR.g, CUR.k); list = L.filter(function (l) { return l.term === CUR.t; });
-    var h = '<div class="dj-note">📚 <b>مناهج التربية الفكرية — المرحلة المتوسطة</b> (' + E(DJ.SOURCE) + '). الدروس موزعة على الفصلين الدراسيين وعلى أسابيع الدراسة الفعلية حسب تقويم 1448هـ. ' + (CUR.all ? 'جميع المواد والفصول.' : 'يظهر لك ' + (r.type === 'class' ? 'منهج فصلك في لغتي والرياضيات' : 'منهج موادك في الفصول الثلاثة') + '.') + '</div>' +
+    var h = '<div class="dj-note">📚 <b>مناهج التربية الفكرية — المرحلة المتوسطة</b> (' + E(DJ.SOURCE) + '). الدروس موزعة على الفصلين الدراسيين وعلى أسابيع الدراسة الفعلية حسب تقويم ' + MK_YEAR + 'هـ. ' + (CUR.all ? 'جميع المواد والفصول.' : 'يظهر لك ' + (r.type === 'class' ? 'منهج فصلك في لغتي والرياضيات' : 'منهج موادك في الفصول الثلاثة') + '.') + '</div>' +
       '<div class="dj-chips">' + grades.map(function (g) { return '<button class="dj-chip' + (CUR.g === g ? ' on' : '') + '" data-cg="' + g + '">🏫 ' + E(DJ.GRADES[g]) + '' + '</button>'; }).join('') + '</div>' +
       '<div class="dj-chips">' + order.map(function (k) { return '<button class="dj-chip' + (CUR.k === k ? ' on' : '') + (mySubj().indexOf(k) >= 0 ? ' mine' : '') + '" data-ck="' + k + '">' + DJ.SUBJ[k].icon + ' ' + E(DJ.SUBJ[k].name) + '<span class="n">' + DJ.lessons(CUR.g, k).length + '</span></button>'; }).join('') + '</div>' +
       '<div class="dj-tt">' + [1, 2].map(function (x) { return '<button class="t' + x + (CUR.t === x ? ' on' : '') + '" data-ct="' + x + '">' + TERM_C[x][3] + ' (' + L.filter(function (l) { return l.term === x; }).length + ' درس)</button>'; }).join('') + '</div>' +
@@ -113,7 +113,7 @@
   }
   function head(title) {
     var base = location.href.replace(/[^/]*$/, '') + 'assets/plans/img/';
-    return '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>متوسطة مكة المكرمة<br>برنامج الدمج الفكري</td><td class="hc"><img src="' + base + 'moe.jpg" alt=""></td><td class="hl"><b>' + title + '</b><br>العام الدراسي 1448هـ</td></tr></table>';
+    return '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>مدرسة مكة المكرمة المتوسطة<br>برنامج الدمج الفكري</td><td class="hc"><img src="' + base + 'moe.jpg" alt=""></td><td class="hl"><b>' + title + '</b><br>العام الدراسي ' + MK_YEAR + 'هـ</td></tr></table>';
   }
   var PCSS = '@page{size:A4;margin:10mm}body{font-family:Cairo,Tahoma,sans-serif;direction:rtl;color:#111;margin:0}.tools{position:sticky;top:0;background:#4C2F7A;color:#fff;padding:8px 12px;display:flex;justify-content:space-between;align-items:center}.tools button{font-family:inherit;border:0;border-radius:8px;padding:6px 14px;font-weight:800;cursor:pointer}' +
     '.pg{padding:10px 14px}table{width:100%;border-collapse:collapse}.hd td{vertical-align:middle;font-size:12px;font-weight:700;line-height:1.6}.hd .hr{width:38%}.hd .hc{text-align:center}.hd .hc img{height:84px}.hd .hl{width:30%;text-align:center;font-size:13px}' +
@@ -121,7 +121,7 @@
     '.sig{margin-top:18px}.sig td{border:1px solid #555;padding:8px;font-size:12px;font-weight:700}@media print{.tools{display:none}}';
   function openPrint(title, body) {
     var w = window.open('', '_blank'); if (!w) { toast('⚠️ اسمح بالنوافذ المنبثقة'); return; }
-    w.document.open(); w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + E(title) + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap"><style>' + PCSS + '</style></head><body><div class="tools"><span>' + E(title) + '</span><button onclick="print()">🖨️ طباعة / حفظ PDF</button></div><div class="pg">' + body + '</div></body></html>'); w.document.close();
+    w.document.open(); w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>' + E(title) + '</title><link rel="stylesheet" href="' + new URL('assets/css/fonts.css?v=20270102', location.href).href + '"><style>' + PCSS + '</style></head><body><div class="tools"><span>' + E(title) + '</span><button onclick="print()">🖨️ طباعة / حفظ PDF</button></div><div class="pg">' + body + '</div></body></html>'); w.document.close();
   }
   function printDistribution(g, k) {
     var L = DJ.lessons(g, k), rows = '';
@@ -270,7 +270,7 @@
   function drawDashboard(host) {
     var rows = DASH.rows, S = summary(), w = weekNow();
     var kpi = function (v, t, c, bg) { return '<div class="dj-kpi" style="background:' + bg + ';color:' + c + '"><div>' + v + '</div><span>' + t + '</span></div>'; };
-    var h = '<div class="dj-hero"><h3>📊 لوحة برنامج الدمج الفكري — العام الدراسي 1448هـ</h3><div class="sub">مناهج التربية الفكرية للمرحلة المتوسطة · ' + DJ.ORDER.length + ' مواد · ثلاثة فصول</div>' +
+    var h = '<div class="dj-hero"><h3>📊 لوحة برنامج الدمج الفكري — العام الدراسي ' + MK_YEAR + 'هـ</h3><div class="sub">مناهج التربية الفكرية للمرحلة المتوسطة · ' + DJ.ORDER.length + ' مواد · ثلاثة فصول</div>' +
       (w ? '<span class="dj-wk">📅 ' + TERM_C[w.term][3].replace(/^\S+\s/, '') + (w.n ? ' · الأسبوع ' + w.n : '') + '</span>' : '') + '</div>' +
       '<div class="dj-kpis">' + kpi(S.students, '👥 طالب', '#4C2F7A', '#F1EBFA') + kpi(S.donePct + '%', '🧪 اكتمال التقييم (' + S.done + '/' + S.pairs + ')', '#075985', '#E0F2FE') + kpi(S.plans, '📘 خطة تربوية مبنية', '#9D174D', '#FCE7F3') + kpi(S.avg + '%', '🎯 متوسط الإتقان', '#15803D', '#DCFCE7') + '</div>' +
       '<div style="display:flex;justify-content:flex-end;gap:8px;margin:6px 0 12px"><button class="dj-pbtn" data-dp="1">🖨️ تقرير البرنامج للطباعة</button></div>';
@@ -307,7 +307,7 @@
     var tbl = '<table class="t"><tr><th>الطالب</th><th>الصف</th>' + DJ.ORDER.map(function (k) { return '<th>' + E(DJ.SUBJ[k].name) + '</th>'; }).join('') + '</tr>' + rows.map(function (r) {
       return '<tr><td><b>' + E(r.s.name) + '</b></td><td>' + E((DJ.GRADES[r.g] || '').replace('الصف ', '')) + '</td>' + DJ.ORDER.map(function (k) { var c = cellOf(r, k); return '<td style="text-align:center">' + (c.st.complete ? c.st.pct + '%' : c.st.done ? c.st.done + '/' + c.st.total : '—') + (c.plan ? ' ✓' : '') + '</td>'; }).join('') + '</tr>';
     }).join('') + '</table>';
-    openPrint('تقرير برنامج الدمج الفكري', head('تقرير البرنامج') + '<h2>تقرير برنامج الدمج الفكري — العام الدراسي 1448هـ</h2>' +
+    openPrint('تقرير برنامج الدمج الفكري', head('تقرير البرنامج') + '<h2>تقرير برنامج الدمج الفكري — العام الدراسي ' + MK_YEAR + 'هـ</h2>' +
       '<table class="t"><tr><th>عدد الطلاب</th><td>' + S.students + '</td><th>اكتمال تقييم الأداء الحالي</th><td>' + S.donePct + '% (' + S.done + ' من ' + S.pairs + ')</td><th>الخطط التربوية المبنية</th><td>' + S.plans + '</td><th>متوسط الإتقان</th><td>' + S.avg + '%</td></tr></table>' +
       '<h2 style="font-size:15px">نتائج تقييم الأداء الحالي ونسبة الإتقان لكل مادة</h2>' + tbl + '<div style="font-size:11px;margin-top:4px">النسبة = نسبة أهداف دروس الصف التي يتقنها الطالب · ✓ = خطة تربوية فردية مبنية للمادة</div>' +
       '<table class="sig"><tr><td>مشرف البرنامج:</td><td>التوقيع:</td><td>مدير المدرسة:</td><td>التوقيع:</td></tr></table>');

@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script src="assets/js/maak-secure.js?v=20261229"></script>
+<script src="assets/js/maak-secure.js?v=20270102"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>المؤشرات وملف الزيارة — مَعَاك</title>
@@ -17,9 +17,9 @@
 </script>
 <script src="assets/js/roster.js"></script>
 <script src="assets/js/school-calendar.js"></script>
-<script src="assets/js/speech-data.js"></script>
+<script src="assets/js/speech-data.js?v=20270102"></script>
 <script src="assets/js/dumaj-curriculum.js"></script>
-<script src="assets/js/iep-builder.js"></script>
+<script src="assets/js/iep-builder.js?v=20270102"></script>
 <style>
 :root{--ink:#1E1430;--mut:#6E5F82;--deep:#1C1033;--p:#3F2E63;--p2:#5B3F8C;--p3:#8B6ABF;--p1:#F1EBFA;--line:#E6DEF2;--gold:#D7A24A;--gold2:#F1C470;--ok:#0F7A62;--bad:#C0392B;--dj:#4DABF7;--ys:#E8A55A;--sp:#C2415B}
 *{box-sizing:border-box}body{margin:0;background:#EEEAF5;font-family:Tajawal,Cairo,'Segoe UI',Tahoma,sans-serif;color:var(--ink)}
@@ -171,7 +171,7 @@ table{width:100%;border-collapse:collapse;font-size:13px}th{color:var(--mut);fon
       '.vp table{width:100%;border-collapse:collapse;font-size:12.5px}.vp th{background:#E9E1F7;border:1px solid #888;padding:6px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.vp td{border:1px solid #888;padding:6px;text-align:center}.vp td:nth-child(2){text-align:right}' +
       '.vp .hd{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;line-height:1.7;margin-bottom:10px}.vp .hd img{height:70px}.vp .box{border:1px solid #ccc;border-radius:10px;padding:10px 14px;margin:12px 0;font-size:14px;line-height:2}' +
       '.vp .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:40px;text-align:center;font-weight:800}.vp .sig div{border-top:1px dashed #999;padding-top:8px}.tools{position:sticky;top:0;background:#3F2E63;color:#fff;padding:8px 12px;text-align:center;font-weight:800}@media print{.tools{display:none}}';
-    var HD = '<div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>متوسطة مكة المكرمة — قسم ذوي الإعاقة</div><img src="' + base + 'moe-logo-print.png" alt=""><div style="text-align:left">العام الدراسي ١٤٤٨هـ<br>' + tl + '</div></div>';
+    var HD = '<div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة</div><img src="' + base + 'moe-logo-print.png" alt=""><div style="text-align:left">العام الدراسي ' + MK_YEAR_AR + 'هـ<br>' + tl + '</div></div>';
     var stuRows = rows.slice().sort(function (a, b) { return gk(a.s.grade).localeCompare(gk(b.s.grade)) || String(a.s.name).localeCompare(String(b.s.name), 'ar'); });
     var withPlans = 0, apprCount = 0;
     stuRows.forEach(function (x) { var Pl = x.d.iepPlan || {}; var ks = Object.keys(Pl).filter(function (k) { return Pl[k] && Pl[k].goals && Pl[k].goals.length; }); if (ks.length) withPlans++; ks.forEach(function (k) { if ((C.appr[P + ':' + x.s.pin + ':' + k] || {}).principal) apprCount++; }); });

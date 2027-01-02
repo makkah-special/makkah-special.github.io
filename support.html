@@ -5,13 +5,13 @@
 <script>try { var __a = sessionStorage.getItem('mk_admin'); if (__a) { sessionStorage.setItem('mk_sess', __a); sessionStorage.removeItem('mk_admin'); } } catch (e) {}
 AuthGate.guard({ kind: 'lead', role: 'admin', tab: 'admin', run: function () { window.__supReady = true; }, ok: function () { return !!window.__supReady; } });</script>
 <meta charset="UTF-8">
-<script src="assets/js/maak-secure.js?v=20261229"></script>
+<script src="assets/js/maak-secure.js?v=20270102"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#160B29">
 <title>الدعم الفني — منصة مَعَاك</title>
 <link rel="icon" type="image/png" href="mark.png">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
+<link href="assets/css/fonts.css?v=20270102" rel="stylesheet">
 <style>
 :root{--ink:#1E1430;--mut:#6E5F82;--p:#3F2E63;--p2:#5B3F8C;--p3:#8B6ABF;--p1:#F1EBFA;--bg:#F6F3FB;--line:#E6DEF2;--gold:#D7A24A;--ok:#0F7A62;--bad:#B42318;--warn:#B45309}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Tajawal,Cairo,sans-serif}
@@ -136,7 +136,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   <section class="pane" id="p-cur">
     <div class="card">
       <h2>توزيع المنهج الفصلي للمعلمين</h2>
-      <p class="d">يُعدّ توزيع المنهج على أسابيع الفصلين الدراسيين (تقويم 1448هـ — تعليم جدة) للمعلم الذي لم يُدخل توزيعاً: معلمو يسير من مكتبة خطط يسير (لغتي والرياضيات لكل مستوى)، ومعلمو الدمج من دروس كتاب الطالب والأنشطة لموادهم وصفوفهم. توزيع أي معلم أدخله بنفسه لا يُمس. والمعلم يقدر يعدّل التوزيع ويطبع كل فصل لوحده.</p>
+      <p class="d">يُعدّ توزيع المنهج على أسابيع الفصلين الدراسيين (تقويم <span data-mk-year>1448</span>هـ — تعليم جدة) للمعلم الذي لم يُدخل توزيعاً: معلمو يسير من مكتبة خطط يسير (لغتي والرياضيات لكل مستوى)، ومعلمو الدمج من دروس كتاب الطالب والأنشطة لموادهم وصفوفهم. توزيع أي معلم أدخله بنفسه لا يُمس. والمعلم يقدر يعدّل التوزيع ويطبع كل فصل لوحده.</p>
       <div id="curOut" style="margin-top:12px"><small>⏳</small></div>
     </div>
   </section>
@@ -201,7 +201,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   var E = function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); };
   function toast(m) { var t = $('#toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(t._t); t._t = setTimeout(function () { t.style.display = 'none'; }, 3500); }
   var ROLE = { admin: 'مدير المنصة', principal: 'مدير المدرسة', section_head: 'رئيس القسم', general_supervisor: 'مشرف ذوي الإعاقة', supervisor_dumaj: 'مشرف الدمج', supervisor_yaseer: 'مشرف يسير', teacher: 'معلم', counselor: 'الموجه الطلابي', deputy: 'وكيل الشؤون التعليمية' };
-  var PROG = { dumaj: 'الدمج الفكري', yaseer: 'يسير التعليمي' , speech: 'اضطرابات النطق واللغة' };
+  var PROG = { dumaj: 'الدمج الفكري', yaseer: 'يسير التعليمي' , speech: 'النطق واللغة' };
 
   var ME = MAAK.session();
   if (/first=1/.test(location.search)) $('#first').style.display = 'block';
@@ -299,7 +299,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   function nPhone(v) { var d = String(v || '').replace(/[٠-٩]/g, function (c) { return '٠١٢٣٤٥٦٧٨٩'.indexOf(c); }).replace(/\D/g, ''); if (d.indexOf('00') === 0) d = d.slice(2); if (/^05\d{8}$/.test(d)) d = '966' + d.slice(1); if (/^5\d{8}$/.test(d)) d = '966' + d; return /^9665\d{8}$/.test(d) ? d : ''; }
   function showPhone(p) { return p ? '0' + String(p).slice(3) : ''; }
   function wa(phone, text) { var p = nPhone(phone); if (!p) { p = nPhone(prompt('رقم جوال واتساب (05xxxxxxxx):', '') || ''); if (!p) { toast('⚠️ رقم الجوال غير صحيح'); return false; } } window.open('https://wa.me/' + p + '?text=' + encodeURIComponent(text), '_blank'); return true; }
-  function staffMsg(name, u, pw) { return 'السلام عليكم أ. ' + name + '\nبيانات دخولك في منصة مَعَاك — قسم ذوي الإعاقة بمتوسطة مكة المكرمة:\n\n• اسم المستخدم: ' + u + '\n• كلمة المرور المؤقتة: ' + pw + '\n• رابط الدخول: ' + SITE + '\n\nبعد أول دخول يطلب منك النظام كلمة مرور جديدة خاصة بك، ولا تشاركها مع أحد.\nالدعم الفني — منصة مَعَاك'; }
+  function staffMsg(name, u, pw) { return 'السلام عليكم أ. ' + name + '\nبيانات دخولك في منصة مَعَاك — قسم ذوي الإعاقة بمدرسة مكة المكرمة المتوسطة:\n\n• اسم المستخدم: ' + u + '\n• كلمة المرور المؤقتة: ' + pw + '\n• رابط الدخول: ' + SITE + '\n\nبعد أول دخول يطلب منك النظام كلمة مرور جديدة خاصة بك، ولا تشاركها مع أحد.\nالدعم الفني — منصة مَعَاك'; }
   // جوال ولي الأمر: من قائمة الطلاب، وإن لم يوجد فمن ملف بيانات الطالب (👤 البيانات)
   async function parentPhone(p, pin, st) {
     if (st && nPhone(st.phone)) return st.phone;
@@ -312,7 +312,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
   function markWa(kind, a, b) { var body = kind === 'parent' ? { kind: 'parent', prog: a, pin: String(b) } : { kind: 'staff', u: a }; return MAAK.json('wa_mark', body).then(function (r) { if (kind === 'parent') PWA[a + ':' + b] = r.at; else { var x = ACC.find(function (q) { return q.username === a; }); if (x) x.waAt = r.at; } paintWa(); }).catch(function () {}); }
   function waTag(at, entered) { return at ? '<span class="chip ok" title="فُتحت رسالة واتساب بالبيانات">✅ أُرسل واتساب ' + E(hijS(at)) + (entered ? ' · دخل' : '') + '</span>' : ''; }
   function paintWa() { document.querySelectorAll('[data-waf]').forEach(function (el) { var k = el.dataset.waf; if (k.indexOf('s:') === 0) { var x = ACC.find(function (q) { return q.username === k.slice(2); }) || {}; el.innerHTML = waTag(x.waAt, x.waAt && !x.mustChange); } else el.innerHTML = waTag(PWA[k.slice(2)]); }); }
-  function parentMsg(student, prog, code) { return 'السلام عليكم ولي أمر الطالب ' + student + ' المحترم\nرمز دخول ولي الأمر لملف الطالب في منصة مَعَاك (' + (PROG[prog] || prog) + '):\n\n• الرمز: ' + code + '\n• رابط الدخول: ' + SITE + '\n\nاختر «ولي الأمر» ثم البرنامج واكتب الرمز. نرجو عدم مشاركة الرمز مع أحد.\nمتوسطة مكة المكرمة — قسم ذوي الإعاقة'; }
+  function parentMsg(student, prog, code) { return 'السلام عليكم ولي أمر الطالب ' + student + ' المحترم\nرمز دخول ولي الأمر لملف الطالب في منصة مَعَاك (' + (PROG[prog] || prog) + '):\n\n• الرمز: ' + code + '\n• رابط الدخول: ' + SITE + '\n\nاختر «ولي الأمر» ثم البرنامج واكتب الرمز. نرجو عدم مشاركة الرمز مع أحد.\nمدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة'; }
   // ---------- جلب الجوالات من بوابة المدرسة (يقرأها الخادم مباشرة، والأرقام تظهر هنا مخفية)
   var SPH = null;
   async function schoolPhonesPreview() {
@@ -430,7 +430,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     if (!rows || !rows.length) rows = [{}, {}];
     var one = function (x) {
       var code = x.code ? String(x.code).split('') : ['', '', '', '', '', ''];
-      return '<div class="sh"><div class="h"><img class="mk" src="' + U('mark.png') + '"><div class="ht"><b>منصة مَعَاك</b><small>قسم ذوي الإعاقة — متوسطة مكة المكرمة بجدة</small></div><span class="tag">برنامج ' + PROG[p] + '</span></div>' +
+      return '<div class="sh"><div class="h"><img class="mk" src="' + U('mark.png') + '"><div class="ht"><b>منصة مَعَاك</b><small>قسم ذوي الإعاقة — مدرسة مكة المكرمة المتوسطة بجدة</small></div><span class="tag">برنامج ' + PROG[p] + '</span></div>' +
         '<div class="bd"><div class="main"><p class="hi">ولي الأمر الكريم، تقدر تتابع ولدك من جوالك: خطته، تقاريره، أوراق عمله الأسبوعية، ومواعيد اللقاءات.</p>' +
         '<ol><li><i>١</i><div><b>صوّر الرمز</b> بكاميرا جوالك، تفتح لك صفحة الدخول.</div></li><li><i>٢</i><div><b>اكتب رمز الدخول</b> المكتوب تحت.</div></li><li><i>٣</i><div><b>تفتح صفحة ولدك</b> مباشرة. أضفها للشاشة الرئيسية عشان ترجع لها بسرعة.</div></li></ol>' +
         '<div class="code"><div class="cl"><b>🔐 رمز الدخول' + (x.code ? '' : ' (يكتبه المعلم)') + '</b><div class="stu">اسم الطالب: <span>' + E(x.name || '') + '</span>' + (x.grade ? '<em>' + E(x.grade) + '</em>' : '') + '</div></div><div class="boxes" dir="ltr">' + code.map(function (d) { return '<div>' + E(d) + '</div>'; }).join('') + '</div></div></div>' +
@@ -474,7 +474,7 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
     if (!ACC.length) await loadAcc();
     var lead = [['principal', 'principal', 'principal-dashboard.html', 'مدير المدرسة'], ['supervisor', 'supervisor', 'supervisor.html', 'مشرف ذوي الإعاقة'], ['head', 'section.head', 'section-head.html', 'رئيس القسم'], ['counselor', 'a.dughairi', 'counselor.html', 'الموجه الطلابي'], ['deputy', 'm.shamrani', 'deputy.html', 'وكيل الشؤون التعليمية']];
     $('#asLead').innerHTML = lead.map(function (l) { return '<button class="who" data-lead="' + l[0] + '" data-u="' + l[1] + '" data-pg="' + l[2] + '"><b>' + l[3] + '</b><small>' + l[2] + '</small></button>'; }).join('');
-    var GC = { dumaj: ['#1C7ED6', '#E7F5FF', '🧩 الدمج الفكري'], yaseer: ['#E8590C', '#FFF4E6', '📘 يسير التعليمي'], speech: ['#E03131', '#FFF5F5', '🗣️ اضطرابات النطق واللغة'] };
+    var GC = { dumaj: ['#1C7ED6', '#E7F5FF', '🧩 الدمج الفكري'], yaseer: ['#E8590C', '#FFF4E6', '📘 يسير التعليمي'], speech: ['#E03131', '#FFF5F5', '🗣️ النطق واللغة'] };
     var grpHead = function (p, n) { var c = GC[p]; return '<div class="grp-h" style="border-color:' + c[0] + ';background:' + c[1] + ';color:' + c[0] + '"><b>' + c[2] + '</b><span>' + n + '</span></div>'; };
     var tchs = ACC.filter(function (s) { return s.roles.indexOf('teacher') >= 0 && !s.disabled; });
     $('#asT').innerHTML = ['dumaj', 'yaseer', 'speech'].map(function (p) {
@@ -679,6 +679,6 @@ input.s{border:1.5px solid var(--line);border-radius:11px;padding:9px 12px;font:
 <script src="assets/js/dumaj-curriculum.js"></script>
 <script src="assets/js/iep-lib.js"></script>
 <script src="assets/js/curr-gen.js"></script>
-<script src="assets/js/curr-admin.js?v=20270101"></script>
+<script src="assets/js/curr-admin.js?v=20270102"></script>
 </body>
 </html>

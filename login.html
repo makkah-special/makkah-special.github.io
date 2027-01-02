@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<script src="assets/js/maak-secure.js?v=20261229"></script>
+<script src="assets/js/maak-secure.js?v=20270102"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>تسجيل الدخول — منصة مَعَاك</title>
 <meta name="robots" content="noindex">
@@ -10,8 +10,7 @@
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/png" href="mark.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
+<link href="assets/css/fonts.css?v=20270102" rel="stylesheet">
 <style>
 :root{--ink:#1E1430;--mut:#6E5F82;--deep:#1C1033;--p:#3F2E63;--p2:#5B3F8C;--p3:#8B6ABF;--p1:#F1EBFA;--line:#E6DEF2;--gold:#D7A24A;--gold2:#F1C470;--ok:#0F7A62;--bad:#C0392B}
 *{box-sizing:border-box}
@@ -121,7 +120,7 @@ button,input{font:inherit}
 @media (max-width:420px){.otp input{width:44px;height:52px;font-size:1.35rem}}
 @media (max-width:380px){.otp{gap:6px}.otp input{width:40px;height:50px}.seg button{font-size:.8rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+#prog-fld[hidden]{display:none!important}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -142,7 +141,7 @@ button,input{font:inherit}
 
 <main class="auth">
   <aside class="brand" aria-hidden="true">
-    <div class="b-top"><img src="mark.png" alt=""><div><b>مَعَاك</b><span>قسم ذوي الإعاقة — متوسطة مكة المكرمة</span></div></div>
+    <div class="b-top"><img src="mark.png" alt=""><div><b>مَعَاك</b><span>قسم ذوي الإعاقة — مدرسة مكة المكرمة المتوسطة</span></div></div>
     <div class="b-mid">
       <span class="b-eyebrow">منصة قسم ذوي الإعاقة الرقمية</span>
       <h2>كل طالب له خطة،<br>وكل خطوة <em>محسوبة</em>.</h2>
@@ -176,7 +175,7 @@ button,input{font:inherit}
 
       <!-- ولي الأمر -->
       <form class="form" id="f-student" role="tabpanel" aria-labelledby="t-student" novalidate>
-        <div class="fld"><span class="lbl">برنامج الطالب</span>
+        <div class="fld" id="prog-fld" hidden><span class="lbl">برنامج الطالب</span>
           <div class="progs">
             <label><input type="radio" name="prog" value="dumaj"><span><i style="background:#EFE6FB">🧩</i><span>الدمج الفكري<small>الإعاقة الفكرية</small></span></span></label>
             <label><input type="radio" name="prog" value="yaseer"><span><i style="background:#E0F3EC">📘</i><span>يسير التعليمي<small>بطء التعلم</small></span></span></label>
@@ -191,7 +190,7 @@ button,input{font:inherit}
             <input inputmode="numeric" maxlength="1" aria-label="الرقم ٥">
             <input inputmode="numeric" maxlength="1" aria-label="الرقم ٦">
           </div>
-          <div class="hint">رمز من ٦ أرقام في بطاقة ولي الأمر التي تسلّمتها من المدرسة · <a href="#" data-help="parent" style="color:var(--p2);font-weight:700">نسيت الرمز؟</a></div>
+          <div class="hint">رمز من ٦ أرقام في ورقة الدخول التي تسلّمتها من المدرسة · <a href="#" data-help="parent" style="color:var(--p2);font-weight:700">نسيت الرمز؟</a></div>
         </div>
         <button class="go" type="submit"><span class="spin"></span><span class="t">دخول ملف الطالب</span></button>
       </form>
@@ -236,7 +235,7 @@ button,input{font:inherit}
       </form>
     </div>
 
-    <div class="p-foot"><span>© ١٤٤٨هـ — متوسطة مكة المكرمة · قسم ذوي الإعاقة</span><a href="contact.html">خدمة المستفيد</a></div>
+    <div class="p-foot"><span>© <span data-mk-year="ar">١٤٤٨</span>هـ — مدرسة مكة المكرمة المتوسطة · قسم ذوي الإعاقة</span><a href="contact.html">خدمة المستفيد</a></div>
   </section>
 </main>
 
@@ -264,7 +263,7 @@ button,input{font:inherit}
     $$('.form').forEach(function (f) { f.classList.toggle('on', f.id === 'f-' + tab); });
     $('#seg').style.display = ''; $('#h').textContent = 'تسجيل الدخول'; $('#lead').textContent = 'اختر نوع الحساب وأدخل بياناتك للمتابعة';
     if (focus !== false) setTimeout(function () {
-      var el = tab === 'student' ? ($('input[name=prog]:checked') ? $('.otp input') : $('input[name=prog]')) : $('#f-' + tab + ' input:not([type=checkbox])' + (($('#' + tab[0] + 'u') || {}).value ? '[type=password]' : ''));
+      var el = tab === 'student' ? ($('#prog-fld').hidden || $('input[name=prog]:checked') ? $('.otp input') : $('input[name=prog]')) : $('#f-' + tab + ' input:not([type=checkbox])' + (($('#' + tab[0] + 'u') || {}).value ? '[type=password]' : ''));
       el && el.focus();
     }, 30);
   }
@@ -330,14 +329,19 @@ button,input{font:inherit}
   $('#f-student').addEventListener('submit', async function (e) {
     e.preventDefault(); msg('');
     var form = this, pr = $('input[name=prog]:checked'), code = otp.map(function (x) { return x.value; }).join('');
-    if (!pr) return msg('اختر برنامج الطالب أولاً');
     if (code.length !== 6) { msg('أدخل رمز الدخول المكوّن من ٦ أرقام'); return otp[code.length].focus(); }
     busy(form, true);
     try {
-      var r = await MAAK.json('parent_login', { program: pr.value, code: code });
+      var r = await MAAK.json('parent_login', { program: pr ? pr.value : '', code: code });
+      LS.set('mk_last_prog', r.program);
       save({ kind: 'student', prog: r.program, p: r.key, token: r.token, exp: r.exp, t: Date.now() });
       var page = STU_PAGE[r.program]; location.href = page + hashFor(page);
-    } catch (err) { busy(form, false); otp.forEach(function (x) { x.value = ''; }); otp[0].focus(); msg(err.message || 'تعذّر الاتصال بالخادم'); }
+    } catch (err) {
+      busy(form, false);
+      // نادر: نفس الرمز موجود في برنامجين — نطلب من ولي الأمر يحدد البرنامج ونبقي الرمز
+      if (/تحديد البرنامج/.test(err.message || '')) { $('#prog-fld').hidden = false; $$('input[name=prog]').forEach(function (x) { x.checked = false; }); return msg(err.message); }
+      otp.forEach(function (x) { x.value = ''; }); otp[0].focus(); msg(err.message || 'تعذّر الاتصال بالخادم');
+    }
   });
 
   // المعلم

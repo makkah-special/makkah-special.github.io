@@ -2,6 +2,47 @@
    كل قراءة أو كتابة لبيانات Supabase (التخزين والجداول) تُحوَّل إلى بوابة الحماية (الدالة maak)
    مع رمز جلسة المستخدم. الخادم هو من يقرر الصلاحية، فلا تكفي معرفة رابط الملف للوصول إليه.
    يُحمَّل هذا الملف أول شيء في كل صفحة. */
+/* السنة الهجرية الحالية: مصدر واحد لكل عناوين «العام الدراسي» و«©»، فتتحدث لحالها كل سنة.
+   العناصر اللي فيها data-mk-year تتعبّى تلقائياً ("ar" = أرقام عربية). */
+(function () {
+  var y = 1448;
+  try { var t = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { year: 'numeric' }).format(new Date()); var m = t.match(/\d{4}/); if (m) y = +m[0]; } catch (e) {}
+  window.MK_YEAR = y;
+  window.MK_YEAR_AR = String(y).replace(/\d/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[d]; });
+  function fill() { var l = document.querySelectorAll('[data-mk-year]'); for (var i = 0; i < l.length; i++) l[i].textContent = l[i].getAttribute('data-mk-year') === 'ar' ? window.MK_YEAR_AR : window.MK_YEAR; }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', fill); else fill();
+  window.MK_fillYear = fill;
+})();
+/* رسائل التنبيه: بدل نافذة المتصفح الرمادية، رسالة أنيقة أعلى الصفحة تختفي لحالها (وتُغلق بالضغط). */
+(function () {
+  try {
+    window._nativeAlert = window.alert;
+    var box = null;
+    function host() {
+      if (box && document.body.contains(box)) return box;
+      var st = document.createElement('style');
+      st.textContent = '#mk-alerts{position:fixed;top:14px;left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:8px;width:min(440px,calc(100vw - 24px));pointer-events:none;direction:rtl}' +
+        '.mk-al{pointer-events:auto;background:#2B1D47;color:#fff;border-radius:14px;padding:12px 16px 12px 40px;box-shadow:0 10px 30px rgba(20,10,40,.35);font:600 14.5px/1.7 Tajawal,Cairo,system-ui,sans-serif;white-space:pre-line;position:relative;cursor:pointer;animation:mkAlIn .22s ease-out}' +
+        '.mk-al.err{background:#8A1C2B}.mk-al.warn{background:#7A4B00}.mk-al.ok{background:#14532D}' +
+        '.mk-al b.x{position:absolute;left:12px;top:10px;font-size:16px;opacity:.75}' +
+        '@keyframes mkAlIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}@media print{#mk-alerts{display:none}}';
+      document.head.appendChild(st);
+      box = document.createElement('div'); box.id = 'mk-alerts'; box.setAttribute('role', 'alert'); box.setAttribute('aria-live', 'assertive');
+      document.body.appendChild(box); return box;
+    }
+    window.alert = function (m) {
+      try {
+        if (!document.body) return window._nativeAlert(m);
+        var t = String(m == null ? '' : m), el = document.createElement('div');
+        el.className = 'mk-al' + (/^\s*(❌|⛔)/.test(t) ? ' err' : /^\s*⚠️/.test(t) ? ' warn' : /^\s*✅/.test(t) ? ' ok' : '');
+        el.textContent = t; var x = document.createElement('b'); x.className = 'x'; x.textContent = '✕'; el.appendChild(x);
+        var h = host(); h.appendChild(el); while (h.children.length > 3) h.removeChild(h.firstChild);
+        var kill = function () { if (el.parentNode) el.parentNode.removeChild(el); };
+        el.onclick = kill; setTimeout(kill, Math.min(12000, 4000 + t.length * 60));
+      } catch (e) { try { window._nativeAlert(m); } catch (e2) {} }
+    };
+  } catch (e) {}
+})();
 /* طباعة موحّدة: كل نافذة طباعة تُفتح فارغة تأخذ قواعد أساسية — طباعة الألوان والخلفيات كما تظهر،
    وعدم قصّ صف جدول أو صورة بين صفحتين، وتكرار رأس الجدول في كل صفحة. */
 (function () {

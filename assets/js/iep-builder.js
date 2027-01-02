@@ -76,7 +76,7 @@
   }
   var TERMS_LBL = { both: 'الفصلان الدراسيان الأول والثاني', '1': 'الفصل الدراسي الأول', '2': 'الفصل الدراسي الثاني' };
   function termsRange(t) { return window.SCHOOL_CAL ? SCHOOL_CAL.termRange(t || 'both') : defaultDates(); }
-  function termsLabel(t) { return (t === 'both' || !t ? 'العام الدراسي 1448هـ — ' : '') + (TERMS_LBL[t || 'both'] || TERMS_LBL.both) + (t && t !== 'both' ? ' للعام 1448هـ' : ''); }
+  function termsLabel(t) { return (t === 'both' || !t ? 'العام الدراسي ' + MK_YEAR + 'هـ — ' : '') + (TERMS_LBL[t || 'both'] || TERMS_LBL.both) + (t && t !== 'both' ? ' للعام ' + MK_YEAR + 'هـ' : ''); }
   function termNo(d) { var t = window.SCHOOL_CAL && d ? SCHOOL_CAL.termOf(d) : null; return t ? t.n : 0; }
   function defaultDates() {
     var d = new Date(); d.setHours(0, 0, 0, 0);
@@ -85,7 +85,7 @@
     return { start: iso(d), end: iso(e) };
   }
   function semesterLabel(start) {
-    var p = hParts(start); if (!p) return 'الفصل الدراسي الأول للعام 1448هـ';
+    var p = hParts(start); if (!p) return 'الفصل الدراسي الأول للعام ' + MK_YEAR + 'هـ';
     var n = p.m <= 5 ? 'الأول' : (p.m <= 9 ? 'الثاني' : 'الثالث');
     return 'الفصل الدراسي ' + n + ' للعام ' + p.y + 'هـ';
   }
@@ -314,7 +314,7 @@
   // ---------- أوراق العمل ----------
   function name3(n) { var w = String(n || '').trim().split(/\s+/).filter(Boolean); return w.length > 3 ? [w[0], w[1], w[w.length - 1]].join(' ') : w.join(' '); }
   function assignedTeacher() { try { var c = CD(); if (!c) return ''; var u = ((typeof ASSIGNMENTS !== 'undefined' && ASSIGNMENTS[c.program]) || {})[c.pin]; if (u && typeof TEACHERS !== 'undefined' && TEACHERS[u]) return TEACHERS[u].name; } catch (e) {} return ''; }
-  function termName(d) { var n = termNo(d); return n === 1 ? 'الفصل الدراسي الأول 1448هـ' : n === 2 ? 'الفصل الدراسي الثاني 1448هـ' : ''; }
+  function termName(d) { var n = termNo(d); return n === 1 ? 'الفصل الدراسي الأول ' + MK_YEAR + 'هـ' : n === 2 ? 'الفصل الدراسي الثاني ' + MK_YEAR + 'هـ' : ''; }
   function wsMeta(stu, P, teacher) { return { progName: (isD() || P.prog === 'dumaj') ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي', levelName: (isD() || P.prog === 'dumaj') ? (LEVELS[P.level] || '') : '', student: name3(stu.name), grade: stu.grade || '', teacher: teacher || P.assignedTeacher || (P.sign && P.sign.teacher) || '', principal: (P.sign && P.sign.principal) || SIGN_DEF.principal, level: P.level, hijri: hijri, termName: termName, base: location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '') }; }
   function lessonTerm(g, l) { return termNo(l.from) || g.term || termNo(g.from) || 0; }
   // أسابيع الخطة: كل أسبوع دراسي (بدون أسبوع الاختبارات) يُسند للخطة التعليمية التي تشغل أكثر أيامه — ورقة عمل لكل أسبوع
@@ -474,14 +474,14 @@
       : (isD() ? '<div class="ei-note" style="margin:0">لا توجد أهداف غير متقنة محفوظة لهذه المادة. طبّق <b>تقييم الأداء الحالي</b> أولاً من تبويب «🧪 تقييم الأداء الحالي» وحدّد مستوى الطالب في أهداف دروس صفه.</div>'
       : '<div class="ei-note" style="margin:0">لا توجد جوانب احتياج محفوظة لهذه المادة. طبّق اختبار تحديد المستوى أولاً من تبويب «🧪 تحديد المستوى»، أو أضف الاحتياجات يدوياً من «💪 القوة والاحتياج».</div>');
     if (!P) {
-      h.innerHTML = bar + (isD() ? '<div class="ei-note">تُبنى خطة <b>' + SUBJ[k].name + '</b> من <b>تقييم الأداء الحالي</b>: كل درس من منهج ' + (LEVELS[lv] || 'الصف') + ' لم يتقنه الطالب يصير هدفاً قصير المدى، وله خطتان تعليميتان (بمساعدة المعلم ثم باستقلالية)، وتتوزع الأهداف على الفصلين حسب توزيع المنهج في تقويم 1448هـ. وكل شيء بعدها قابل للتعديل والإضافة.</div>' : '<div class="ei-note">تُبنى الخطة آلياً من <b>جوانب الاحتياج</b> لدى الطالب: كل احتياج يُطابَق بالهدف المناسب من مكتبة خطط يسير (لغتي والرياضيات — المستويات الأول والثاني والثالث)، وإن لم يوجد هدف مطابق يُنشأ هدف خاص بالمهارة. وطالب المستوى الثالث تُستكمل خطته بأهداف ومهارات المستوى الثالث. ثم تُوزَّع الأهداف والخطط التعليمية على أيام الدراسة الفعلية في الفصلين حسب تقويم 1448هـ. وكل شيء بعدها قابل للتعديل والإضافة.</div>') +
+      h.innerHTML = bar + (isD() ? '<div class="ei-note">تُبنى خطة <b>' + SUBJ[k].name + '</b> من <b>تقييم الأداء الحالي</b>: كل درس من منهج ' + (LEVELS[lv] || 'الصف') + ' لم يتقنه الطالب يصير هدفاً قصير المدى، وله خطتان تعليميتان (بمساعدة المعلم ثم باستقلالية)، وتتوزع الأهداف على الفصلين حسب توزيع المنهج في تقويم ' + MK_YEAR + 'هـ. وكل شيء بعدها قابل للتعديل والإضافة.</div>' : '<div class="ei-note">تُبنى الخطة آلياً من <b>جوانب الاحتياج</b> لدى الطالب: كل احتياج يُطابَق بالهدف المناسب من مكتبة خطط يسير (لغتي والرياضيات — المستويات الأول والثاني والثالث)، وإن لم يوجد هدف مطابق يُنشأ هدف خاص بالمهارة. وطالب المستوى الثالث تُستكمل خطته بأهداف ومهارات المستوى الثالث. ثم تُوزَّع الأهداف والخطط التعليمية على أيام الدراسة الفعلية في الفصلين حسب تقويم ' + MK_YEAR + 'هـ. وكل شيء بعدها قابل للتعديل والإضافة.</div>') +
         '<div class="ei-box"><h4>🎯 ' + (isD() ? 'الأهداف غير المتقنة في ' : 'جوانب الاحتياج في ') + SUBJ[k].name + ' (' + needs.length + ')</h4>' + needHTML + '</div>' +
         '<div class="ei-box"><h4>⚙️ إعدادات الخطة</h4><div class="ei-grid">' +
         '<div><label>' + lvLabel() + '</label><select class="ei-in" id="ei-lv">' + Object.keys(LEVELS).map(function (x) { return '<option value="' + x + '"' + (x === lv ? ' selected' : '') + '>' + LEVELS[x] + '</option>'; }).join('') + '</select></div>' +
-        '<div><label>فصول الخطة (تقويم 1448هـ — تعليم جدة)</label><select class="ei-in" id="ei-tm"><option value="both" selected>الفصلان الدراسيان الأول والثاني</option><option value="1">الفصل الدراسي الأول فقط</option><option value="2">الفصل الدراسي الثاني فقط</option></select></div>' +
+        '<div><label>فصول الخطة (تقويم ' + MK_YEAR + 'هـ — تعليم جدة)</label><select class="ei-in" id="ei-tm"><option value="both" selected>الفصلان الدراسيان الأول والثاني</option><option value="1">الفصل الدراسي الأول فقط</option><option value="2">الفصل الدراسي الثاني فقط</option></select></div>' +
         '<div><label>بداية الخطة</label><input type="date" class="ei-in" id="ei-st" value="' + dd.start + '"></div>' +
         '<div><label>نهاية الخطة</label><input type="date" class="ei-in" id="ei-en" value="' + dd.end + '"></div></div>' +
-        '<div style="font-size:.78rem;color:#6E5F82;margin-top:8px">📅 تُوزَّع الأهداف على أيام الدراسة الفعلية وفق التقويم الدراسي 1448هـ لتعليم جدة (تُستثنى الإجازات وأسبوع الاختبارات). عند اختيار الفصلين يُقسَم الأهداف: النصف الأول للفصل الأول والباقي للفصل الثاني.</div>' +
+        '<div style="font-size:.78rem;color:#6E5F82;margin-top:8px">📅 تُوزَّع الأهداف على أيام الدراسة الفعلية وفق التقويم الدراسي ' + MK_YEAR + 'هـ لتعليم جدة (تُستثنى الإجازات وأسبوع الاختبارات). عند اختيار الفصلين يُقسَم الأهداف: النصف الأول للفصل الأول والباقي للفصل الثاني.</div>' +
         '<div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="btn-sm btn-sm-primary" data-act="build">🪄 بناء الخطة من ' + (isD() ? 'تقييم الأداء الحالي' : 'جوانب الاحتياج') + '</button>' +
         '<button type="button" class="btn-sm btn-sm-outline" data-act="blank">📄 خطة فارغة أبنيها بنفسي</button></div></div>';
       return;
@@ -730,7 +730,7 @@
     var H = function (v) { return /^\d{4}-\d{2}-\d{2}$/.test(String(v || '')) ? hijri(v) : v; };
     var lv = { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث' }[String(d.level || '')];
     return [['اسم الطالب', d.name], ['رقم السجل المدني', d.id_full], ['الصف الدراسي', d.grade],
-      ['البرنامج', (prog || d.program) === 'dumaj' ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي'], ['المستوى', lv], ['جوال ولي الأمر', d.phone], ['العام الدراسي', '1448هـ'],
+      ['البرنامج', (prog || d.program) === 'dumaj' ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي'], ['المستوى', lv], ['جوال ولي الأمر', d.phone], ['العام الدراسي', '' + MK_YEAR + 'هـ'],
       ['تاريخ الميلاد', d.birthdate], ['الجنسية', d.nationality], ['العمر', d.age], ['العنوان', d.address], ['درجة الذكاء', d.iq], ['التشخيص', d.diagnosis],
       ['المكان التربوي', d.program_place], ['تاريخ بدء البرنامج', H('2026-08-30')], ['تاريخ إنهاء البرنامج', H('2027-07-01')],
       ['الوضع الصحي', d.status_health], ['الوضع النفسي', d.status_psych], ['الوضع الاجتماعي', d.status_social], ['الترتيب بين إخوته', d.sibling_order],
@@ -858,10 +858,10 @@
       '.rgn2{padding:7px 12px;font-size:11px;color:#4C3A78;background:#FCFBFE;font-weight:700}' +
       '.sg{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:16px;font-size:12px;font-weight:800}.sg div{border-top:1.5px dashed #999;padding-top:6px}' +
       '@media print{body{background:#fff}.tools{display:none}.pg{margin:0;box-shadow:none;width:auto;padding:0}}';
-    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة — متوسطة مكة المكرمة<br>برنامج يسير التعليمي</td><td class="hc"><img src="' + base + 'moe.jpg" alt="وزارة التعليم"></td><td class="hl"><span class="tb">' + termTxt + '</span></td></tr></table>';
+    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة — مدرسة مكة المكرمة المتوسطة<br>برنامج يسير التعليمي</td><td class="hc"><img src="' + base + 'moe.jpg" alt="وزارة التعليم"></td><td class="hl"><span class="tb">' + termTxt + '</span></td></tr></table>';
     var kp = '<div class="kp"><div class="k"><small>نسبة إنجاز الواجبات</small><b style="color:' + col(comp) + '">' + comp + '%</b></div><div class="k"><small>متوسط الدرجات</small><b style="color:' + (doneW.length ? col(avg) : '#8A8399') + '">' + (doneW.length ? avg + '%' : '—') + '</b></div>' +
       '<div class="k"><small>أوراق أُنجزت</small><b>' + doneW.length + ' <span class="mu" style="font-size:12px">من ' + W.filter(function (x) { return x.req; }).length + ' مطلوبة</span></b></div><div class="k"><small>لم يُنجز بعد انتهاء موعده</small><b style="color:' + (miss ? '#DC2626' : '#16A34A') + '">' + miss + '</b></div></div>';
-    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير متابعة الواجبات — ' + esc(subj) + ' — ' + esc(stu.name) + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap"><style>' + css + '</style></head><body>' +
+    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>تقرير متابعة الواجبات — ' + esc(subj) + ' — ' + esc(stu.name) + '</title><link rel="stylesheet" href="' + new URL('assets/css/fonts.css?v=20270102', location.href).href + '"><style>' + css + '</style></head><body>' +
       '<div class="tools"><span>تقرير متابعة الواجبات — ' + esc(subj) + '</span><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div><div class="pg">' + head +
       '<div class="ttl"><h1>📊 تقرير متابعة الواجبات وأوراق العمل</h1><div><b>' + esc(stu.name || '') + '</b>' + (stu.grade ? ' · ' + esc(stu.grade) : '') + '<br>' + esc(subj) + ' · ' + esc(lvl) + ' · حتى تاريخ ' + hijri(today) + (lastD ? ' · آخر إنجاز ' + hijri(lastD.slice(0, 10)) : '') + '</div></div>' +
       kp + chart + (body || '<div class="rgn2">لا توجد أوراق عمل في هذه الفترة.</div>') +
@@ -874,7 +874,7 @@
   function printHTML(stu, P, k) {
     var base = (location.href.replace(/[^/]*$/, '')) + 'assets/plans/img/';
     var subj = SUBJ[k].name, lvl = LEVELS[P.level] || '';
-    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>متوسطة مكة المكرمة<br>' + (isD() || P.prog === 'dumaj' ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي') + '</td><td class="hc"><img src="' + base + 'moe.jpg" alt="وزارة التعليم"></td><td class="hl">@@TB@@</td></tr></table>';
+    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>مدرسة مكة المكرمة المتوسطة<br>' + (isD() || P.prog === 'dumaj' ? 'برنامج الدمج الفكري' : 'برنامج يسير التعليمي') + '</td><td class="hc"><img src="' + base + 'moe.jpg" alt="وزارة التعليم"></td><td class="hl">@@TB@@</td></tr></table>';
     var TB = function (t) { return t === 1 ? '<span class="tb t1">الفصل الدراسي الأول</span>' : t === 2 ? '<span class="tb t2">الفصل الدراسي الثاني</span>' : '<span class="tb t0">الفصلان الدراسيان<br>الأول والثاني</span>'; };
     var H = function (t) { return head.replace('@@TB@@', TB(t)); };
     var pt = P.terms === '1' ? 1 : P.terms === '2' ? 2 : 0;
@@ -925,7 +925,7 @@
       'table.ht{width:100%;border-collapse:collapse;margin-top:6px}table.ht th,table.ht td{border:1px solid #888!important;padding:2px 5px!important;font-size:10.5px;text-align:center;line-height:1.5!important}table.ht th{background:#F2F2F2!important}' +
       '.tk{display:inline-block;width:13px;height:13px;border:1.3px solid #222;border-radius:2px;vertical-align:middle}.hk{color:#11612F;font-weight:800}.hw{color:#92400E;font-weight:800}.hx{color:#B91C1C;font-weight:800}.hm{color:#777}.hl2{border-bottom:1px dotted #777;height:18px}' +
       '@media print{body{background:#fff}.tools{display:none}.pg{margin:0;width:auto;min-height:285mm;padding:3mm 4mm}.hc img{height:64px}.tall{height:42px}table.g,table.l{margin:5px 0}table.g th,table.g td,table.l th,table.l td{padding:4px 6px;line-height:1.55}.proc,.cbv{line-height:1.6}.hwc{line-height:1.5}.hr{font-size:11.5px;line-height:1.45}.tt{margin:2px 0 4px}}';
-    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>الخطة التربوية الفردية — ' + esc(subj) + ' — ' + esc(stu.name) + '</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;800;900&display=swap"><style>' + cssP + '</style></head><body>' +
+    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>الخطة التربوية الفردية — ' + esc(subj) + ' — ' + esc(stu.name) + '</title><link rel="stylesheet" href="' + new URL('assets/css/fonts.css?v=20270102', location.href).href + '"><style>' + cssP + '</style></head><body>' +
       '<div class="tools"><span>الخطة التربوية الفردية — ' + esc(subj) + (stu.name ? ' — ' + esc(stu.name) : '') + '</span><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>' + cover + info + prog + les + '<script>(function(){var MM=96/25.4,H=285*MM;function fit(){document.querySelectorAll(".pg").forEach(function(p){var k=[].slice.call(p.children);k.forEach(function(c){c.style.zoom="";});var fl=[].slice.call(p.querySelectorAll(".proc,.tall"));fl.forEach(function(e){e.style.height="";});[].slice.call(p.querySelectorAll("table.l,table.g")).forEach(function(t){t.style.marginTop="";});p.style.minHeight="0";var h=p.scrollHeight;p.style.minHeight="";if(h>H+2){var z=Math.max(.7,(H-6)/h).toFixed(3);k.forEach(function(c){c.style.zoom=z;});}else if(H-h>24){var gap=H-h-12,tb=[].slice.call(p.querySelectorAll("table.l,table.g"));tb.forEach(function(t){t.style.marginTop="";});var used=0;if(fl.length){var g=Math.min(120,gap*0.55/fl.length);fl.forEach(function(e){e.style.height=(e.offsetHeight+g)+"px";});used=g*fl.length;}var rest=gap-used;if(tb.length&&rest>0){var m=Math.min(44,rest/tb.length);tb.forEach(function(t){t.style.marginTop=(6+m)+"px";});}}});}if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);window.addEventListener("load",fit);setTimeout(fit,600);})();<\/script></body></html>';
   }
   // خانات التوقيع: توقيع كل من اعتمد الخطة يظهر في خانته مع اسمه وتاريخ اعتماده

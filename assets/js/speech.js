@@ -1,4 +1,4 @@
-/* مَعَاك — مساحة عمل معلم اضطرابات النطق واللغة */
+/* مَعَاك — مساحة عمل معلم النطق واللغة */
 (function () {
   'use strict';
   var D = window.SPEECH;
@@ -136,8 +136,8 @@
     ['العلاج', [['library', '🎯', 'مكتبة التدريبات'], ['goals', '📋', 'بنك الأهداف'], ['annual', '📅', 'الخطة السنوية']]]
   ];
   function renderNav() {
-    var nm = user.name || (CAN ? 'معلم اضطرابات النطق واللغة' : 'اطلاع');
-    $('#nav').innerHTML = '<div class="sp-who"><b>' + E(nm) + '</b><span>' + (CAN ? 'معلم اضطرابات النطق واللغة' : 'اطلاع إداري') + '</span></div>' +
+    var nm = user.name || (CAN ? 'معلم النطق واللغة' : 'اطلاع');
+    $('#nav').innerHTML = '<div class="sp-who"><b>' + E(nm) + '</b><span>' + (CAN ? 'معلم النطق واللغة' : 'اطلاع إداري') + '</span></div>' +
       NAV.map(function (g) { return (g[0] ? '<div class="sec">' + g[0] + '</div>' : '') + g[1].map(function (x) { return '<button data-v="' + x[0] + '" class="' + (S.view === x[0] || (x[0] === 'students' && S.view === 'profile') ? 'on' : '') + '"><span class="i">' + x[1] + '</span>' + x[2] + '</button>'; }).join(''); }).join('') +
       '<div class="sec">الطلاب الحاليون</div>' + (S.cl.students || []).filter(function (s) { return s.status !== 'done'; }).slice(0, 12).map(function (s, i) { return '<button data-sid="' + s.id + '" class="' + (S.view === 'profile' && S.sid === s.id ? 'on' : '') + '"><span class="i" style="font-size:.8rem">' + E(initial(s.name)) + '</span>' + E(s.name) + '</button>'; }).join('');
   }
@@ -175,7 +175,7 @@
     var dow = new Date().getDay(), todays = [];
     if (dow <= 4) for (var p = 1; p <= 7; p++) (S.cl.schedule[dow + '-' + p] || []).forEach(function (id) { var s = stu(id); if (s) todays.push([p, s]); });
     var demo = st.some(function (s) { return s.demo; });
-    return '<div class="pg-h"><div><h2>👋 أهلاً ' + E((user.name || '').split(' ').slice(0, 2).join(' ') || 'بك') + '</h2><p>برنامج اضطرابات النطق واللغة — ' + E(hj(new Date())) + '</p></div><div class="row"><button class="btn g" data-w data-act="addStu">＋ طالب جديد</button><button class="btn l" data-go="screen">🔎 مسح جديد</button></div></div>' +
+    return '<div class="pg-h"><div><h2>👋 أهلاً ' + E((user.name || '').split(' ').slice(0, 2).join(' ') || 'بك') + '</h2><p>برنامج النطق واللغة — ' + E(hj(new Date())) + '</p></div><div class="row"><button class="btn g" data-w data-act="addStu">＋ طالب جديد</button><button class="btn l" data-go="screen">🔎 مسح جديد</button></div></div>' +
       (demo ? '<div class="note" style="background:#FFF8EC;border-color:#F3DDB0;color:#7A4B00;margin-bottom:14px">🧪 <b>بيانات تجريبية:</b> الطلاب الحاليون افتراضيون لعرض إمكانات البرنامج. عند وصول كشف الطلاب الفعلي أضفهم من «طلابي»، ثم احذف الافتراضيين بضغطة' + (CAN ? ' <button class="btn s r" data-act="clearDemo" style="margin-right:6px">حذف البيانات التجريبية</button>' : '') + '</div>' : '') +
       '<div class="grid g4" style="margin-bottom:14px">' +
       kpi('👥', act.length, 'طالب في البرنامج', '#F1EBFA') + kpi('🔎', sc.length, 'طالب تم مسحه', '#E0F2FE') + kpi('📨', ref, 'محالون للتقييم', '#FDECEA') + kpi('📝', weekSessions(), 'جلسة هذا الأسبوع', '#E8F7F1') + '</div>' +
@@ -623,7 +623,7 @@
 
   // ------------------------------------------------------------ الخطة السنوية
   function vAnnual() {
-    return '<div class="pg-h"><div><h2>📅 الخطة السنوية للبرنامج</h2><p>العام الدراسي ١٤٤٨هـ — مراحل عمل برنامج اضطرابات النطق واللغة من التعريف حتى التقييم الختامي.</p></div><div class="row"><button class="btn w" data-act="printAnnual">🖨️ طباعة الخطة</button></div></div>' +
+    return '<div class="pg-h"><div><h2>📅 الخطة السنوية للبرنامج</h2><p>العام الدراسي ' + MK_YEAR_AR + 'هـ — مراحل عمل برنامج النطق واللغة من التعريف حتى التقييم الختامي.</p></div><div class="row"><button class="btn w" data-act="printAnnual">🖨️ طباعة الخطة</button></div></div>' +
       '<div class="card">' + D.ANNUAL.map(function (a, i) { return '<div style="display:flex;gap:14px;padding:14px 0;' + (i ? 'border-top:1px solid #F3EFF9' : '') + '"><div style="flex:none;width:50px;height:50px;border-radius:15px;background:linear-gradient(135deg,var(--p),var(--p3));display:grid;place-items:center;font-size:1.4rem">' + a.i + '</div><div style="flex:1"><div class="row"><b style="font-size:1.02rem;color:var(--p)">' + AR(i + 1) + '. ' + a.p + '</b><span class="chip">' + a.w + '</span></div><div style="font-size:.88rem;color:#43365a;line-height:1.9;margin-top:4px">' + a.d + '</div></div></div>'; }).join('') + '</div>' +
       '<div class="grid g2"><div class="card"><h3>📏 معايير القبول في البرنامج</h3><ul style="line-height:2;margin:0;padding-right:20px;font-size:.88rem"><li>نتيجة «إحالة» في المسح الشامل أو إحالة من المعلم/الأسرة</li><li>اضطراب يؤثر على التحصيل أو التواصل في المدرسة</li><li>موافقة ولي الأمر الخطية</li><li>استبعاد ضعف السمع غير المعالج (إحالة أولاً)</li></ul></div>' +
       '<div class="card"><h3>🏁 معايير الإنهاء من البرنامج</h3><ul style="line-height:2;margin:0;padding-right:20px;font-size:.88rem"><li>تحقيق أهداف الخطة بمعيار ٨٠٪ في الكلام التلقائي</li><li>تعميم المهارة في الفصل بحسب تقرير المعلم</li><li>نسبة تأتأة أقل من ٣٪ مع اتجاه إيجابي نحو الكلام</li><li>متابعة لمدة شهر بعد الإنهاء</li></ul></div></div>';
@@ -651,7 +651,7 @@
   function box(on) { return on ? '☑' : '☐'; }
   function termOf(d) { d = d ? new Date(d + (String(d).length === 10 ? 'T12:00' : '')) : new Date(); var m = d.getMonth(), dd = d.getDate(); return (m >= 7 || (m === 0 && dd < 15)) ? 1 : 2; }
   function TB(t) { return t === 1 ? '<span class="tb t1">الفصل الدراسي الأول</span>' : t === 2 ? '<span class="tb t2">الفصل الدراسي الثاني</span>' : '<span class="tb t0">الفصلان الدراسيان<br>الأول والثاني</span>'; }
-  function HD(t) { return '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>متوسطة مكة المكرمة<br>برنامج اضطرابات النطق واللغة</td><td class="hc"><img src="assets/plans/img/moe.jpg" alt="وزارة التعليم"></td><td class="hl">' + TB(t == null ? termOf() : t) + '</td></tr></table>'; }
+  function HD(t) { return '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>مدرسة مكة المكرمة المتوسطة<br>برنامج النطق واللغة</td><td class="hc"><img src="assets/plans/img/moe.jpg" alt="وزارة التعليم"></td><td class="hl">' + TB(t == null ? termOf() : t) + '</td></tr></table>'; }
   function PG(t, html, cls) { return '<section class="pg' + (cls ? ' ' + cls : '') + '">' + HD(t) + html + '</section>'; }
   function hd2(d) { return d ? E(hj(d, { day: 'numeric', month: 'numeric', year: 'numeric' })) : ''; }
   function stuT(s, extra) { return '<table class="l"><tr><th class="k">اسم الطالب</th><td class="tp">' + E(s.name) + '</td><th class="k2">الصف</th><td>' + E(s.grade) + ' / ' + E(s.cls) + '</td></tr><tr><th class="k">البرنامج</th><td>' + (PROG[s.prog] || '') + '</td><th class="k2">المجال</th><td>' + ((s.domains || []).map(function (d) { return D.DOMAINS[d] ? D.DOMAINS[d].short : ''; }).join('، ') || '—') + '</td></tr>' + (extra || '') + '</table>'; }
@@ -690,13 +690,13 @@
     printPlan: function (s, d) {
       var P = d.plan || {}, G = P.goals || [], rows = resultRows(d);
       var st = G.map(function (g) { return g.start; }).filter(Boolean).sort()[0] || today(), en = G.map(function (g) { return g.end; }).filter(Boolean).sort().slice(-1)[0] || today();
-      var pt = termOf(st) === termOf(en) ? termOf(st) : 0, semTxt = pt === 0 ? 'الفصلان الدراسيان الأول والثاني ١٤٤٨هـ' : (pt === 1 ? 'الفصل الدراسي الأول' : 'الفصل الدراسي الثاني') + ' ١٤٤٨هـ';
-      var cover = PG(pt, '<h1>الخطة التربوية الفردية</h1><h2>' + E((s.domains || []).map(function (x) { return D.DOMAINS[x] ? D.DOMAINS[x].short : ''; }).filter(Boolean).join(' و ') || 'النطق واللغة') + '</h2><h3>( برنامج اضطرابات النطق واللغة )</h3><p class="sem">' + semTxt + '</p><table class="stu"><tr><th>اسم الطالب</th><td>' + E(s.name) + '</td><th>الصف</th><td>' + E(s.grade) + ' / ' + E(s.cls) + '</td></tr></table><div class="art">' + ART + '</div>', 'cover');
+      var pt = termOf(st) === termOf(en) ? termOf(st) : 0, semTxt = pt === 0 ? 'الفصلان الدراسيان الأول والثاني ' + MK_YEAR_AR + 'هـ' : (pt === 1 ? 'الفصل الدراسي الأول' : 'الفصل الدراسي الثاني') + ' ١٤٤٨هـ';
+      var cover = PG(pt, '<h1>الخطة التربوية الفردية</h1><h2>' + E((s.domains || []).map(function (x) { return D.DOMAINS[x] ? D.DOMAINS[x].short : ''; }).filter(Boolean).join(' و ') || 'النطق واللغة') + '</h2><h3>( برنامج النطق واللغة )</h3><p class="sem">' + semTxt + '</p><table class="stu"><tr><th>اسم الطالب</th><td>' + E(s.name) + '</td><th>الصف</th><td>' + E(s.grade) + ' / ' + E(s.cls) + '</td></tr></table><div class="art">' + ART + '</div>', 'cover');
       var info = PG(pt, '<h2 class="tt">بيانات الطالب ومستوى الأداء الحالي</h2>' + stuT(s, '<tr><th class="k">نوع الجلسات</th><td>' + E(P.type || '') + '</td><th class="k2">الجلسات</th><td>' + AR(P.freq || s.freq || 2) + ' أسبوعياً × ' + AR(P.mins || 35) + ' دقيقة</td></tr><tr><th class="k">مدة الخطة</th><td colspan="3">من: <b>' + hd2(st) + '</b> &nbsp;&nbsp; إلى: <b>' + hd2(en) + '</b>' + (P.review ? ' &nbsp;&nbsp; موعد المراجعة: <b>' + hd2(P.review) + '</b>' : '') + '</td></tr>') +
         '<table class="l or"><tr><th style="width:17%">المجال</th><th>مستوى الأداء الحالي (من نتائج التقييم)</th></tr>' + (rows.map(function (r) { return '<tr><td class="cb">' + r[0] + '</td><td>' + r[2] + ' — ' + E(r[3]) + '</td></tr>'; }).join('') || '<tr><td></td><td class="tall"></td></tr>') + '</table>' +
         '<table class="l gr"><tr><th>نقاط القوة</th><th>الاحتياجات</th></tr><tr><td class="tall">' + (rows.length ? 'تعاون الطالب ورغبته في التحسن، وسلامة ' + (d.oral && d.oral.at ? 'أعضاء النطق' : 'الفهم العام') + '.' : '') + '</td><td class="tall">' + E(G.map(function (g) { return g.l; }).join('؛ ')) + '</td></tr></table>' +
         '<table class="l yl"><tr><th>الانطباع التشخيصي</th><th>التوصيات</th></tr><tr><td class="tall">' + E(((d.diag || {}).list || []).join('، ')) + '</td><td class="tall">' + E(((d.diag || {}).recs || []).join('، ')) + '</td></tr></table>');
-      var prog = PG(pt, '<h2 class="pt">البرنامج التربوي الفردي ( <span>اضطرابات النطق واللغة</span> )</h2><p class="sem2">' + semTxt + '</p>' +
+      var prog = PG(pt, '<h2 class="pt">البرنامج التربوي الفردي ( <span>النطق واللغة</span> )</h2><p class="sem2">' + semTxt + '</p>' +
         '<table class="g lg"><tr><th rowspan="2" class="n">الرقم</th><th rowspan="2">الأهداف بعيدة المدى</th><th colspan="2" class="c">الفترة الزمنية لتحقيق الهدف</th></tr><tr><th class="d">من</th><th class="d">إلى</th></tr>' + G.map(function (g, i) { return '<tr><td class="n">' + AR(i + 1) + '</td><td>' + E(g.l) + '</td><td class="d">' + hd2(g.start) + '</td><td class="d">' + hd2(g.end) + '</td></tr>'; }).join('') + '</table>' +
         '<table class="g sg"><tr><th rowspan="2" class="n">الرقم</th><th rowspan="2">الأهداف قصيرة المدى</th><th rowspan="2" class="d">الفصل الدراسي</th><th colspan="2" class="c">الفترة الزمنية لتحقيق الهدف</th></tr><tr><th class="d">من</th><th class="d">إلى</th></tr>' +
         G.map(function (g, gi) { var ds = splitDates(g); return '<tr><td colspan="5" style="background:#EDE7F6;font-weight:900;text-align:center">الهدف بعيد المدى ' + AR(gi + 1) + ' — ' + (D.DOMAINS[g.d] ? D.DOMAINS[g.d].name : '') + '</td></tr>' + g.o.map(function (o, oi) { var tn = termOf(ds[oi][0]); return '<tr><td class="n">' + AR(gi + 1) + '-' + AR(oi + 1) + '</td><td>' + E(o) + '</td><td class="d">' + (tn === 1 ? 'الأول' : 'الثاني') + '</td><td class="d">' + hd2(ds[oi][0]) + '</td><td class="d">' + hd2(ds[oi][1]) + '</td></tr>'; }).join(''); }).join('') + '</table>' + sigT([['معلم البرنامج', user.name || ''], ['ولي الأمر', ''], ['مدير المدرسة', 'أ. إبراهيم علي آل صمع']]));
@@ -774,7 +774,7 @@
       doPrint(PG(null, '<h2 class="tt">الجدول الأسبوعي للجلسات</h2><table class="g sg"><tr><th class="d">اليوم</th>' + [1, 2, 3, 4, 5, 6, 7].map(function (p) { return '<th class="c">الحصة ' + AR(p) + '</th>'; }).join('') + '</tr>' + DAYS.map(function (d, di) { return '<tr><td class="n" style="width:70px">' + d + '</td>' + [1, 2, 3, 4, 5, 6, 7].map(function (p) { return '<td class="c" style="height:54px;font-size:10px;font-weight:600">' + (sch[di + '-' + p] || []).map(function (id) { var x = stu(id); return x ? E(x.name) : ''; }).join('<br>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</table>' + sigT([['معلم البرنامج', user.name || ''], ['وكيل الشؤون التعليمية', ''], ['مدير المدرسة', 'أ. إبراهيم علي آل صمع']])));
     },
     printAnnual: function () {
-      doPrint(PG(0, '<h2 class="tt">الخطة السنوية للبرنامج</h2><p class="sem2">العام الدراسي ١٤٤٨هـ</p><table class="g lg"><tr><th class="n">م</th><th style="width:16%">المرحلة</th><th class="d">التوقيت</th><th>الإجراءات</th><th class="n">التنفيذ</th></tr>' + D.ANNUAL.map(function (a, i) { return '<tr><td class="n">' + AR(i + 1) + '</td><td>' + a.p + '</td><td class="d">' + a.w + '</td><td style="font-weight:600">' + a.d + '</td><td class="n" style="background:#fff">☐</td></tr>'; }).join('') + '</table>' + sigT([['معلم البرنامج', user.name || ''], ['رئيس قسم ذوي الإعاقة', ''], ['مدير المدرسة', 'أ. إبراهيم علي آل صمع']])));
+      doPrint(PG(0, '<h2 class="tt">الخطة السنوية للبرنامج</h2><p class="sem2">العام الدراسي ' + MK_YEAR_AR + 'هـ</p><table class="g lg"><tr><th class="n">م</th><th style="width:16%">المرحلة</th><th class="d">التوقيت</th><th>الإجراءات</th><th class="n">التنفيذ</th></tr>' + D.ANNUAL.map(function (a, i) { return '<tr><td class="n">' + AR(i + 1) + '</td><td>' + a.p + '</td><td class="d">' + a.w + '</td><td style="font-weight:600">' + a.d + '</td><td class="n" style="background:#fff">☐</td></tr>'; }).join('') + '</table>' + sigT([['معلم البرنامج', user.name || ''], ['رئيس قسم ذوي الإعاقة', ''], ['مدير المدرسة', 'أ. إبراهيم علي آل صمع']])));
     }
   };
 

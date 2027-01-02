@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="utf-8">
-<script src="assets/js/maak-secure.js?v=20261229"></script>
+<script src="assets/js/maak-secure.js?v=20270102"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
 <title>التقرير الشهري — مَعَاك</title>
@@ -17,7 +17,7 @@
 </script>
 <script src="assets/js/roster.js"></script>
 <script src="assets/js/school-calendar.js"></script>
-<script src="assets/js/speech-data.js"></script>
+<script src="assets/js/speech-data.js?v=20270102"></script>
 <style>
 :root{--ink:#1E1430;--mut:#6E5F82;--deep:#1C1033;--p:#3F2E63;--p2:#5B3F8C;--p3:#8B6ABF;--p1:#F1EBFA;--line:#E6DEF2;--gold:#D7A24A;--gold2:#F1C470;--ok:#0F7A62;--bad:#C0392B}
 *{box-sizing:border-box}
@@ -203,10 +203,10 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
   function render(res, progs, weeks, mS, mE, sp) {
     var T = { n: 0, pres: 0, cnt: 0, plans: 0, apprd: 0, withPlan: 0, gDone: 0, gAll: 0, wsN: 0, wsSum: 0, certs: 0, cons: 0 };
     progs.forEach(function (P) { Object.keys(T).forEach(function (k) { T[k] += res[P][k]; }); });
-    var title = !progs.length ? 'برنامج اضطرابات النطق واللغة' : progs.length > 1 ? (sp ? 'برامج الدمج الفكري ويسير التعليمي والنطق واللغة' : 'برنامجا الدمج الفكري ويسير التعليمي') : 'برنامج ' + PN[progs[0]];
+    var title = !progs.length ? 'برنامج النطق واللغة' : progs.length > 1 ? (sp ? 'برامج الدمج الفكري ويسير التعليمي والنطق واللغة' : 'برنامجا الدمج الفكري ويسير التعليمي') : 'برنامج ' + PN[progs[0]];
     var hRange = hj(mS, { day: 'numeric', month: 'long' }) + ' – ' + hj(mE, { day: 'numeric', month: 'long', year: 'numeric' });
     var who = (ses.user && ses.user.name) || '';
-    var h = '<div class="hd"><img src="moe-logo-print.png" alt="وزارة التعليم"><div class="t"><h1>التقرير الشهري — قسم ذوي الإعاقة</h1><p>الإدارة العامة للتعليم بمحافظة جدة · متوسطة مكة المكرمة<br>' + E(title) + '</p></div><img src="mark.png" alt="مَعَاك" style="border-radius:12px;background:#1C1033"></div>' +
+    var h = '<div class="hd"><img src="moe-logo-print.png" alt="وزارة التعليم"><div class="t"><h1>التقرير الشهري — قسم ذوي الإعاقة</h1><p>الإدارة العامة للتعليم بمحافظة جدة · مدرسة مكة المكرمة المتوسطة<br>' + E(title) + '</p></div><img src="mark.png" alt="مَعَاك" style="border-radius:12px;background:#1C1033"></div>' +
       '<div class="meta"><span>📅 ' + E(hRange) + ' <small style="opacity:.65">(' + E(gName(mS)) + 'م)</small></span><span>🕒 أُعدّ في ' + E(hj(new Date(), { day: 'numeric', month: 'long', year: 'numeric' })) + '</span></div>' +
       (progs.length ? '<div class="kp"><div><b>' + AR(T.n) + '</b><span>طالب</span></div><div><b>' + AR(T.apprd) + ' / ' + AR(T.plans) + '</b><span>خطط معتمدة نهائياً</span></div><div><b>' + AR(pc(T.cons, T.n)) + '٪</b><span>موافقات أولياء الأمور</span></div></div>' : '');
     if (progs.length) {
@@ -229,7 +229,7 @@ tfoot td{font-weight:900;background:var(--p1)!important;color:var(--p)}
       h += '<h2>' + PN[P] + ' — حسب الصف</h2><table><thead><tr><th>الصف</th><th>عدد الطلاب</th></tr></thead><tbody>' + ks.map(function (k) { return '<tr><td>الصف ' + k + (k === 'أخرى' ? '' : ' المتوسط') + '</td><td>' + AR(G[k].n) + '</td></tr>'; }).join('') + '</tbody></table>';
     });
     if (sp) {
-      h += '<h2>برنامج اضطرابات النطق واللغة</h2>' + (sp.demo ? '<div class="note" style="margin-top:0">⚠️ البرنامج يعمل حالياً ببيانات تجريبية حتى يُعتمد كشف الطلاب.</div>' : '') +
+      h += '<h2>برنامج النطق واللغة</h2>' + (sp.demo ? '<div class="note" style="margin-top:0">⚠️ البرنامج يعمل حالياً ببيانات تجريبية حتى يُعتمد كشف الطلاب.</div>' : '') +
         '<table><thead><tr><th>الطلاب في البرنامج</th><th>لديهم خطة علاجية</th><th>تلقّوا جلسات هذا الشهر</th><th>عدد الجلسات</th><th>إجمالي الدقائق</th><th>متوسط الدقة في الجلسات</th></tr></thead><tbody><tr><td>' +
         AR(sp.n) + '</td><td>' + AR(sp.plan) + '</td><td>' + AR(sp.seen) + '</td><td>' + AR(sp.ses) + '</td><td>' + AR(sp.mins) + '</td><td>' + (sp.t ? AR(pc(sp.c, sp.t)) + '٪' : '—') + '</td></tr></tbody></table>' +
         '<table style="margin-top:8px"><thead><tr><th>المسح الشامل هذا الشهر</th><th>منهم يحتاج تحويل</th><th>إحالات جديدة</th><th>أكثر المجالات</th></tr></thead><tbody><tr><td>' + AR(sp.scr) + '</td><td>' + AR(sp.refer) + '</td><td>' + AR(sp.refs) + '</td><td>' +

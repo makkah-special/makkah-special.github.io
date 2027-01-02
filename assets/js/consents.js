@@ -4,11 +4,11 @@
   var PROGN = { yaseer: 'برنامج يسير التعليمي', dumaj: 'برنامج الدمج الفكري' };
   var FORMS = [
     { id: 'enroll', icon: '🏫', t: 'الموافقة على إلحاق الطالب بالبرنامج',
-      x: 'أوافق أنا ولي أمر الطالب / {name} على إلحاق ابني في {prog} بمتوسطة مكة المكرمة بجدة للعام الدراسي 1448هـ، وتلقّيه الخدمات التربوية الخاصة المقدمة فيه وفق الأنظمة المعتمدة من وزارة التعليم.' },
+      x: 'أوافق أنا ولي أمر الطالب / {name} على إلحاق ابني في {prog} بمدرسة مكة المكرمة المتوسطة بجدة للعام الدراسي ' + MK_YEAR + 'هـ، وتلقّيه الخدمات التربوية الخاصة المقدمة فيه وفق الأنظمة المعتمدة من وزارة التعليم.' },
     { id: 'assess', icon: '🧪', t: 'الموافقة على التقييم والتشخيص التربوي',
       x: 'أوافق على إجراء الاختبارات التشخيصية والتقييم التربوي لابني / {name} من قِبل فريق قسم ذوي الإعاقة بالمدرسة، بهدف تحديد مستواه واحتياجاته، مع الحفاظ على سرية النتائج واستخدامها لأغراض تعليمية فقط.' },
     { id: 'iep', icon: '🎯', t: 'الموافقة على الخطة التربوية الفردية',
-      x: 'أوافق على الخطة التربوية الفردية المعدّة لابني / {name} للفصلين الدراسيين الأول والثاني من العام الدراسي 1448هـ بما فيها من أهداف ومدد زمنية، وأتعهد بمتابعتها والتعاون مع المعلم في تنفيذها.' },
+      x: 'أوافق على الخطة التربوية الفردية المعدّة لابني / {name} للفصلين الدراسيين الأول والثاني من العام الدراسي ' + MK_YEAR + 'هـ بما فيها من أهداف ومدد زمنية، وأتعهد بمتابعتها والتعاون مع المعلم في تنفيذها.' },
     { id: 'homework', icon: '🏠', t: 'التعهد بالمتابعة المنزلية',
       x: 'أتعهد بمتابعة أوراق العمل والواجبات الأسبوعية لابني / {name} في المنزل، وتشجيعه على إنجازها، والتواصل مع المعلم عند وجود أي صعوبة.' },
     { id: 'activities', icon: '🚌', t: 'الموافقة على المشاركة في الأنشطة والرحلات',
@@ -164,7 +164,7 @@
       '.hd{display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:700;line-height:1.7;border-bottom:3px solid #3F2E63;padding-bottom:8px;margin-bottom:10px}.hd img{height:64px}h1{text-align:center;color:#3F2E63;font-size:20px;margin:6px 0 4px}.sub{text-align:center;color:#444;font-size:13px;margin-bottom:10px}' +
       '.f{border:1px solid #bbb;border-radius:10px;padding:8px 12px;margin-bottom:8px;break-inside:avoid}.f h3{margin:0 0 4px;color:#3F2E63;font-size:14px}.f p{margin:0 0 6px;font-size:12.5px;line-height:1.9}.rw{display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:10px}.sg{text-align:center}.sg img{height:46px;display:block;margin:0 auto}.sg small{color:#666}' +
       '.ap{font-size:11.5px;color:#11612F;border-top:1px dashed #ccc;margin-top:6px;padding-top:4px}.sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px;text-align:center;break-inside:avoid}.sigs div{border:1px solid #bbb;border-radius:10px;padding:8px;min-height:64px}.sigs b{display:block;color:#3F2E63;font-size:13px}.sigs span{font-size:12px;line-height:1.7}' +
-      '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>متوسطة مكة المكرمة — قسم ذوي الإعاقة</div><img src="' + base + 'moe-logo-print.png" alt=""><div style="text-align:left">العام الدراسي ١٤٤٨هـ</div></div>' +
+      '*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style></head><body><div class="hd"><div>المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة</div><img src="' + base + 'moe-logo-print.png" alt=""><div style="text-align:left">العام الدراسي ' + MK_YEAR_AR + 'هـ</div></div>' +
       '<h1>نماذج موافقات ولي الأمر</h1><div class="sub">الطالب: <b>' + esc(name || '') + '</b> — ' + esc(PROGN[prog] || '') + '</div>' + pages + sig + '<script>window.onload=function(){setTimeout(function(){window.print()},400)}<\/script></body></html>');
     w.document.close();
   }

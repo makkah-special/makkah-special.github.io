@@ -170,7 +170,7 @@
     var r = opts.resume || {};
     S = { o: opts, i: 0, fresh: true, ans: r.answers || {}, bad: r.wrong || {}, t0: Date.now() };
     var t = opts.test, lvName = opts.levelName || NAMES[opts.level] || ('المستوى ' + opts.level);
-    var o = el('<div id="dgx"><div class="tp"><div class="t"><div class="ic">🧪</div><div><h1>' + (opts.curriculum ? 'تقييم الأداء الحالي' : 'اختبار تحديد مستوى الأداء الحالي') + ' — ' + esc(opts.subjName || SUBJ[opts.subject] || '') + '</h1><div class="sub">قسم ذوي الإعاقة · العام الدراسي ١٤٤٨هـ</div></div></div>' +
+    var o = el('<div id="dgx"><div class="tp"><div class="t"><div class="ic">🧪</div><div><h1>' + (opts.curriculum ? 'تقييم الأداء الحالي' : 'اختبار تحديد مستوى الأداء الحالي') + ' — ' + esc(opts.subjName || SUBJ[opts.subject] || '') + '</h1><div class="sub">قسم ذوي الإعاقة · العام الدراسي ' + MK_YEAR_AR + 'هـ</div></div></div>' +
       '<span class="chp">👤 <b>' + esc(opts.student || 'معاينة') + '</b></span><span class="chp hm">📘 اختبار <b>' + esc(lvName) + '</b></span><span class="chp hm">⏱️ <b id="dgx-tm">٠٠:٠٠</b></span>' +
       '<span class="chp" id="dgx-cnt"></span><button class="xb" id="dgx-x">✕ إغلاق</button></div><div class="pgb"><i id="dgx-bar"></i></div><div class="body" id="dgx-body"></div></div>');
     document.body.appendChild(o); document.body.style.overflow = 'hidden';

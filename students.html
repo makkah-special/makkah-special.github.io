@@ -11,10 +11,10 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
 <meta charset="UTF-8">
-<script src="assets/js/maak-secure.js?v=20261229"></script>
+<script src="assets/js/maak-secure.js?v=20270102"></script>
 <script src="assets/js/student-edits.js" defer></script>
 <script src="assets/js/booking.js" defer></script>
-<script src="assets/js/maak-extras.js?v=20270101" defer></script>
+<script src="assets/js/maak-extras.js?v=20270102" defer></script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -22,8 +22,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
 <meta name="theme-color" content="#160B29">
 <title>ملف الطالب الإلكتروني | مدرسة مكة المكرمة المتوسطة</title>
 <meta name="robots" content="noindex, nofollow">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800;900&family=Cairo:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+<link href="assets/css/fonts.css?v=20270102" rel="stylesheet">
 <style>
   :root {
     --primary: #3F2E63;
@@ -1030,9 +1029,9 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
 .sw2-bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
 </style>
 <link rel="stylesheet" href="assets/css/common-ui.css">
-<link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/css/maak-inner.css?v=20270101">
-<script src="assets/js/maak-inner.js?v=20270101" defer></script>
+<link href="assets/css/fonts.css?v=20270102" rel="stylesheet">
+<link rel="stylesheet" href="assets/css/maak-inner.css?v=20270102">
+<script src="assets/js/maak-inner.js?v=20270102" defer></script>
 </head>
 <body>
 
@@ -1046,7 +1045,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
         </a>
         <span>المملكة العربية السعودية — وزارة التعليم</span>
       </div>
-      <b class="topbar-year">1448هـ</b>
+      <b class="topbar-year"><span data-mk-year>1448</span>هـ</b>
     </div>
     <div class="topbar-dept">الإدارة العامة للتعليم بمحافظة جدة <i>›</i> الشؤون التعليمية <i>›</i> إدارة تنمية القدرات <i>›</i> قسم ذوي الإعاقة</div>
   </div>
@@ -1153,7 +1152,7 @@ var V=function(id){var e=document.getElementById(id);return !!e&&getComputedStyl
     <!-- PLAN -->
     <div class="tab-pane" id="tab-plan">
       <div class="s-card">
-        <div class="s-card-head">📋 الخطة التعليمية الفردية — العام الدراسي 1448هـ</div>
+        <div class="s-card-head">📋 الخطة التعليمية الفردية — العام الدراسي <span data-mk-year>1448</span>هـ</div>
         <div style="padding:20px;" id="plan-pdfs"></div>
       </div>
     </div>
@@ -1249,7 +1248,6 @@ async function sbSaveSignature(pin, name, grade, signData) {
         program: 'yaseer'
       })
     });
-    console.log('✅ التوقيع حُفظ في Supabase');
   } catch(e) {
     console.error('خطأ في حفظ التوقيع:', e);
   }
@@ -1434,7 +1432,7 @@ function loadStudent(pin) {
 
   // التقارير الرسمية (موحّدة مع صفحات المعلم والمشرفين) + تقارير المعلم الأخرى
   const RT = (window.MK_REPORTS && MK_REPORTS.TYPES) || [];
-  const fixedReports = RT.map(t => ({ title: t.label, icon: t.icon, bg: t.bg, tag: t.tag, tagClass: 'tag-purple', date: 'العام الدراسي 1448', typed: t.key }));
+  const fixedReports = RT.map(t => ({ title: t.label, icon: t.icon, bg: t.bg, tag: t.tag, tagClass: 'tag-purple', date: 'العام الدراسي ' + MK_YEAR + '', typed: t.key }));
   const reportsWithFiles = (s.reports || []).map((r, i) => ({
     ...r, bg: r.bg || '#F3EEFB', tag: r.tag || 'من المعلم', tagClass: r.tagClass || 'tag-purple',
     url: r.url || r.fileUrl || (window.MK_REPORTS ? MK_REPORTS.teacherFileUrl('yaseer', r) : '')
@@ -1491,7 +1489,7 @@ function loadStudent(pin) {
     <tr><th>البرنامج</th><td><span class="tag tag-green">📘 برنامج يسير التعليمي</span></td></tr>
     <tr><th>الغرض من الدخول</th><td>متابعة ملف الطالب الإلكتروني بواسطة ولي الأمر</td></tr>
     <tr><th>جوال ولي الأمر</th><td><a href="tel:${s.phone}" style="color:var(--green); font-weight:700;">${s.phone}</a></td></tr>
-    <tr><th>العام الدراسي</th><td>1448هـ</td></tr>
+    <tr><th>العام الدراسي</th><td>${MK_YEAR}هـ</td></tr>
     ${s.birthdate ? `<tr><th>تاريخ الميلاد</th><td>${s.birthdate}</td></tr>` : ''}
     ${s.nationality ? `<tr><th>الجنسية</th><td>${s.nationality}</td></tr>` : ''}
     ${s.age ? `<tr><th>العمر</th><td>${s.age}</td></tr>` : ''}
@@ -1518,7 +1516,7 @@ function loadStudent(pin) {
       <h3>📄 نص الإقرار</h3>
       <p>
         أنا ولي أمر الطالب / <strong>${s.name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التربوية الفردية المُعدَّة لابني
-        للفصلين الدراسيين الأول والثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
+        للفصلين الدراسيين الأول والثاني من العام الدراسي ${MK_YEAR}هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
         وأتعهد بالتعاون مع فريق قسم ذوي الإعاقة لتحقيق أفضل النتائج لابني.
       </p>
     </div>
@@ -1717,7 +1715,7 @@ function saveIqrarPDF() {
       <meta charset="UTF-8">
       <title>إقرار ولي الأمر — ${sPDF.name}</title>
       <style>
-        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap');
+        @import url('${new URL('assets/css/fonts.css?v=20270102', location.href).href}');
         * { margin:0; padding:0; box-sizing:border-box; }
         body { font-family:'Cairo',sans-serif; background:#fff; color:#221335; padding:40px; direction:rtl; }
         .header { text-align:center; margin-bottom:30px; border-bottom:3px solid #3F2E63; padding-bottom:20px; }
@@ -1746,7 +1744,7 @@ function saveIqrarPDF() {
 
       <div class="iqrar-text">
         أنا ولي أمر الطالب / <strong>${sPDF.name}</strong>، أُقرّ بأنني اطلعتُ على الخطة التربوية الفردية المُعدَّة لابني
-        للفصلين الدراسيين الأول والثاني من العام الدراسي 1448هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
+        للفصلين الدراسيين الأول والثاني من العام الدراسي ${MK_YEAR}هـ، وأنني على دراية بجميع الأهداف والبرامج المذكورة فيها،
         وأتعهد بالتعاون مع فريق قسم ذوي الإعاقة لتحقيق أفضل النتائج لابني.
       </div>
 
@@ -1765,7 +1763,7 @@ function saveIqrarPDF() {
       </div>
 
       <div class="footer">
-        © 1448هـ — مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد: أ. سعد الزهراني
+        © ${MK_YEAR}هـ — مدرسة مكة المكرمة المتوسطة — قسم ذوي الإعاقة — إعداد: أ. سعد الزهراني
       </div>
       <script>window.onload=()=>setTimeout(()=>window.print(),400);<\/script>
     </body>
@@ -2278,7 +2276,7 @@ async function renderSchedule() {
     <div class="sched-print-header" style="align-items:center;justify-content:space-between;margin-bottom:14px;padding:10px 18px;background:linear-gradient(135deg,#2E2148,#3F2E63);border-radius:8px;">
       <div style="text-align:right;">
         <div style="font-weight:900;font-size:13pt;color:#fff;">جدول الحصص الأسبوعي — برنامج يسير التعليمي</div>
-        <div style="font-size:8.5pt;color:rgba(255,255,255,0.7);margin-top:4px;">العام الدراسي 1448هـ — مدرسة مكة المكرمة المتوسطة</div>
+        <div style="font-size:8.5pt;color:rgba(255,255,255,0.7);margin-top:4px;">العام الدراسي ${MK_YEAR}هـ — مدرسة مكة المكرمة المتوسطة</div>
       </div>
       <div style="color:rgba(255,255,255,0.85);font-size:9pt;font-weight:700;text-align:left;">أ. سعد الزهراني &nbsp;|&nbsp; أ. حسين الكبيشي</div>
     </div>
@@ -2289,7 +2287,7 @@ async function renderSchedule() {
       <div class="sched-topbar no-print">
         <div>
           <div class="sched-title">📅 الجدول الأسبوعي — برنامج يسير التعليمي</div>
-          <div class="sched-sub">القاعة مشتركة · العام الدراسي 1448هـ</div>
+          <div class="sched-sub">القاعة مشتركة · العام الدراسي ${MK_YEAR}هـ</div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;position:relative;z-index:1;">
           <div class="season-toggle">
@@ -2908,7 +2906,7 @@ function printCertificate(id) {
   win.document.write(`
 <!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8">
 <title>شهادة شكر — ${escHtml(studentName)}</title>
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@700;900&family=Cairo:wght@400;700&display=swap" rel="stylesheet">
+<link href="${new URL('assets/css/fonts.css?v=20270102', location.href).href}" rel="stylesheet">
 <style>
   *{box-sizing:border-box;}
   body{font-family:'Cairo',sans-serif;display:flex;align-items:center;justify-content:center;min-height:100vh;margin:0;background:#F7F5FC;}
@@ -2994,7 +2992,7 @@ if ("serviceWorker" in navigator) {
   // ===== قالب الطباعة الموحّد (نفس هوية الموقع) =====
   function shell(title,sub,st,inner,draft){
     var today=new Date().toLocaleDateString('ar-SA-u-ca-islamic-umalqura');
-    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>'+esc(title)+' — '+esc(st.name)+'</title><link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@700;900&family=Cairo:wght@400;600;700&display=swap" rel="stylesheet"><style>'+
+    return '<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>'+esc(title)+' — '+esc(st.name)+'</title><link href="' + new URL('assets/css/fonts.css?v=20270102', location.href).href + '" rel="stylesheet"><style>'+
     '*{box-sizing:border-box}@page{size:A4;margin:8mm}body{font-family:Cairo,Tahoma,sans-serif;margin:0;background:#F7F5FC;color:#221335;-webkit-print-color-adjust:exact;print-color-adjust:exact}'+
     '.page{max-width:780px;margin:0 auto;background:#fff;border:1px solid #DCD2EE;border-radius:16px;overflow:hidden}'+
     '.hd{background:linear-gradient(135deg,#3F2E63,#6B4C9A);color:#fff;padding:12px 22px;display:flex;align-items:center;gap:14px;border-bottom:4px solid #D7A24A}'+
@@ -3017,11 +3015,11 @@ if ("serviceWorker" in navigator) {
       function ul(a){return a.length?'<ul>'+a.map(function(i){return '<li>'+esc(i)+'</li>';}).join('')+'</ul>':'—';}
       return '<tr><td class="h">'+x.icon+' '+esc(x.name)+'</td><td class="g">'+ul(s)+'</td><td class="r">'+ul(n)+'</td></tr>';}).join('');
     var inner='<table class="sw"><tr><th>المادة</th><th>💪 جوانب القوة</th><th>🎯 جوانب تحتاج دعماً</th></tr>'+body+'</table><div class="sig"><span>المعلم</span><span>مشرف البرنامج</span><span>ولي الأمر</span></div>';
-    openPrint(shell('جوانب القوة والاحتياج','برنامج يسير — العام الدراسي 1448',st,inner,false));};
+    openPrint(shell('جوانب القوة والاحتياج','برنامج يسير — العام الدراسي ' + MK_YEAR + '',st,inner,false));};
   window.printStudentData=function(){var s=currentStudent;if(!s)return;
     var r=[['اسم الطالب',s.name],['رقم السجل المدني',s.id_full],['الصف الدراسي',s.grade],['تاريخ الميلاد',s.birthdate],['الجنسية',s.nationality],['العمر',s.age],['العنوان',s.address],['رقم الجوال',s.phone],['نسبة الذكاء',s.iq],['التشخيص',s.diagnosis],['مكان البرنامج',s.program_place],['بداية البرنامج',progDate(PROG_START_1448)],['نهاية البرنامج',progDate(PROG_END_1448)],['الحالة الصحية',s.status_health],['الحالة النفسية',s.status_psych],['الحالة الاجتماعية',s.status_social],['ترتيب الطالب بين إخوته',s.sibling_order],['المستوى الاقتصادي',s.economic_level],['تعليم الأب',s.father_edu],['تعليم الأم',s.mother_edu]].filter(function(x){return x[1]!==undefined&&x[1]!==null&&String(x[1]).trim()!=='';});
     var h='';for(var q=0;q<r.length;q+=2){var a=r[q],b=r[q+1];h+='<tr><th>'+a[0]+'</th><td>'+esc(a[1])+'</td>'+(b?'<th>'+b[0]+'</th><td>'+esc(b[1])+'</td>':'<td colspan="2"></td>')+'</tr>';}var inner='<table>'+h+'</table><div class="sig"><span>مشرف البرنامج</span><span>توقيع ولي الأمر</span></div>';
-    openPrint(shell('بيانات الطالب','برنامج يسير — العام الدراسي 1448',s,inner,false));};
+    openPrint(shell('بيانات الطالب','برنامج يسير — العام الدراسي ' + MK_YEAR + '',s,inner,false));};
   function watch(){var t=document.getElementById('info-tbl');if(!t||!window.MutationObserver)return;new MutationObserver(function(){render();}).observe(t,{childList:true});render();}
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watch);else watch();
 })();
@@ -3042,7 +3040,7 @@ function exitCardHTML(photo, print) {
   const row = (l, v, ltr) => `<div class="ec-row"><small>${l}</small><b${ltr ? ' dir="ltr"' : ''}>${esc2(v) || '—'}</b></div>`;
   return `<div class="ec-card">
     <svg class="ec-deco" viewBox="0 0 54 86" preserveAspectRatio="none"><circle cx="58" cy="-4" r="26" fill="none" stroke="rgba(201,162,75,.35)" stroke-width=".35"/><circle cx="58" cy="-4" r="31" fill="none" stroke="rgba(201,162,75,.2)" stroke-width=".3"/><circle cx="-8" cy="52" r="20" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="6"/></svg>
-    <div class="ec-hd"><img src="${base}assets/plans/img/moe.jpg" alt=""><div><b>متوسطة مكة المكرمة</b></div></div>
+    <div class="ec-hd"><img src="${base}assets/plans/img/moe.jpg" alt=""><div><b>مدرسة مكة المكرمة المتوسطة</b></div></div>
     <div class="ec-title">بطاقة خروج طالب</div>
     <div class="ec-sub"><i></i>برنامج يسير التعليمي<i></i></div>
     <div class="ec-photo"><div>${photo ? `<img src="${photo}" alt="صورة الطالب">` : '<span>صورة<br>الطالب</span>'}</div></div>
@@ -3051,7 +3049,7 @@ function exitCardHTML(photo, print) {
     <div class="ec-foot">يُسمح بخروج الطالب قبل موعد الانصراف بـ ٣٠ دقيقة</div>
   </div>`;
 }
-const EXIT_CARD_FONTS = 'https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&family=El+Messiri:wght@600;700&display=swap';
+const EXIT_CARD_FONTS = '' + new URL('assets/css/fonts.css?v=20270102', location.href).href + '';
 // المقاس الحقيقي للبطاقة التعريفية: 54 × 85.6 مم (عمودية)
 const EXIT_CARD_CSS = `
 .ec-card{position:relative;box-sizing:border-box;width:54mm;height:85.6mm;border-radius:3.2mm;overflow:hidden;font-family:Almarai,Tajawal,Cairo,Tahoma,sans-serif;direction:rtl;color:#fff;
@@ -3131,13 +3129,13 @@ function exitCardPrint() {
   w.document.close();
 }
 </script>
-<script src="assets/js/worksheets.js"></script>
+<script src="assets/js/worksheets.js?v=20270102"></script>
 <script src="assets/js/qrcode.min.js"></script>
-<script src="assets/js/iep-builder.js"></script>
+<script src="assets/js/iep-builder.js?v=20270102"></script>
 <script src="assets/js/common-ui.js" defer></script>
-<script src="assets/js/parent-tools.js?v=20270101" defer></script>
+<script src="assets/js/parent-tools.js?v=20270102" defer></script>
 <script src="assets/js/report-types.js"></script>
-<script src="assets/js/consents.js"></script>
+<script src="assets/js/consents.js?v=20270102"></script>
 <script src="assets/js/arabic-tts.js"></script>
 </body>
 </html>

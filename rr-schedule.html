@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <script>(function(){try{if(!sessionStorage.getItem('mk_sess')){var h=JSON.parse(localStorage.getItem('mk_handoff')||'null');if(h&&h.s&&Date.now()-h.at<15000){sessionStorage.setItem('mk_sess',JSON.stringify(h.s));}}localStorage.removeItem('mk_handoff');}catch(e){}})();</script>
 <script>(function () { try { var s = JSON.parse(sessionStorage.getItem('mk_sess') || 'null'); if (!s || !s.token || (s.kind !== 'teacher' && s.kind !== 'lead')) { document.documentElement.style.visibility = 'hidden'; location.replace('login.html?tab=teacher&to=rr-schedule.html'); } } catch (e) { location.replace('login.html?tab=teacher&to=rr-schedule.html'); } })();</script>
-<script src="assets/js/maak-secure.js?v=20261229"></script>
+<script src="assets/js/maak-secure.js?v=20270102"></script>
 <script src="assets/js/roster.js"></script>
-<script src="assets/js/tt-import.js?v=20261231"></script>
+<script src="assets/js/tt-import.js?v=20270102"></script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>مولّد جدول غرفة يسير التعليمي | منصة مَعَاك — متوسطة مكة المكرمة</title>
+<title>مولّد جدول غرفة يسير التعليمي | منصة مَعَاك — مدرسة مكة المكرمة المتوسطة</title>
 <link rel="icon" type="image/png" href="mark.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="robots" content="noindex, nofollow">
-<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
+<link href="assets/css/fonts.css?v=20270102" rel="stylesheet">
 <style>
 :root{--n:#2B1B4E;--p:#5B3E96;--l:#F3EEFB;--line:#E6DDF3;--mut:#6E5F82;--bg:#F5F3FA;--ok:#15803D;--w:#B45309}
 *{box-sizing:border-box}
@@ -282,7 +282,7 @@ textarea.paste{width:100%;min-height:80px;border:1.5px dashed #C9B8E6;border-rad
     var R = ST.res;
     if (!R) return '<div class="card pane print">' + (CAN ? '<div class="good">جهّز الخطوات ١–٤ ثم اضغط «⚡ ابنِ الجدول».</div><button class="btn big" data-act="build">⚡ ابنِ الجدول</button>' : '<div class="warn">لم يُولَّد جدول بعد.</div>') + '</div>';
     var per = R.periods || ST.set.room, core = 0; DAYS.forEach(function (dn) { Object.keys(R.grid[dn] || {}).forEach(function (p) { (R.grid[dn][p] || []).forEach(function (x) { x.st.forEach(function (q) { if (q.from === 'لغتي' || q.from === 'رياضيات') core++; }); }); }); });
-    var h = '<div class="card pane print"><div class="ph"><span>المملكة العربية السعودية — وزارة التعليم<br>متوسطة مكة المكرمة — برنامج يسير التعليمي</span><span style="font-size:15px">جدول غرفة يسير التعليمي</span><span>' + E(hij()) + '</span></div>' +
+    var h = '<div class="card pane print"><div class="ph"><span>المملكة العربية السعودية — وزارة التعليم<br>مدرسة مكة المكرمة المتوسطة — برنامج يسير التعليمي</span><span style="font-size:15px">جدول غرفة يسير التعليمي</span><span>' + E(hij()) + '</span></div>' +
       '<h2 class="noprint">🗓️ جدول غرفة يسير التعليمي</h2>' +
       '<div class="stat noprint"><div><small>الحصص الموزّعة</small><b style="color:' + (R.placed === R.total ? 'var(--ok)' : 'var(--w)') + '">' + AR(R.placed) + ' / ' + AR(R.total) + '</b></div><div><small>التعارضات</small><b style="color:var(--ok)">٠</b></div><div><small>خروج من لغتي/الرياضيات</small><b style="color:' + (core ? 'var(--w)' : 'var(--ok)') + '">' + AR(core) + '</b></div><div><small>المجموعات</small><b>' + AR(groupsList().length) + '</b></div></div>' +
       (R.placed === R.total ? '<div class="good noprint">✅ كل المجموعات أخذت حصصها كاملة بدون أي تعارض' + (R.relaxed ? ' (بعض المجموعات عندها حصتين في نفس اليوم)' : '') + '.</div>' : '<div class="warn noprint">⚠️ ما انوزعت ' + AR(R.total - R.placed) + ' حصة:<br>' + R.miss.map(function (m) { return '• ' + E(tName(m.g.t)) + ' — مجموعة ' + LET[m.g.g] + ' (' + E(SES[m.k].n) + '): ' + E(m.why); }).join('<br>') + '</div>') +

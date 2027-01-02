@@ -534,7 +534,7 @@
     var M = o.meta, R = rng(hash('p' + o.ws.title + o.gi + o.li));
     var lvl = M.levelName || { 1: 'المستوى الأول', 2: 'المستوى الثاني', 3: 'المستوى الثالث' }[M.level] || '';
     var tn = M.termName(o.date || o.lesson.from) || '', tcol = /الثاني/.test(tn) ? '#0B7A75' : '#6B4C9A';
-    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>متوسطة مكة المكرمة<br>' + (M.progName || 'برنامج يسير التعليمي') + '</td>' +
+    var head = '<table class="hd"><tr><td class="hr">المملكة العربية السعودية<br>وزارة التعليم<br>الإدارة العامة للتعليم بمحافظة جدة<br>الشؤون التعليمية / إدارة تنمية القدرات<br>قسم ذوي الإعاقة<br>مدرسة مكة المكرمة المتوسطة<br>' + (M.progName || 'برنامج يسير التعليمي') + '</td>' +
       '<td class="hc"><img src="' + M.base + 'assets/plans/img/moe.jpg" alt="وزارة التعليم"></td>' +
       '<td class="hl"><span class="tbx" style="background:' + tcol + '">' + esc(tn) + '</span><div class="hs">' + (o.k === 'math' ? 'الرياضيات' : 'لغتي') + (lvl ? ' — ' + lvl : '') + '</div></td></tr></table>';
     var n = maxScore(o.ws);
@@ -548,7 +548,7 @@
   }
   function printSheets(list, meta, title) {
     var w = window.open('', '_blank'); if (!w) { alert('يرجى السماح بالنوافذ المنبثقة للطباعة'); return; }
-    w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(arDigits(title)) + '</title><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&display=swap" rel="stylesheet"><style>' + CSS + '</style></head><body><div class="bar"><span>' + esc(arDigits(title)) + ' — ' + arDigits(list.length) + ' ورقة</span><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>' +
+    w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(arDigits(title)) + '</title><link href="' + new URL('assets/css/fonts.css?v=20270102', location.href).href + '" rel="stylesheet"><style>' + CSS + '</style></head><body><div class="bar"><span>' + esc(arDigits(title)) + ' — ' + arDigits(list.length) + ' ورقة</span><button onclick="window.print()">🖨️ طباعة / حفظ PDF</button></div>' +
       arHTML(list.map(function (o) { return sheetHTML({ k: o.k, ws: o.ws, lesson: o.lesson, goal: o.goal, gi: o.gi, li: o.li, date: o.date, weekLabel: o.weekLabel, meta: meta }); }).join('')) + '</body></html>');
     w.document.close();
   }
