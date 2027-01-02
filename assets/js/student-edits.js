@@ -71,11 +71,13 @@
   // ================================================================ ولي الأمر
   var PS = { host: null, data: null, pending: {}, history: [] };
   function parentSess() { try { var s = MAAK.session(); return s && s.kind === 'student' ? s : null; } catch (e) { return null; } }
+  // وضع الدعم: مدير المنصة فاتح الصفحة نيابة عن ولي الأمر
+  function asOf(s) { return s && s.support ? { as: { kind: 'student', prog: s.prog, pin: s.p } } : {}; }
   async function parentLoad() {
     var s = parentSess(); if (!s) return false;
     var r = await Promise.all([
       api('get', { path: s.prog + '/data/student-' + s.p + '.json' }).catch(function () { return {}; }),
-      api('edit_mine').catch(function () { return {}; })
+      api('edit_mine', asOf(s)).catch(function () { return {}; })
     ]);
     PS.data = r[0] || {}; PS.pending = (r[1] && r[1].pending) || {}; PS.history = (r[1] && r[1].history) || [];
     return true;
@@ -112,7 +114,7 @@
       if (bad) { toast(bad); return; }
       if (!n) { toast('ما فيه أي تغيير على البيانات'); return; }
       btn.disabled = true; btn.textContent = '⏳ جارٍ الإرسال…';
-      try { var r = await api('edit_request', { fields: fields }); PS.pending = (r && r.pending) || {}; ov.remove(); parentPaint(); toast(Object.keys(PS.pending).length ? '✅ تم الإرسال، وبيوصل للمعلم للاعتماد' : 'ما فيه تغيير على البيانات الحالية'); }
+      try { var r = await api('edit_request', Object.assign({ fields: fields }, asOf(parentSess()))); PS.pending = (r && r.pending) || {}; ov.remove(); parentPaint(); toast(Object.keys(PS.pending).length ? '✅ تم الإرسال، وبيوصل للمعلم للاعتماد' : 'ما فيه تغيير على البيانات الحالية'); }
       catch (e) { btn.disabled = false; btn.textContent = '📨 إرسال للمعلم'; toast('تعذر الإرسال: ' + (e && e.message || 'حاول مرة ثانية')); }
     });
   }
