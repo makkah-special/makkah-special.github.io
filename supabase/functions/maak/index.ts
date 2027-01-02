@@ -467,6 +467,15 @@ async function staffStillValid(tok: Tok) {
 // ------------------------------------------------------------------ حد المحاولات
 function clientIp(req: Request) { return (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "0").split(",")[0].trim(); }
 async function attemptFile(kind: string, id: string) { return `_secure/attempts/${(await hmac(kind + ":" + id)).slice(0, 32)}.json`; }
+// وضع الدعم الفني: مدير المنصة يفتح صفحة الطالب نيابة عن ولي الأمر
+function parentAs(tok: Tok | null, b: any): Tok | null {
+  if (!tok) return null;
+  if (tok.t === "p") return tok;
+  const as: any = b && b.as;
+  if (tok.t === "s" && tok.r.includes("admin") && as && typeof as === "object" && as.kind === "student" && (PROGRAMS as readonly string[]).includes(String(as.prog)) && as.pin)
+    return { t: "p", r: ["parent"], pr: [String(as.prog)], pg: String(as.prog), k: String(as.pin), exp: tok.exp, u: tok.u };
+  return null;
+}
 // شغل بعد الرد (سجل/إحصائيات) — ما يأخّر المستخدم
 function bg(p: Promise<unknown>) {
   const q = p.catch((e) => console.error("bg", e));
@@ -1109,8 +1118,9 @@ async function handle(req: Request): Promise<Response> {
     }
     // ---------------- تحديث بيانات الطالب من ولي الأمر (بعد اعتماد المعلم)
     case "edit_request": {
-      if (!tok || tok.t !== "p") return J(req, { error: "غير مصرح" }, 401);
-      const P = tok.pg || "", K = tok.k || ""; const path = `${P}/data/student-${K}.json`;
+      const ptok = parentAs(tok, b);
+      if (!ptok) return J(req, { error: "غير مصرح" }, 401);
+      const P = ptok.pg || "", K = ptok.k || ""; const path = `${P}/data/student-${K}.json`;
       const cur: any = (await sGetJSON(path)) || {};
       const R: any = (await sGetJSON(editReq(P, K))) || { items: {} };
       const f = (b.fields && typeof b.fields === "object") ? b.fields : {}; const at = new Date().toISOString(); let n = 0;
@@ -1122,13 +1132,14 @@ async function handle(req: Request): Promise<Response> {
       }
       R.pin = K; R.prog = P; R.name = cur.name || R.name || ""; R.at = at;
       await sPutJSON(editReq(P, K), R);
-      if (n) await logEvent(req, { k: "edit_req", p: P, s: K, n });
+      if (n) bg(logEvent(req, { k: "edit_req", p: P, s: K, n, ...(tok && tok.t === "s" ? { by: tok.u } : {}) }));
       return J(req, { ok: true, pending: R.items });
     }
     case "edit_mine": {
-      if (!tok || tok.t !== "p") return J(req, { error: "غير مصرح" }, 401);
-      const R: any = (await sGetJSON(editReq(tok.pg || "", tok.k || ""))) || { items: {} };
-      const L: any = (await sGetJSON(editLog(tok.pg || "", tok.k || ""))) || { items: [] };
+      const ptok = parentAs(tok, b);
+      if (!ptok) return J(req, { error: "غير مصرح" }, 401);
+      const R: any = (await sGetJSON(editReq(ptok.pg || "", ptok.k || ""))) || { items: {} };
+      const L: any = (await sGetJSON(editLog(ptok.pg || "", ptok.k || ""))) || { items: [] };
       return J(req, { pending: R.items || {}, history: (L.items || []).slice(-30).reverse() });
     }
     case "edit_list": {
