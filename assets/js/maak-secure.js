@@ -79,7 +79,17 @@
     if (!/login\.html/.test(location.pathname) && !/[?&]embed=1/.test(location.search)) location.replace('login.html?exp=1');
   }
 
-  async function call(action, data) {
+  // قراءة نفس الملف مرتين في نفس اللحظة = طلب واحد للسيرفر (كل طرف ياخذ نسخة من الرد)
+  var inflight = {};
+  function call(action, data) {
+    if (action === 'get' && data && data.path && Object.keys(data).length === 1) {
+      var k = token() + '|' + data.path;
+      if (!inflight[k]) { inflight[k] = call0(action, data); var done = function () { delete inflight[k]; }; inflight[k].then(done, done); }
+      return inflight[k].then(function (r) { return r.clone(); });
+    }
+    return call0(action, data);
+  }
+  async function call0(action, data) {
     var h = { 'Content-Type': 'application/json' }, t = token();
     if (t) h['x-maak-token'] = t;
     var r = await origFetch(FN, { method: 'POST', headers: h, body: JSON.stringify(Object.assign({ action: action }, data || {})) });
