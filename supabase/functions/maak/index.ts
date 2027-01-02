@@ -630,12 +630,18 @@ async function handle(req: Request): Promise<Response> {
   switch (a) {
     // ---------------- الدخول
     case "parent_login": {
-      const program = String(b.program || ""), code = String(b.code || "").replace(/\D/g, "");
-      if (!PROGRAMS.includes(program as any) || code.length !== 6) return J(req, { error: "أدخل رمز الدخول المكوّن من ٦ أرقام" }, 400);
+      // البرنامج يُعرف من الرمز نفسه: نجرب البرنامج المختار أولاً ثم بقية البرامج
+      const asked = String(b.program || ""), code = String(b.code || "").replace(/\D/g, "");
+      if (code.length !== 6) return J(req, { error: "أدخل رمز الدخول المكوّن من ٦ أرقام" }, 400);
       const ip = clientIp(req); const files = [await attemptFile("pip", ip)];
       await checkLock(files);
-      const acc = await loadAccounts(); const hit = acc?.parents[await parentHash(program, code)];
-      if (!hit || hit.program !== program) { await recordFail(files); await logEvent(req, { k: "p", prog: program, ok: false }); return J(req, { error: "رمز الدخول غير صحيح" }, 401); }
+      const acc = await loadAccounts();
+      const order = (PROGRAMS as readonly string[]).filter((p) => p === asked).concat((PROGRAMS as readonly string[]).filter((p) => p !== asked));
+      const found: { p: string; h: any }[] = [];
+      for (const p of order) { const h = acc?.parents[await parentHash(p, code)]; if (h && h.program === p) found.push({ p, h }); }
+      if (!found.length) { await recordFail(files); await logEvent(req, { k: "p", prog: asked || "-", ok: false }); return J(req, { error: "رمز الدخول غير صحيح" }, 401); }
+      if (found.length > 1 && found[0].p !== asked) return J(req, { error: "هذا الرمز يحتاج تحديد البرنامج: اختر برنامج ابنك ثم أعد المحاولة", choose: found.map((x) => x.p) }, 409);
+      const program = found[0].p, hit = found[0].h;
       // ولي أمر طالب منقول للأرشيف (تخرّج أو لم يعد في الكشف) لا يدخل
       const pcfg: any = await sGetJSON(`admin-${program}-config.json`);
       if (pcfg) {
