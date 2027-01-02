@@ -438,9 +438,13 @@ async function logEvent(req: Request, e: Record<string, unknown>) {
 type Staff = { name: string; roles: string[]; programs: string[]; portfolioKeys?: string[]; phone?: string; waAt?: string; salt: string; hash: string; mustChange?: boolean; disabled?: boolean; changedAt?: number; ver?: number };
 type Accounts = { version: number; staff: Record<string, Staff>; parents: Record<string, { program: string; key: string; waAt?: string }>; updatedAt?: string };
 let accCache: { at: number; data: Accounts | null } = { at: 0, data: null };
+// الطلبات اللي توصل مع بعض تشترك في قراءة وحدة لملف الحسابات
+let accInflight: Promise<Accounts | null> | null = null;
 async function loadAccounts(force = false): Promise<Accounts | null> {
   if (!force && accCache.data && Date.now() - accCache.at < 20000) return accCache.data;
-  const d = await sGetJSON(ACCOUNTS); accCache = { at: Date.now(), data: d }; return d;
+  if (accInflight) return accInflight;
+  accInflight = (async () => { try { const d = await sGetJSON(ACCOUNTS); accCache = { at: Date.now(), data: d }; return d; } finally { accInflight = null; } })();
+  return accInflight;
 }
 async function saveAccounts(a: Accounts) { a.updatedAt = new Date().toISOString(); await sPutJSON(ACCOUNTS, a); accCache = { at: Date.now(), data: a }; }
 const parentHash = (program: string, code: string) => hmac("parent:" + program + ":" + code);
@@ -463,8 +467,17 @@ async function staffStillValid(tok: Tok) {
 // ------------------------------------------------------------------ حد المحاولات
 function clientIp(req: Request) { return (req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for") || "0").split(",")[0].trim(); }
 async function attemptFile(kind: string, id: string) { return `_secure/attempts/${(await hmac(kind + ":" + id)).slice(0, 32)}.json`; }
-async function checkLock(files: string[]) {
-  for (const f of files) { const d = await sGetJSON(f); if (d && d.until && d.until > now()) throw new HttpError(429, `تم إيقاف المحاولة مؤقتاً بسبب محاولات خاطئة كثيرة. حاول بعد ${Math.ceil((d.until - now()) / 60)} دقيقة.`); }
+// شغل بعد الرد (سجل/إحصائيات) — ما يأخّر المستخدم
+function bg(p: Promise<unknown>) {
+  const q = p.catch((e) => console.error("bg", e));
+  try { const er = (globalThis as any).EdgeRuntime; if (er && er.waitUntil) er.waitUntil(q); } catch (_) { /* */ }
+}
+// يقرأ ملفات المحاولات مع بعض، ويرجع الملفات اللي فيها محاولات خاطئة (عشان ما نصفّر إلا اللازم)
+async function checkLock(files: string[]): Promise<string[]> {
+  const ds = await Promise.all(files.map((f) => sGetJSON(f)));
+  const dirty: string[] = [];
+  for (let i = 0; i < files.length; i++) { const d = ds[i]; if (d && (d.fails || d.until)) dirty.push(files[i]); if (d && d.until && d.until > now()) throw new HttpError(429, `تم إيقاف المحاولة مؤقتاً بسبب محاولات خاطئة كثيرة. حاول بعد ${Math.ceil((d.until - now()) / 60)} دقيقة.`); }
+  return dirty;
 }
 async function recordFail(files: string[]) {
   for (const f of files) {
@@ -479,9 +492,12 @@ async function clearFails(files: string[]) { for (const f of files) await sPutJS
 
 // ------------------------------------------------------------------ الصلاحيات
 let asgCache = { at: 0, data: {} as Record<string, Record<string, string>> };
+let asgInflight: Promise<Record<string, Record<string, string>>> | null = null;
 async function assignments() {
   if (Date.now() - asgCache.at < 30000) return asgCache.data;
-  const d = (await sGetJSON("teacher-assignments.json")) || {}; asgCache = { at: Date.now(), data: d }; return d;
+  if (asgInflight) return asgInflight;
+  asgInflight = (async () => { try { const d = (await sGetJSON("teacher-assignments.json")) || {}; asgCache = { at: Date.now(), data: d }; return d; } finally { asgInflight = null; } })();
+  return asgInflight;
 }
 async function teacherKeys(username: string) {
   const a = await assignments(); const out: Record<string, Set<string>> = { dumaj: new Set(), yaseer: new Set() };
@@ -634,12 +650,11 @@ async function handle(req: Request): Promise<Response> {
       const asked = String(b.program || ""), code = String(b.code || "").replace(/\D/g, "");
       if (code.length !== 6) return J(req, { error: "أدخل رمز الدخول المكوّن من ٦ أرقام" }, 400);
       const ip = clientIp(req); const files = [await attemptFile("pip", ip)];
-      await checkLock(files);
-      const acc = await loadAccounts();
+      const [dirty, acc] = await Promise.all([checkLock(files), loadAccounts()]);
       const order = (PROGRAMS as readonly string[]).filter((p) => p === asked).concat((PROGRAMS as readonly string[]).filter((p) => p !== asked));
       const found: { p: string; h: any }[] = [];
       for (const p of order) { const h = acc?.parents[await parentHash(p, code)]; if (h && h.program === p) found.push({ p, h }); }
-      if (!found.length) { await recordFail(files); await logEvent(req, { k: "p", prog: asked || "-", ok: false }); return J(req, { error: "رمز الدخول غير صحيح" }, 401); }
+      if (!found.length) { await recordFail(files); bg(logEvent(req, { k: "p", prog: asked || "-", ok: false })); return J(req, { error: "رمز الدخول غير صحيح" }, 401); }
       if (found.length > 1 && found[0].p !== asked) return J(req, { error: "هذا الرمز يحتاج تحديد البرنامج: اختر برنامج ابنك ثم أعد المحاولة", choose: found.map((x) => x.p) }, 409);
       const program = found[0].p, hit = found[0].h;
       // ولي أمر طالب منقول للأرشيف (تخرّج أو لم يعد في الكشف) لا يدخل
@@ -651,26 +666,25 @@ async function handle(req: Request): Promise<Response> {
         const dArch = !!(pd && (pd.status === "archived" || pd.status === "graduated" || pd.graduated || pd.archived_at));
         if (inArch || dArch || (st && isArchivedStudent(st, pcfg))) { await logEvent(req, { k: "p", prog: program, key: hit.key, ok: false, why: "archived" }); return J(req, { error: "ملف الطالب منقول للأرشيف، ولم يعد الدخول به متاحاً. للاستفسار تواصل مع المدرسة." }, 403); }
       }
-      await clearFails(files); await logEvent(req, { k: "p", prog: program, key: hit.key, ok: true });
+      if (dirty.length) await clearFails(dirty); bg(logEvent(req, { k: "p", prog: program, key: hit.key, ok: true }));
       const token = await sign({ t: "p", r: ["parent"], pr: [program], pg: program, k: hit.key, exp: now() + PARENT_TTL });
-      await touch({ t: "p", r: ["parent"], pr: [program], pg: program, k: hit.key, exp: 0 }, "login", true);
+      bg(touch({ t: "p", r: ["parent"], pr: [program], pg: program, k: hit.key, exp: 0 }, "login", true));
       return J(req, { token, key: hit.key, program, exp: now() + PARENT_TTL });
     }
     case "staff_login": {
       const username = String(b.username || "").trim().toLowerCase(), password = String(b.password || "");
       if (!username || !password) return J(req, { error: "أدخل اسم المستخدم وكلمة المرور" }, 400);
       const files = [await attemptFile("sip", clientIp(req)), await attemptFile("su", username)];
-      await checkLock(files);
-      const acc = await loadAccounts(true); const s = acc?.staff[username];
-      if (!s || s.disabled || !safeEq(await pbkdf2(password, s.salt), s.hash)) { await recordFail(files); await logEvent(req, { k: "s", u: username.slice(0, 40), ok: false, why: !s ? "nouser" : s.disabled ? "disabled" : "pass" }); return J(req, { error: "اسم المستخدم أو كلمة المرور غير صحيحة" }, 401); }
-      await clearFails(files); await logEvent(req, { k: "s", u: username, ok: true });
+      const [dirty, acc] = await Promise.all([checkLock(files), loadAccounts(true)]); const s = acc?.staff[username];
+      if (!s || s.disabled || !safeEq(await pbkdf2(password, s.salt), s.hash)) { await recordFail(files); bg(logEvent(req, { k: "s", u: username.slice(0, 40), ok: false, why: !s ? "nouser" : s.disabled ? "disabled" : "pass" })); return J(req, { error: "اسم المستخدم أو كلمة المرور غير صحيحة" }, 401); }
+      if (dirty.length) await clearFails(dirty); bg(logEvent(req, { k: "s", u: username, ok: true }));
       const token = await sign({ t: "s", u: username, n: s.name, r: s.roles, pr: s.programs || [], v: s.ver || 0, exp: now() + STAFF_TTL });
-      await touch({ t: "s", u: username, r: s.roles, pr: s.programs || [], exp: 0 }, "login", true);
+      bg(touch({ t: "s", u: username, r: s.roles, pr: s.programs || [], exp: 0 }, "login", true));
       return J(req, { token, user: { username, name: s.name, roles: s.roles, programs: s.programs || [], portfolioKeys: s.portfolioKeys || [], mustChange: !!s.mustChange }, exp: now() + STAFF_TTL });
     }
     case "ping": {
       if (!tok) return J(req, { error: "غير مسجّل" }, 401);
-      await touch(tok, String(b.page || "")); return J(req, { ok: true });
+      bg(touch(tok, String(b.page || ""))); return J(req, { ok: true });
     }
     case "stats": {
       if (!tok || tok.t !== "s" || !has(tok, "principal", "section_head", "general_supervisor", "supervisor_dumaj", "supervisor_yaseer")) return J(req, { error: "غير مصرح" }, 403);
