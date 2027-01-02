@@ -120,7 +120,7 @@ button,input{font:inherit}
 @media (max-width:420px){.otp input{width:44px;height:52px;font-size:1.35rem}}
 @media (max-width:380px){.otp{gap:6px}.otp input{width:40px;height:50px}.seg button{font-size:.8rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#prog-fld[hidden]{display:none!important}</style>
+/* مسافة شريط الساعة في الآيفون لما تُفتح المنصة كتطبيق من الشاشة الرئيسية */.panel{padding-top:calc(28px + env(safe-area-inset-top,0px))}@media (max-width:960px){.panel{padding-top:calc(18px + env(safe-area-inset-top,0px))}}</style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -175,7 +175,7 @@ button,input{font:inherit}
 
       <!-- ولي الأمر -->
       <form class="form" id="f-student" role="tabpanel" aria-labelledby="t-student" novalidate>
-        <div class="fld" id="prog-fld" hidden><span class="lbl">برنامج الطالب</span>
+        <div class="fld" id="prog-fld"><span class="lbl">برنامج الطالب</span>
           <div class="progs">
             <label><input type="radio" name="prog" value="dumaj"><span><i style="background:#EFE6FB">🧩</i><span>الدمج الفكري<small>الإعاقة الفكرية</small></span></span></label>
             <label><input type="radio" name="prog" value="yaseer"><span><i style="background:#E0F3EC">📘</i><span>يسير التعليمي<small>بطء التعلم</small></span></span></label>
@@ -263,7 +263,7 @@ button,input{font:inherit}
     $$('.form').forEach(function (f) { f.classList.toggle('on', f.id === 'f-' + tab); });
     $('#seg').style.display = ''; $('#h').textContent = 'تسجيل الدخول'; $('#lead').textContent = 'اختر نوع الحساب وأدخل بياناتك للمتابعة';
     if (focus !== false) setTimeout(function () {
-      var el = tab === 'student' ? ($('#prog-fld').hidden || $('input[name=prog]:checked') ? $('.otp input') : $('input[name=prog]')) : $('#f-' + tab + ' input:not([type=checkbox])' + (($('#' + tab[0] + 'u') || {}).value ? '[type=password]' : ''));
+      var el = tab === 'student' ? $('.otp input') : $('#f-' + tab + ' input:not([type=checkbox])' + (($('#' + tab[0] + 'u') || {}).value ? '[type=password]' : ''));
       el && el.focus();
     }, 30);
   }
@@ -334,12 +334,15 @@ button,input{font:inherit}
     try {
       var r = await MAAK.json('parent_login', { program: pr ? pr.value : '', code: code });
       LS.set('mk_last_prog', r.program);
+      // البرنامج يتحدد من الرمز: لو ولي الأمر على برنامج ثاني، نحوّل الاختيار لبرنامج ابنه تلقائياً
+      var rr = $('input[name=prog][value="' + r.program + '"]');
+      if (rr && !rr.checked) { rr.checked = true; msg('تم التعرف على برنامج ابنك: ' + (r.program === 'yaseer' ? 'يسير التعليمي' : 'الدمج الفكري'), true); await new Promise(function (ok) { setTimeout(ok, 900); }); }
       save({ kind: 'student', prog: r.program, p: r.key, token: r.token, exp: r.exp, t: Date.now() });
       var page = STU_PAGE[r.program]; location.href = page + hashFor(page);
     } catch (err) {
       busy(form, false);
       // نادر: نفس الرمز موجود في برنامجين — نطلب من ولي الأمر يحدد البرنامج ونبقي الرمز
-      if (/تحديد البرنامج/.test(err.message || '')) { $('#prog-fld').hidden = false; $$('input[name=prog]').forEach(function (x) { x.checked = false; }); return msg(err.message); }
+      if (/تحديد البرنامج/.test(err.message || '')) { $$('input[name=prog]').forEach(function (x) { x.checked = false; }); return msg(err.message); }
       otp.forEach(function (x) { x.value = ''; }); otp[0].focus(); msg(err.message || 'تعذّر الاتصال بالخادم');
     }
   });
